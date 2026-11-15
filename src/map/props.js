@@ -65,11 +65,3 @@ export function bench(p) {
   return p.rect(-16, -12, 32, 5, { fill: 'wood', sw: 2 }) + p.rect(-16, -20, 32, 5, { fill: 'wood', sw: 2 }) +
     p.line([[-12, -7], [-12, 0]], { sw: 2.4 }) + p.line([[12, -7], [12, 0]], { sw: 2.4 });
 }
-
-// Nelson-ish column that caps the far end of Whitehall
-export function column(p) {
-  let s = p.rect(-20, -16, 40, 16, { fill: 'stone2' });
-  s += p.rect(-7, -98, 14, 84, { fill: 'stone' }) + p.rect(-11, -104, 22, 8, { fill: 'stone2', sw: 2.4 });
-  s += p.poly([[-5, -104], [5, -104], [4, -119], [-4, -119]], { fill: 'grey', sw: 2.2 }) + p.circ(0, -124, 5.5, { fill: 'grey', sw: 2.2 });
-  return s;
-}

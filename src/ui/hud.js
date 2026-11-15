@@ -16,7 +16,7 @@ const HELP = `
   <ul class="pencil-list">
     <li>Drag to wander. Scroll, pinch or press + and − to zoom.</li>
     <li>Click a building or its paper tag to go inside.</li>
-    <li>Click a villager (or a pigeon) to hear what they know.</li>
+    <li>Click a villager (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.</li>
     <li>Tab moves between buildings; Enter opens one; Esc closes it.</li>
     <li>The sun and moon button switches between day and night.</li>
   </ul>

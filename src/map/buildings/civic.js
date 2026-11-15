@@ -43,21 +43,19 @@ export function library(p) {
 
 export function committees(p) {
   let s = '';
-  s += p.poly([[-174, -100], [174, -100], [160, -138], [-160, -138]], { fill: 'roof' });
-  for (const x of [-116, -58, 0, 58, 116]) {
+  s += p.poly([[-88, -100], [88, -100], [78, -138], [-78, -138]], { fill: 'roof' });
+  for (const x of [-50, 0, 50]) {
     s += p.poly([[x - 13, -108], [x + 13, -108], [x, -130]], { fill: 'sand', sw: 2.2 }) + p.win(x - 4, -119, 8, 9, { bar: false });
   }
-  s += p.rect(-170, -11, 340, 11, { fill: 'sand2' });
-  s += p.rect(-165, -102, 330, 93, { fill: 'sand' });
-  s += p.rect(-170, -106, 340, 9, { fill: 'sand2', sw: 2.4 });
-  for (let i = 0; i < 6; i++) {
-    const x = -137.5 + i * 55;
+  s += p.rect(-86, -11, 172, 11, { fill: 'sand2' });
+  s += p.rect(-80, -102, 160, 93, { fill: 'sand' });
+  s += p.rect(-86, -106, 172, 9, { fill: 'sand2', sw: 2.4 });
+  for (let i = 0; i < 3; i++) {
+    const x = -50 + i * 50;
     s += p.win(x - 16, -70, 32, 61, { arch: true, fill: i % 2 ? 'teal' : 'woodDark', bar: true });
-    s += p.rect(x - 8, -88, 16, 12, { fill: 'paper', sw: 1.8 }) + p.text(x, -78.5, String(i + 1), { size: 11 });
-    if (i < 5) s += p.rect(x + 24, -92, 7, 82, { fill: 'sand2', sw: 2 });
+    s += p.rect(x - 8, -90, 16, 13, { fill: 'paper', sw: 1.8 }) + p.text(x, -80, String(i + 1), { size: 12 });
+    if (i < 2) s += p.rect(x + 21.5, -92, 7, 82, { fill: 'sand2', sw: 2 });
   }
-  // the waiting bench
-  s += p.rect(-200, -16, 26, 5, { fill: 'wood', sw: 2 }) + p.line([[-197, -11], [-197, -1]], { sw: 2.2 }) + p.line([[-177, -11], [-177, -1]], { sw: 2.2 });
   return s;
 }
 

@@ -2,25 +2,15 @@
 
 import { pen, at } from './helpers.js';
 import { boat } from './buildings/river.js';
+import { CENTRE, RIVER_D, SAIL_D, BRIDGE, NORTH_WALK, bank } from './geometry.js';
 
 const NS = (inner, extra = '') => `<g stroke="none" ${extra}>${inner}</g>`;
 
 // ── paths: centre lines, drawn as fat strokes so junctions merge neatly ──
-const ring = [];
-for (let i = 0; i < 14; i++) {
-  const a = (i / 14) * Math.PI * 2;
-  ring.push([925 + Math.cos(a) * 186, 782 + Math.sin(a) * 82]);
-}
 export const ROADS = [
-  { id: 'embankment', w: 54, pts: [[-1500, 1104], [-460, 1104], [0, 1108], [300, 1101], [700, 1109], [1100, 1102], [1500, 1108], [1900, 1101], [2460, 1106], [3500, 1104]] },
-  { id: 'whitehall', w: 78, pts: [[925, 702], [918, 600], [934, 470], [924, 340], [946, 226]] },
-  { id: 'square', w: 50, pts: ring, closed: true },
-  { id: 'bridge-street', w: 50, pts: [[1108, 790], [1280, 802], [1400, 824], [1450, 930], [1460, 1104]] },
-  { id: 'west-road', w: 46, pts: [[742, 790], [650, 828], [420, 838], [180, 828], [-200, 842], [-1500, 838]] },
-  { id: 'downing-street', w: 40, pts: [[925, 512], [760, 508], [692, 510], [664, 492], [660, 448]] },
-  { id: 'quango-path', w: 34, pts: [[416, 838], [424, 730], [398, 672], [250, 668], [120, 660], [96, 570], [140, 500], [214, 484]] },
-  { id: 'garden-path', w: 34, pts: [[445, 845], [440, 960], [448, 1100]] },
-  { id: 'office-path', w: 34, pts: [[1405, 824], [1500, 772], [1590, 704], [1650, 656]] },
+  { id: 'north-walk', w: 42, pts: NORTH_WALK },
+  { id: 'south-walk', w: 46, pts: [[-1500, 1100], [-600, 1104], [200, 1108], [700, 1100], [1150, 1106], [1330, 1092], [1420, 1012], [1500, 954], [1700, 934], [1950, 938], [2500, 944], [3500, 940]] },
+  { id: 'bridge-approach', w: 44, pts: [[1420, 1012], [1456, 900], BRIDGE.foot] },
 ];
 
 function roads(p) {
@@ -90,17 +80,17 @@ function skyline(p) {
 function ground(p) {
   const top = [];
   for (let x = -3000; x <= 5000; x += 160) top.push([x, 214 + p.j(4)]);
-  let s = p.poly([...top, [5000, 1700], [-3000, 1700]], { fill: 'ground' });
+  let s = p.poly([...top, [5000, 2200], [-3000, 2200]], { fill: 'ground' });
   // softer patches
   let patches = '';
-  for (let i = 0; i < 26; i++) {
-    const x = -380 + p.rnd() * 2760, y = 290 + p.rnd() * 740;
+  for (let i = 0; i < 14; i++) {
+    const x = -380 + p.rnd() * 2760, y = 290 + p.rnd() * 1040;
     patches += p.ell(x, y, 50 + p.rnd() * 90, 16 + p.rnd() * 26, { fill: 'ground2', wob: 6 });
   }
   s += NS(patches);
-  s += `<rect x="-600" y="222" width="3200" height="900" fill="url(#grain)" stroke="none"/>`;
+  s += `<rect x="-600" y="222" width="3200" height="1400" fill="url(#grain)" stroke="none"/>`;
   // lawns
-  const lawns = [[925, 782, 146, 54], [262, 985, 160, 92], [1645, 424, 240, 118], [1730, 884, 180, 52], [1300, 420, 120, 150], [640, 905, 120, 36], [-170, 520, 150, 190], [2170, 640, 150, 230]];
+  const lawns = [[860, 302, 330, 62], [300, 440, 130, 150], [640, 1272, 620, 72], [1730, 1170, 300, 150], [1600, 340, 230, 64], [-190, 640, 150, 260], [2200, 1100, 160, 200]];
   for (const [x, y, rx, ry] of lawns) s += p.ell(x, y, rx, ry, { fill: 'lawn', wob: 5 });
   let tufts = '';
   for (const [x, y, rx, ry] of lawns) {
@@ -112,81 +102,78 @@ function ground(p) {
   }
   s += tufts;
   // duck pond
-  s += p.ell(1668, 432, 100, 40, { fill: 'pond', wob: 4 });
-  s += p.curve([[1620, 428], [1632, 424], [1644, 428]], { sw: 2, stroke: 'paper', cls: 'ripple' }) + p.curve([[1690, 446], [1702, 442], [1714, 446]], { sw: 2, stroke: 'paper', cls: 'ripple' });
+  s += p.ell(1740, 1160, 112, 44, { fill: 'pond', wob: 4 });
+  s += p.curve([[1690, 1156], [1702, 1152], [1714, 1156]], { sw: 2, stroke: 'paper', cls: 'ripple' }) + p.curve([[1764, 1174], [1776, 1170], [1788, 1174]], { sw: 2, stroke: 'paper', cls: 'ripple' });
   return s;
 }
 
 const BOATS = [
-  { kind: 'bill', colour: 'commons', y: 1218, dur: 170, at: 0.12 },
-  { kind: 'si', y: 1262, dur: 130, at: 0.55 },
-  { kind: 'bill', colour: 'lords', y: 1296, dur: 190, at: 0.36 },
-  { kind: 'petition', y: 1322, dur: 150, at: 0.82 },
-  { kind: 'big', y: 1352, dur: 230, at: 0.62 },
-  { kind: 'petition', y: 1380, dur: 160, at: 0.2 },
-  { kind: 'si', y: 1240, dur: 140, at: 0.93 },
+  { kind: 'bill', colour: 'commons', off: -34, dur: 210, at: 0.34 },
+  { kind: 'si', off: 30, dur: 170, at: 0.52 },
+  { kind: 'bill', colour: 'lords', off: 8, dur: 230, at: 0.74 },
+  { kind: 'petition', off: -22, dur: 190, at: 0.18 },
+  { kind: 'big', off: 26, dur: 280, at: 0.42 },
+  { kind: 'petition', off: 38, dur: 200, at: 0.9 },
+  { kind: 'si', off: -40, dur: 180, at: 0.64 },
 ];
 
 function river(p) {
-  let s = '';
-  // embankment wall
-  const wallTop = [], bank = [];
-  for (let x = -3000; x <= 5000; x += 170) { wallTop.push([x, 1133 + p.j(1.5)]); bank.push([x, 1148 + p.j(2)]); }
-  s += p.poly([...wallTop, [5000, 1160], [-3000, 1160]], { fill: 'stone2' });
-  for (let x = -440; x < 2440; x += 46) s += p.line([[x + p.j(6), 1136], [x + p.j(6), 1146]], { sw: 1.6, op: 0.4, wob: 0.3 });
-  s += p.poly([...bank, [5000, 1800], [-3000, 1800]], { fill: 'thames' });
-  // darker bands and ripples
+  let s = '<g clip-path="url(#belowHorizon)">';
+  // stone embankment all the way round, then the water
+  s += `<path d="${RIVER_D}" stroke-width="25" fill="none"/>`;
+  s += `<path d="${RIVER_D}" stroke-width="18" style="stroke:var(--c-stone2)" fill="none"/>`;
+  s += `<path id="river-water" d="${RIVER_D}" style="fill:var(--c-thames)"/>`;
+  s += `<path id="river-centre" d="${SAIL_D}" fill="none" stroke="none"/>`;
+  // a darker thread down the middle, and ripples
   let bands = '';
-  for (let i = 0; i < 9; i++) {
-    const x = -400 + p.rnd() * 2500, y = 1180 + p.rnd() * 210, w = 120 + p.rnd() * 260;
-    bands += p.curve([[x, y], [x + w * 0.3, y + 4], [x + w * 0.7, y - 3], [x + w, y + 2]], { sw: 9 + p.rnd() * 8, stroke: 'thames2' });
+  for (let i = 20; i < CENTRE.length - 14; i += 13) {
+    const a = CENTRE[i], b = CENTRE[i + 4], c = CENTRE[i + 8], o = p.j(30);
+    bands += p.curve([[a.x + a.nx * o, a.y + a.ny * o], [b.x + b.nx * o, b.y + b.ny * o], [c.x + c.nx * o, c.y + c.ny * o]], { sw: 8 + p.rnd() * 8, stroke: 'thames2' });
   }
-  s += `<g opacity=".55">${bands}</g>`;
+  s += `<g opacity=".5">${bands}</g>`;
   let rip = '';
-  for (let i = 0; i < 70; i++) {
-    const x = -420 + p.rnd() * 2840, y = 1166 + p.rnd() * 226, w = 10 + p.rnd() * 16;
+  for (let i = 0; i < 80; i++) {
+    const c = CENTRE[10 + Math.floor(p.rnd() * (CENTRE.length - 24))], o = p.j(c.hw * 0.74), w = 10 + p.rnd() * 14;
+    const x = c.x + c.nx * o - w / 2, y = c.y + c.ny * o;
     rip += `<path class="ripple" d="M${x.toFixed(0)} ${y.toFixed(0)}q${(w / 2).toFixed(0)} -5 ${w.toFixed(0)} 0${p.rnd() > 0.5 ? `q${(w / 2).toFixed(0)} -5 ${w.toFixed(0)} 0` : ''}" style="stroke:var(--c-ripple);animation-delay:-${(p.rnd() * 5).toFixed(1)}s" stroke-width="2.4" fill="none"/>`;
   }
   s += rip;
-  // boats, drifting downriver (left to right)
+  // boats follow the river downstream
   let boats = '';
   BOATS.forEach((b, i) => {
     const bp = pen('boat' + i, 0.9);
-    const scale = b.kind === 'big' ? 1.15 : 1;
-    boats += `<g class="boat-lane" style="animation-duration:${b.dur}s;animation-delay:-${(b.dur * b.at).toFixed(0)}s;--x0:${(-560 + 3120 * b.at).toFixed(0)}px">` +
-      `<g transform="translate(0 ${b.y}) scale(${scale})"><g class="bob" style="animation-delay:-${i * 0.7}s">` +
+    const begin = `-${(b.dur * b.at).toFixed(0)}s`;
+    boats += `<g class="boat-lane" data-at="${b.at}">` +
+      `<animateMotion dur="${b.dur}s" begin="${begin}" repeatCount="indefinite" path="${SAIL_D}"/>` +
+      `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;0.95;1" dur="${b.dur}s" begin="${begin}" repeatCount="indefinite"/>` +
+      `<g transform="translate(0 ${b.off + 8})${b.kind === 'big' ? ' scale(1.12)' : ''}"><g class="bob" style="animation-delay:-${i * 0.7}s">` +
       `<g class="boat" data-loc="thames" data-boat="${b.kind}">${boat(bp, b.kind, b.colour)}</g></g></g></g>`;
   });
-  s += `<g id="boats">${boats}</g>`;
+  s += `<g id="boats">${boats}</g></g>`;
   return s;
 }
 
 function bridge(p) {
-  const L = (y) => 1414 + (y - 1120) * 0.13, R = (y) => 1502 + (y - 1120) * 0.21;
+  const { head: H, foot: F, nx, ny } = BRIDGE;
+  const ax = F[0] - H[0], ay = F[1] - H[1], len = Math.hypot(ax, ay);
+  const ux = ax / len, uy = ay / len, px = -uy, py = ux; // along and across the deck
+  const P = (t, o) => [H[0] + ax * t + px * o, H[1] + ay * t + py * o];
   let s = '';
-  // piers poking out either side
-  for (const y of [1208, 1300, 1392]) {
-    s += p.blob([[L(y) - 26, y], [L(y) - 18, y - 20], [L(y) + 6, y - 22], [L(y) + 6, y + 22], [L(y) - 18, y + 20]], { fill: 'sand2' });
-    s += p.blob([[R(y) + 26, y], [R(y) + 18, y - 20], [R(y) - 6, y - 22], [R(y) - 6, y + 22], [R(y) + 18, y + 20]], { fill: 'sand2' });
-  }
-  const deck = `M${L(1112)} 1112L${R(1112)} 1112L${R(1700)} 1700L${L(1700)} 1700Z`;
-  s += `<path d="${deck}" style="fill:var(--c-path)" stroke="none"/><path d="${deck}" fill="url(#grain)" stroke="none"/>`;
-  for (let y = 1150; y < 1420; y += 44) {
-    const x = (L(y) + R(y)) / 2;
-    s += p.line([[x, y], [x + 3, y + 20]], { sw: 3, stroke: 'paper', op: 0.8, wob: 0.4 });
-  }
-  // green parapets
-  s += p.poly([[L(1124) - 5, 1124], [L(1124) + 8, 1124], [L(1700) + 8, 1700], [L(1700) - 7, 1700]], { fill: 'commons' });
-  s += p.poly([[R(1124) - 8, 1124], [R(1124) + 5, 1124], [R(1700) + 7, 1700], [R(1700) - 8, 1700]], { fill: 'commons' });
-  for (let y = 1150; y < 1420; y += 30) {
-    s += p.dot(L(y) + 1.5, y, 2, 'gold') + p.dot(R(y) - 1.5, y, 2, 'gold');
+  for (const t of [0.34, 0.66]) for (const o of [-38, 38]) { const [x, y] = P(t, o); s += p.circ(x, y, 17, { fill: 'sand2' }); }
+  const deck = `M${P(-0.02, 0)}L${P(1.02, 0)}`.replace(/,/g, ' ');
+  s += `<path d="${deck}" stroke-width="64" stroke-linecap="butt" fill="none"/>`;
+  s += `<path d="${deck}" stroke-width="57" stroke-linecap="butt" style="stroke:var(--c-path)" fill="none"/><path d="${deck}" stroke-width="57" stroke-linecap="butt" stroke="url(#grain)" fill="none"/>`;
+  for (let t = 0.12; t < 0.9; t += 0.16) s += p.line([P(t, 0), P(t + 0.07, 0)], { sw: 3, stroke: 'paper', op: 0.85, wob: 0.4 });
+  for (const o of [-30, 30]) {
+    s += p.line([P(0, o), P(1, o)], { sw: 13, wob: 0.8 }) + p.line([P(0, o), P(1, o)], { sw: 6.5, stroke: 'commons', wob: 0.8 });
+    for (let t = 0.1; t < 1; t += 0.2) { const [x, y] = P(t, o); s += p.dot(x, y, 2, 'gold'); }
   }
   return `<g id="bridge">${s}</g>`;
 }
 
 function fog() {
   let s = '';
-  [[200, 700, 420, 60], [1100, 560, 520, 70], [1700, 900, 460, 64], [700, 1020, 560, 70], [1300, 1240, 620, 60], [300, 380, 380, 50]].forEach(([x, y, rx, ry], i) => {
+  [[300, 720, 420, 60], [1000, 740, 520, 70], [1700, 600, 460, 64], [700, 1040, 560, 70], [1500, 1200, 620, 60], [900, 380, 480, 50]].forEach(([x, y, rx, ry], i) => {
     s += `<ellipse class="fog" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" style="animation-duration:${50 + i * 13}s;animation-delay:-${i * 9}s"/>`;
   });
   return `<g id="fog" stroke="none" filter="url(#fogBlur)" aria-hidden="true">${s}</g>`;

@@ -30,9 +30,9 @@ export function createPanZoom(svg) {
   function home() {
     const { w, h } = size(), a = w / h;
     if (a < 0.8) {
-      // tall phones: start closer in, on Whitehall, the square and the Palace
-      const vw = 560;
-      view = { w: vw, h: vw / a, x: 925 - vw / 2, y: 130 };
+      // tall phones: start closer in, on the Palace and the river
+      const vw = 640;
+      view = { w: vw, h: vw / a, x: 860 - vw / 2, y: 40 };
     } else {
       // otherwise show the whole height of the map
       const vw = 1400 * a;
@@ -91,6 +91,8 @@ export function createPanZoom(svg) {
 
   svg.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragged = false;
+    if (e.target.closest?.('.sprite')) return; // villagers are picked up, not used to pan
     cancelAnimationFrame(anim);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { dragged = false; start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; }
@@ -155,7 +157,7 @@ export function createPanZoom(svg) {
   home();
 
   return {
-    home, zoomAt, panBy, setPad, releasePad,
+    home, zoomAt, panBy, setPad, releasePad, toMap,
     /** true if the pointer gesture that just ended was a drag, not a tap */
     wasDrag: () => dragged,
     onChange: (fn) => listeners.add(fn),

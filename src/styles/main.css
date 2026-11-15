@@ -75,6 +75,13 @@ html, body {
 .sprite { cursor: pointer; outline: none; }
 .sprite-shadow { fill: var(--ink); stroke: none; opacity: 0.16; }
 .sprite:hover, .sprite:focus-visible { filter: drop-shadow(0 0 5px rgba(255, 232, 163, 1)); }
+.sprite { cursor: grab; touch-action: none; }
+.stroll.held { animation: none; }
+#map.carrying, #map.carrying .sprite { cursor: grabbing; }
+.char.carried .sprite { transform: translateY(-10px) scale(1.18); filter: drop-shadow(0 12px 3px rgba(43, 36, 32, 0.28)); }
+.char.carried .sprite-shadow { opacity: 0; }
+.char.carried .sprite > g { animation: dangle 0.42s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 0%; }
+@keyframes dangle { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
 .boat { cursor: pointer; }
 .boat:hover { filter: drop-shadow(0 0 6px rgba(255, 232, 163, 0.95)); }
 
@@ -89,8 +96,6 @@ html, body {
 .cloud { animation: cloud 200s ease-in-out infinite alternate; }
 @keyframes cloud { from { transform: translateX(-220px); } to { transform: translateX(260px); } }
 
-.boat-lane { transform: translateX(var(--x0)); animation: drift 160s linear infinite; }
-@keyframes drift { from { transform: translateX(-560px); } to { transform: translateX(2560px); } }
 
 .bob { animation: bob 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
 @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-1.4deg); } 50% { transform: translateY(1.6px) rotate(1.4deg); } }

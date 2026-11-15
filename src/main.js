@@ -5,13 +5,14 @@ import './styles/main.css';
 
 import { paletteCss } from './config/palette.js';
 import { byId } from './config/locations.js';
-import { CHARACTERS } from './config/characters.js';
+import { CHARACTERS, DROP_LINES, SPLASH_LINES } from './config/characters.js';
 import { mountMap } from './map/index.js';
 import { createPanZoom } from './ui/panzoom.js';
 import { initTime, startClock } from './ui/daynight.js';
 import { initPanel, openPanel, placeholderHtml } from './ui/panel.js';
 import { initBubble, showBubble, hideBubble } from './ui/bubble.js';
 import { initHud } from './ui/hud.js';
+import { initSpriteDrag } from './ui/dragsprites.js';
 
 const style = document.createElement('style');
 style.textContent = paletteCss();
@@ -79,7 +80,14 @@ function activate(target) {
   hideBubble();
 }
 
-svg.addEventListener('click', (e) => { if (!panzoom.wasDrag()) activate(e.target); });
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const carry = initSpriteDrag(svg, panzoom, {
+  calm: () => calm.matches,
+  onDrop: (el) => showBubble(el, pick(DROP_LINES[el.dataset.kind] || DROP_LINES.default)),
+  onSplash: (el) => showBubble(el, SPLASH_LINES[el.dataset.kind] || SPLASH_LINES.default),
+});
+
+svg.addEventListener('click', (e) => { if (!panzoom.wasDrag() && !carry.wasDrag()) activate(e.target); });
 svg.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' || e.key === ' ') {
     if (e.target.closest('[data-loc], [data-char]')) { e.preventDefault(); activate(e.target); }
