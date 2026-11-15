@@ -9,19 +9,19 @@ export const MAP = { w: 2000, h: 1400 };
 
 export const LOCATIONS = [
   {
-    id: 'big-ben', name: 'Big Ben', art: 'bigBen', x: 1378, y: 1065, lean: 0.8,
-    label: { x: 1474, y: 664, rot: 3, size: 'l' }, panel: 'bigBen', accent: 'gold',
+    id: 'big-ben', name: 'Big Ben', art: 'bigBen', x: 1378, y: 1065, lean: 0.8, scale: 0.9,
+    label: { x: 1468, y: 700, rot: 3, size: 'l' }, panel: 'bigBen', accent: 'gold',
     blurb: 'The village clock. Its face counts down to the next big moment in the parliamentary year.',
     shows: ['A countdown to the next major event', 'A departures board of what’s coming: the Budget, the King’s Speech, recesses, by-elections', 'The latest possible date for the next general election'],
   },
   {
-    id: 'commons', name: 'House of Commons', art: 'commons', x: 1110, y: 1065, lean: -0.6,
+    id: 'commons', name: 'House of Commons', art: 'commons', x: 1110, y: 1065, lean: -0.6, scale: 0.9,
     label: { x: 1110, y: 1096, rot: -2, size: 'l' }, panel: 'commons', accent: 'commons',
     blurb: 'The green benches. Step inside to see what MPs are doing today.',
     shows: ['Today’s business and the item being debated right now', 'Recent divisions, with Ayes and Noes filing into their lobbies', 'How any MP voted', 'The seats, party by party'],
   },
   {
-    id: 'lords', name: 'House of Lords', art: 'lords', x: 710, y: 1065, lean: 0.7,
+    id: 'lords', name: 'House of Lords', art: 'lords', x: 710, y: 1065, lean: 0.7, scale: 0.9,
     label: { x: 710, y: 1096, rot: 2, size: 'l' }, panel: 'lords', accent: 'lords',
     blurb: 'The red benches. The revising chamber, at the other end of the Palace.',
     shows: ['Today’s business in the Lords', 'Recent Lords divisions', 'Bills in ping-pong, travelling the corridor between the two Houses'],
@@ -89,17 +89,17 @@ export const LOCATIONS = [
 
   // ── Whitehall: one building per department ────────────────────────────
   ...[
-    { id: 'mod', name: 'Defence', full: 'Ministry of Defence', slug: 'ministry-of-defence', x: 800, y: 302, v: { roof: 'towers', accent: 'roof' }, lean: -1 },
-    { id: 'dhsc', name: 'Health', full: 'Department of Health and Social Care', slug: 'department-of-health-and-social-care', x: 800, y: 420, v: { roof: 'flat', accent: 'teal' }, lean: 1 },
-    { id: 'fcdo', name: 'Foreign Office', full: 'Foreign, Commonwealth & Development Office', slug: 'foreign-commonwealth-development-office', x: 800, y: 650, v: { roof: 'flat', accent: 'plum', h: 84, globe: true }, lean: -1.2 },
-    { id: 'dfe', name: 'Education', full: 'Department for Education', slug: 'department-for-education', x: 1065, y: 302, v: { roof: 'pediment', accent: 'mustard' }, lean: 1.2 },
-    { id: 'home-office', name: 'Home Office', full: 'Home Office', slug: 'home-office', x: 1065, y: 420, v: { roof: 'mansard', accent: 'blue' }, lean: -0.8 },
-    { id: 'moj', name: 'Justice', full: 'Ministry of Justice', slug: 'ministry-of-justice', x: 1065, y: 538, v: { roof: 'dome', accent: 'plum' }, lean: 0.8 },
-    { id: 'desnz', name: 'Energy', full: 'Department for Energy Security and Net Zero', slug: 'department-for-energy-security-and-net-zero', x: 1065, y: 656, v: { roof: 'flat', accent: 'leaf', turbine: true }, lean: -1 },
+    { id: 'mod', name: 'Defence', full: 'Ministry of Defence', slug: 'ministry-of-defence', x: 800, y: 290, v: { roof: 'towers', accent: 'roof', h: 92 }, lean: -1 },
+    { id: 'dhsc', name: 'Health', full: 'Department of Health and Social Care', slug: 'department-of-health-and-social-care', x: 800, y: 423, v: { roof: 'flat', accent: 'teal', h: 92 }, lean: 1 },
+    { id: 'fcdo', name: 'Foreign Office', full: 'Foreign, Commonwealth & Development Office', slug: 'foreign-commonwealth-development-office', x: 800, y: 662, v: { roof: 'flat', accent: 'plum', h: 84, globe: true }, lean: -1.2 },
+    { id: 'dfe', name: 'Education', full: 'Department for Education', slug: 'department-for-education', x: 1065, y: 290, v: { roof: 'dome', accent: 'mustard', h: 92 }, lean: 1.2 },
+    { id: 'home-office', name: 'Home Office', full: 'Home Office', slug: 'home-office', x: 1065, y: 423, v: { roof: 'mansard', accent: 'blue', h: 92 }, lean: -0.8 },
+    { id: 'moj', name: 'Justice', full: 'Ministry of Justice', slug: 'ministry-of-justice', x: 1065, y: 556, v: { roof: 'pediment', accent: 'plum', h: 92 }, lean: 0.8 },
+    { id: 'desnz', name: 'Energy', full: 'Department for Energy Security and Net Zero', slug: 'department-for-energy-security-and-net-zero', x: 1065, y: 689, v: { roof: 'flat', accent: 'leaf', turbine: true, h: 92 }, lean: -1 },
     { id: 'treasury', name: 'The Treasury', full: 'HM Treasury', slug: 'hm-treasury', x: 1232, y: 730, v: { roof: 'pediment', accent: 'redbox', w: 168, h: 108 }, lean: 0.6 },
   ].map((d) => ({
     ...d, art: 'department', group: 'whitehall', panel: 'department', accent: d.v.accent,
-    label: { x: d.x + (d.x < 900 ? -42 : d.x < 1100 ? 42 : 0), y: d.y + 15, rot: ((d.x + d.y) % 5) - 2, size: 's' },
+    label: { x: d.x + (d.x < 900 ? -40 : d.x < 1100 ? 40 : 0), y: d.y + (d.x < 1100 ? 3 : 15), rot: ((d.x + d.y) % 5) - 2, size: 's' },
     blurb: `The ${d.full}. Its Secretary of State is usually to be found in the doorway.`,
     shows: ['Latest announcements', 'Open consultations and their deadlines', 'The ministerial team'],
   })),

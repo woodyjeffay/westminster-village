@@ -34,13 +34,33 @@ function openLocation(id) {
   const loc = byId[id];
   if (!loc) return;
   hideBubble();
-  const open = () => openPanel({ title: loc.full || loc.name, accent: loc.accent, html: placeholderHtml(loc), id });
   const building = svg.querySelector(`#loc-${id}`);
+  const open = () => {
+    openPanel({ title: loc.full || loc.name, accent: loc.accent, html: placeholderHtml(loc), id, onClose: () => panzoom.releasePad(!calm.matches) });
+    if (building) keepInView(building);
+  };
   if (!building || calm.matches) return open();
   building.classList.remove('bounce');
   void building.getBoundingClientRect(); // restart the animation
   building.classList.add('bounce');
   setTimeout(open, 360);
+}
+
+// When a panel opens, nudge the map so the building you clicked isn't hidden behind it.
+function keepInView(building) {
+  const b = building.getBoundingClientRect();
+  const W = window.innerWidth, H = window.innerHeight;
+  const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+  let dx = 0, dy = 0;
+  if (W <= 700) {
+    const clear = H * 0.28; // the sheet covers the rest
+    if (b.bottom > clear) dy = Math.max(70, clear - b.height / 2 - 8) - cy;
+  } else {
+    const clear = W - 490; // the panel sits on the right
+    if (b.right > clear - 10) dx = Math.min(clear - b.width / 2 - 24, clear * 0.62) - cx;
+  }
+  panzoom.setPad(W <= 700 ? { bottom: H * 0.72 } : { right: 490 });
+  if (dx || dy) panzoom.panBy(dx, dy, !calm.matches);
 }
 
 const said = {};

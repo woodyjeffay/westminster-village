@@ -37,7 +37,7 @@ function building(loc) {
   const art = ART[loc.art];
   if (!art) throw new Error(`No art called “${loc.art}” for ${loc.id}`);
   const inner = `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" tabindex="0" role="button" aria-label="${loc.full || loc.name}">` +
-    `<g class="building-art">${art(p, loc)}</g></g>`;
+    `<g class="building-art">${loc.scale ? `<g transform="scale(${loc.scale})">${art(p, loc)}</g>` : art(p, loc)}</g></g>`;
   return at(loc.x, loc.y, inner, loc.lean || 0);
 }
 
@@ -59,9 +59,9 @@ function scene() {
   for (const loc of LOCATIONS) add(loc.y, building(loc));
 
   // the rest of the Palace, Downing Street's gate, statue and so on
-  add(1063, at(505, 1065, `<g transform="scale(.88)">${victoriaTower(pen('victoria'))}</g>`, -0.6));
-  add(1062, at(910, 1064, centralLobby(pen('lobby')), 0.4));
-  add(1061, at(1297, 1065, cloister(pen('cloister'))));
+  add(1063, at(505, 1065, `<g transform="scale(.8)">${victoriaTower(pen('victoria'))}</g>`, -0.6));
+  add(1062, at(910, 1064, `<g transform="scale(.92)">${centralLobby(pen('lobby'))}</g>`, 0.4));
+  add(1061, at(1291, 1065, `<g transform="scale(1.15 .95)">${cloister(pen('cloister'))}</g>`));
   add(506, at(660, 506, gate(pen('gate'))));
   add(470, at(606, 470, lectern(pen('lectern'))));
   add(790, at(925, 792, statue(pen('statue'))));

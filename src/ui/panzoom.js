@@ -8,6 +8,7 @@ export function createPanZoom(svg) {
   let view = { x: 0, y: 0, w: 2000, h: 1400 };
   const pointers = new Map();
   let dragged = false, start = null, pinch = null;
+  let pad = { right: 0, bottom: 0 };
   const listeners = new Set();
 
   const size = () => ({ w: svg.clientWidth || 1, h: svg.clientHeight || 1 });
@@ -18,18 +19,54 @@ export function createPanZoom(svg) {
     const maxW = Math.min(WORLD.w, WORLD.h * a);
     view.w = clampN(view.w, Math.min(MIN_W, maxW), maxW);
     view.h = view.w / a;
-    view.x = clampN(view.x, WORLD.x, WORLD.x + WORLD.w - view.w);
-    view.y = clampN(view.y, WORLD.y, WORLD.y + WORLD.h - view.h);
+    // `pad` lets the map slide a little further while a panel covers part of the screen
+    const px = (pad.right / w) * view.w, py = (pad.bottom / h) * view.h;
+    view.x = clampN(view.x, WORLD.x, WORLD.x + WORLD.w - view.w + px);
+    view.y = clampN(view.y, WORLD.y, WORLD.y + WORLD.h - view.h + py);
     svg.setAttribute('viewBox', `${view.x.toFixed(1)} ${view.y.toFixed(1)} ${view.w.toFixed(1)} ${view.h.toFixed(1)}`);
     listeners.forEach((fn) => fn(view));
   }
 
   function home() {
     const { w, h } = size(), a = w / h;
-    // show the whole height of the map where we can; on tall phones start closer in
-    const vw = Math.max(1400 * a, Math.min(900, 2000));
-    view = { w: vw, h: vw / a, x: 1000 - vw / 2, y: 700 - vw / a / 2 + 60 };
+    if (a < 0.8) {
+      // tall phones: start closer in, on Whitehall, the square and the Palace
+      const vw = 560;
+      view = { w: vw, h: vw / a, x: 925 - vw / 2, y: 130 };
+    } else {
+      // otherwise show the whole height of the map
+      const vw = 1400 * a;
+      view = { w: vw, h: 1400, x: 1000 - vw / 2, y: 0 };
+    }
     apply();
+  }
+
+  // slide the map by a number of screen pixels (used to keep an opened building in view)
+  let anim = 0;
+  function panBy(dxPx, dyPx, animate = true, done) {
+    const r = svg.getBoundingClientRect();
+    const tx = view.x - (dxPx / r.width) * view.w, ty = view.y - (dyPx / r.height) * view.h;
+    cancelAnimationFrame(anim);
+    if (!animate) { view.x = tx; view.y = ty; done?.(); return apply(); }
+    const sx = view.x, sy = view.y, t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / 380), e = 1 - Math.pow(1 - k, 3);
+      view.x = sx + (tx - sx) * e; view.y = sy + (ty - sy) * e;
+      apply();
+      if (k < 1) anim = requestAnimationFrame(step);
+      else if (done) { done(); apply(); }
+    };
+    anim = requestAnimationFrame(step);
+  }
+
+  function setPad(p) { pad = { right: p.right || 0, bottom: p.bottom || 0 }; }
+
+  // drop the extra room and glide back inside the normal bounds
+  function releasePad(animate = true) {
+    if (!pad.right && !pad.bottom) return;
+    const { w, h } = size();
+    const overX = Math.max(0, view.x - (WORLD.x + WORLD.w - view.w)), overY = Math.max(0, view.y - (WORLD.y + WORLD.h - view.h));
+    panBy((overX / view.w) * w, (overY / view.h) * h, animate, () => { pad = { right: 0, bottom: 0 }; });
   }
 
   const toMap = (cx, cy) => {
@@ -54,6 +91,7 @@ export function createPanZoom(svg) {
 
   svg.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    cancelAnimationFrame(anim);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { dragged = false; start = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; }
     if (pointers.size === 2) {
@@ -117,7 +155,7 @@ export function createPanZoom(svg) {
   home();
 
   return {
-    home, zoomAt,
+    home, zoomAt, panBy, setPad, releasePad,
     /** true if the pointer gesture that just ended was a drag, not a tap */
     wasDrag: () => dragged,
     onChange: (fn) => listeners.add(fn),
