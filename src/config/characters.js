@@ -7,7 +7,7 @@ export const CHARACTERS = [
     lines: ['Order, order! Well, not quite yet.', 'I’ll have the day’s business for you soon.'] },
   { id: 'servant-1', kind: 'servant', name: 'A civil servant with a red box', x: 1596, y: 502, dx: 120, dy: -12, dur: 30, coat: 'roof', skin: 'skin2', hair: 'iron',
     lines: ['Can’t stop. Submission due by five.', 'This box is heavier than it looks.'] },
-  { id: 'servant-2', kind: 'servant', name: 'A civil servant with a red box', x: 1336, y: 572, dx: 96, dy: -56, dur: 28, coat: 'plum', skin: 'skin1', hair: 'brick',
+  { id: 'servant-2', kind: 'servant', name: 'A civil servant with a red box', x: 1330, y: 574, dx: 56, dy: -34, dur: 28, coat: 'plum', skin: 'skin1', hair: 'brick',
     lines: ['The minister will see it presently.', 'I’d tell you, but it’s still in draft.'] },
   { id: 'servant-3', kind: 'servant', name: 'A civil servant with a red box', x: 1040, y: 1108, dx: 150, dy: 2, dur: 38, coat: 'teal', skin: 'skin3', hair: 'iron',
     lines: ['Off to see a quango. Wish me luck.'] },
