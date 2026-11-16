@@ -1,5 +1,5 @@
 // The APIs the village reads from, by short name. Shared by the dev server
-// (vite.config.js) and the production proxy (api/parl/[...path].js), so the
+// (vite.config.js) and the production proxy (api/parl.js), so the
 // same list decides what can be fetched in both places.
 //
 // `direct: true` means the API allows browsers to call it themselves (CORS),

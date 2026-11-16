@@ -26,9 +26,9 @@ Then open http://localhost:5173. `npm run build` makes a static site in `dist/`.
 Some of the APIs (Bills, Committees, Hansard, Members, GOV.UK Content) don't
 let browsers call them directly, so the site fetches those through its own
 `/api/parl/<name>/…` path. In development the Vite dev server does this (see
-`vite.config.js`). In production, `api/parl/[...path].js` does it as a
+`vite.config.js`). In production, `api/parl.js` does it as a
 serverless function (written for Vercel; any host that can run a small fetch
-handler at that path will do). Both use the allowlist in `api/upstreams.js`,
+handler at that path will do). Both use the allowlist in `api/_upstreams.js`,
 forward GET requests only, and the production one caches answers for five
 minutes. A plain static host without that function will show the
 “couldn’t reach Parliament” card in those rooms.

@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/api/parl/:path*", "destination": "/api/parl?__p=:path*" }]
+}

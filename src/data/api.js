@@ -1,9 +1,9 @@
 // Fetching from the Parliament and GOV.UK APIs. Every request goes through
-// `get`, which picks the direct address or our proxy (see api/upstreams.js),
+// `get`, which picks the direct address or our proxy (see api/_upstreams.js),
 // caches answers for a few minutes, and gives up after a while rather than
 // leaving a room waiting forever.
 
-import { UPSTREAMS } from '../../api/upstreams.js';
+import { UPSTREAMS } from '../../api/_upstreams.js';
 
 const memory = new Map();
 let BASE = ''; // where the proxy lives; only changed when testing outside the browser
