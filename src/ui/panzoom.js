@@ -1,11 +1,10 @@
 // Pan and zoom by moving the SVG viewBox (so the drawing always stays crisp).
 // Drag or one finger to pan, wheel or pinch to zoom, +/−/arrows on the keyboard.
 
-const WORLD = { x: -420, y: 0, w: 2840, h: 1400 }; // how far you can wander
-const MIN_W = 420; // closest zoom, in map units across the screen
-
-export function createPanZoom(svg) {
-  let view = { x: 0, y: 0, w: 2000, h: 1400 };
+// `world` is how far you can wander and `minW` the closest zoom, both in map
+// units; `startView(aspect)` gives the view to begin with for a screen's shape.
+export function createPanZoom(svg, { world: WORLD, minW: MIN_W, startView }) {
+  let view = { x: WORLD.x, y: WORLD.y, w: WORLD.w, h: WORLD.h };
   const pointers = new Map();
   let dragged = false, start = null, pinch = null;
   let pad = { right: 0, bottom: 0 };
@@ -28,16 +27,8 @@ export function createPanZoom(svg) {
   }
 
   function home() {
-    const { w, h } = size(), a = w / h;
-    if (a < 0.8) {
-      // tall phones: start closer in, on the Palace and the river
-      const vw = 640;
-      view = { w: vw, h: vw / a, x: 860 - vw / 2, y: 40 };
-    } else {
-      // otherwise show the whole height of the map
-      const vw = 1400 * a;
-      view = { w: vw, h: 1400, x: 1000 - vw / 2, y: 0 };
-    }
+    const { w, h } = size();
+    view = startView(w / h);
     apply();
   }
 

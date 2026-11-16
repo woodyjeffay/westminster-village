@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sprite sheet</title>
+    <style>
+      :root { --ink: #2a2433; --paper: #fbf6e4; --sky: #bfe6f2; }
+      * { box-sizing: border-box; }
+      body { margin: 0; padding: 24px 16px 48px; background: var(--paper); color: var(--ink); font: 15px/1.5 ui-monospace, 'SF Mono', Menlo, monospace; }
+      main { max-width: 1040px; margin: 0 auto; }
+      h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: 1px; text-transform: uppercase; }
+      h2 { font-size: 15px; margin: 32px 0 10px; letter-spacing: 1px; text-transform: uppercase; }
+      p { margin: 0 0 8px; max-width: 70ch; }
+      .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+      .card { padding: 14px; background: #fff; border: 4px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); }
+      .card figcaption { margin-top: 8px; font-size: 13px; text-align: center; }
+      .stage { display: grid; place-items: end center; min-height: 140px; }
+      .frames { position: relative; }
+      .frames > svg:nth-child(2) { position: absolute; left: 0; top: 0; }
+      .frames > svg:first-child { animation: a 1.6s steps(1) infinite; }
+      .frames > svg:nth-child(2) { animation: b 1.6s steps(1) infinite; }
+      @keyframes a { 0%, 60% { opacity: 1; } 61%, 100% { opacity: 0; } }
+      @keyframes b { 0%, 60% { opacity: 0; } 61%, 100% { opacity: 1; } }
+      .scene { margin-top: 8px; background: linear-gradient(var(--sky), #e6f6f9); border: 4px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; }
+      .scene svg { display: block; width: 100%; height: auto; }
+      .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .swatches i { width: 22px; height: 22px; border: 3px solid var(--ink); }
+      @media (prefers-reduced-motion: reduce) { .frames > svg { animation: none !important; } .frames > svg:nth-child(2) { opacity: 0; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Westminster Village · sprite sheet</h1>
+      <p>A first look at the isometric pixel style: chunky outlines, three shades per material (light top, mid left, dark right) and a small sunny palette.</p>
+      <h2>Sprites, at 4×</h2>
+      <div class="row" id="sprites"></div>
+      <h2>Together</h2>
+      <p>A corner of the village on grass tiles, to see how they sit side by side.</p>
+      <div class="scene" id="scene"></div>
+      <h2>Palette</h2>
+      <div class="swatches" id="swatches"></div>
+    </main>
+    <script type="module" src="/src/pixel/preview.js"></script>
+  </body>
+</html>

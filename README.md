@@ -47,8 +47,14 @@ The Thames snakes across the map and everything sits along it.
   Planning Office, then the Opposition Office and your own office, facing the
   government across the water.
 
-The river’s shape is one list of points in `src/map/geometry.js`; the banks,
-the riverside walk, lamps, boats and the bridge are all worked out from it.
+The map is isometric pixel art, seen corner-on, with the Thames meandering
+down the screen from top to bottom and the ground running on past every edge.
+The river’s shape is one line in `src/pixel/world.js`; the water, the
+embankments, the riverside walks, the bridge, the lamps, the avenues of trees
+and the boats’ route are all worked out from it. Buildings are drawn at twice
+the scale of everything else. Going inside a building is switched off for
+now (`ROOMS_OPEN` in `src/main.js`): a click gives it a hop.
+`/sprites.html` (on the dev server) is a sprite sheet for trying out new art.
 
 Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 
@@ -56,14 +62,16 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 
 | Where | What |
 | --- | --- |
-| `src/config/locations.js` | Every clickable place: name, position, label, panel type |
+| `src/config/locations.js` | Every clickable place: its name, the short name on its sign, its room |
 | `src/config/characters.js` | The villagers and what they say |
 | `src/config/palette.js` | One named palette; dusk and night colours are derived from it |
-| `src/map/helpers.js` | The “felt-tip pen”: seeded, wobbly hand-drawn paths |
-| `src/map/buildings/` | One drawing function per kind of building |
-| `src/map/geometry.js` | The shape of the river, and everything measured from it |
-| `src/map/terrain.js`, `props.js`, `sprites.js` | Sky, paths, river, lamps, trees, characters |
-| `src/map/index.js` | Assembles the single SVG (one `<g id="loc-…">` per building) |
+| `src/pixel/kit.js` | The pixel-art kit: isometric blocks, outlines, shadows, night colours, rendering to images |
+| `src/pixel/world.js` | The island in tiles: the river, the walks, the pond, and where each building stands |
+| `src/pixel/buildings.js` | One sprite per building |
+| `src/pixel/sprites.js`, `props.js` | Big Ben, trees, pigeons, lamps, boats and villagers |
+| `src/pixel/font.js` | A 5×7 pixel font for the signs |
+| `src/pixel/map.js` | Assembles the map (one `<g id="loc-…">` per building) |
+| `src/map/` | The felt-tip pen and drawings the rooms still use |
 | `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers, `room.js` (stepping inside) |
 | `src/rooms/` | One drawing per room, on a 1200×760 sheet; `kit.js` has the shared furniture |
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
@@ -86,15 +94,17 @@ matters between x 220 and 980.
 ## Add a new building
 
 1. Add an entry to `LOCATIONS` in `src/config/locations.js`: an `id`, a
-   `name`, where it stands (`x`, `y` = bottom-centre on the 2000×1400 map),
-   a `label` position and a `panel` type.
-2. For `art`, either re-use an existing drawing or write a new function in
-   `src/map/buildings/` and register it in `src/map/buildings/index.js`.
-   Draw with the pen helpers (`p.rect`, `p.poly`, `p.circ`, `p.win`…) with
-   the building’s bottom-centre at `(0, 0)` and palette names for fills.
+   `name`, a short `sign` and the room it opens.
+2. Say where it stands in `PLACES` in `src/pixel/world.js`: `v`, how far
+   down the map; `side`, which bank (-1 left, 1 right); and `dist`, how far
+   from the middle of the river.
+3. Draw it in `src/pixel/buildings.js` and add it to `BUILDINGS`. Build it
+   from `walls`, `windows`, `door` and `roof` (isometric blocks, lit from the
+   top left), and return its anchor: the pixel over the middle of its
+   footprint.
 
-That’s it: the map sorts it into the scene, gives it a paper tag, hover,
-focus, click and a panel.
+That’s it: the map sorts it into the scene, gives it a sign, a night
+version, hover, focus and click, and a path to the riverside walk.
 
 ## Where the data comes from
 

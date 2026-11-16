@@ -6,7 +6,7 @@ import './styles/main.css';
 import { paletteCss } from './config/palette.js';
 import { byId } from './config/locations.js';
 import { CHARACTERS, DROP_LINES, SPLASH_LINES } from './config/characters.js';
-import { mountMap } from './map/index.js';
+import { mountMap, homeView, ROAM } from './pixel/map.js';
 import { createPanZoom } from './ui/panzoom.js';
 import { initTime, startClock } from './ui/daynight.js';
 import { initPanel, closePanel } from './ui/panel.js';
@@ -23,7 +23,7 @@ initTime();
 
 const app = document.getElementById('app');
 const svg = mountMap(document.getElementById('map-holder'));
-const panzoom = createPanZoom(svg);
+const panzoom = createPanZoom(svg, { world: ROAM, minW: 140, startView: homeView });
 startClock(svg);
 
 initHud(document.getElementById('hud'));
@@ -44,13 +44,17 @@ const centreOf = (el) => {
 };
 let walkedIn = false; // did we get here by clicking on the map (so Back can just go back)?
 
+// Going inside is switched off while the map is being redesigned: a click
+// just gives the building a hop. Set this back to true to open the rooms again.
+const ROOMS_OPEN = false;
+
 function openLocation(id) {
   const loc = byId[id];
   if (!loc) return;
   hideBubble();
   closePanel();
   const building = svg.querySelector(`#loc-${id}`);
-  const go = () => { walkedIn = true; location.hash = `#/${id}`; };
+  const go = () => { if (!ROOMS_OPEN) return; walkedIn = true; location.hash = `#/${id}`; };
   if (!building || calm.matches) return go();
   building.classList.remove('bounce');
   void building.getBoundingClientRect(); // restart the animation
@@ -59,6 +63,10 @@ function openLocation(id) {
 }
 
 function route() {
+  if (!ROOMS_OPEN) {
+    if (roomFromHash()) history.replaceState(null, '', location.pathname + location.search);
+    return;
+  }
   const id = roomFromHash();
   const loc = id && byId[id];
   const was = roomOpen();

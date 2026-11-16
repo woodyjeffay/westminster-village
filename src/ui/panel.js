@@ -3,6 +3,7 @@
 
 import { pen } from '../map/helpers.js';
 import { pigeon } from '../map/sprites.js';
+import { pixelText } from './pixelui.js';
 
 let el, titleEl, bodyEl, tabEl, lastFocus = null, onCloseFn = null;
 
@@ -34,7 +35,7 @@ export const isOpen = () => el.classList.contains('open');
 export function openPanel({ title, accent = 'gold', html, id, onClose }) {
   if (!isOpen()) lastFocus = document.activeElement;
   onCloseFn = onClose || null;
-  titleEl.textContent = title;
+  titleEl.innerHTML = pixelText(title, { scale: 2, label: title });
   tabEl.style.background = `var(--c-${accent})`;
   bodyEl.innerHTML = html;
   bodyEl.scrollTop = 0;

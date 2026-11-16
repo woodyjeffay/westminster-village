@@ -4,23 +4,23 @@
 import { toggleTime, getTime, onTimeChange } from './daynight.js';
 import { openPanel } from './panel.js';
 import { mpForPostcode } from '../data/index.js';
+import { pixelText, pixelIcon, isoFrame } from './pixelui.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const ICON = (inner) => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
-const SUN = ICON('<circle cx="16" cy="16" r="5.6" fill="#d6b25a"/><path d="M16 4.5v3M16 24.5v3M4.5 16h3M24.5 16h3M8 8l2.1 2.1M21.9 21.9L24 24M8 24l2.1-2.1M21.9 10.1L24 8"/>');
-const MOON = ICON('<path d="M20.5 5.5a11 11 0 1 0 6 17.5a9 9 0 0 1-6-17.5z" fill="#ffe8a3"/><path d="M8 7.5v3M6.5 9h3"/>');
-const SOUND_ON = ICON('<path d="M5 13v6h5l6 5V8l-6 5z" fill="#fbf9f1"/><path d="M20.5 12.5a5 5 0 0 1 0 7M23.5 9a9.5 9.5 0 0 1 0 14"/>');
-const SOUND_OFF = ICON('<path d="M5 13v6h5l6 5V8l-6 5z" fill="#fbf9f1"/><path d="M21 13l6 6M27 13l-6 6"/>');
+const SUN = pixelIcon('sun');
+const MOON = pixelIcon('moon');
+const SOUND_ON = pixelIcon('soundOn');
+const SOUND_OFF = pixelIcon('soundOff');
 
 const HELP = `
-  <p class="lede">An unofficial storybook map of Westminster. Every building is a doorway into what Parliament and the government are doing today.</p>
+  <p class="lede">An unofficial pixel-art map of Westminster. Every building is a doorway into what Parliament and the government are doing today.</p>
   <h3>Getting about</h3>
   <ul class="pencil-list">
     <li>Drag to wander. Scroll, pinch or press + and − to zoom.</li>
-    <li>Click a building or its paper tag to go inside.</li>
+    <li>Click a building to give it a hop. (Going inside comes back soon.)</li>
     <li>Click a villager (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.</li>
-    <li>Tab moves between buildings; Enter opens one; Esc closes it.</li>
+    <li>Tab moves between buildings; Esc closes this panel.</li>
     <li>The sun and moon button switches between day and night.</li>
   </ul>
   <h3>About</h3>
@@ -89,13 +89,12 @@ function stickyNote(root) {
 export function initHud(root) {
   root.innerHTML = `
     <header class="title-card">
-      <h1>The Westminster Village</h1>
-      <p>Where do you want to go?</p>
+      <h1>${pixelText('The Westminster Village', { scale: 3, label: 'The Westminster Village' })}</h1>
+      <p>A pixel village on the Thames</p>
     </header>
 
     <section class="sticky" id="my-mp" aria-label="My MP">
-      <span class="tape" aria-hidden="true"></span>
-      <button type="button" class="sticky-toggle" aria-label="Show or hide My MP"><h2>My MP</h2></button>
+      <button type="button" class="sticky-toggle" aria-label="Show or hide My MP"><h2>${pixelText('My MP', { scale: 3 })}</h2></button>
       <div class="sticky-body"></div>
     </section>
 
@@ -104,7 +103,7 @@ export function initHud(root) {
     </div>
     <div class="corner bottom-right">
       <button class="round-btn" id="btn-mute" aria-pressed="false" aria-label="Mute sound"></button>
-      <button class="round-btn" id="btn-help" aria-label="Help and about"><span class="q">?</span></button>
+      <button class="round-btn" id="btn-help" aria-label="Help and about">${pixelIcon('help')}</button>
     </div>
 
     <footer class="credit">
@@ -137,4 +136,7 @@ export function initHud(root) {
   root.querySelector('#btn-help').addEventListener('click', () => openPanel({ title: 'How the village works', accent: 'mustard', html: HELP, id: 'help' }));
 
   stickyNote(root);
+  // every box gets isometric depth, to match the map
+  root.querySelectorAll('.title-card, .sticky, .credit').forEach((el) => isoFrame(el, 14));
+  root.querySelectorAll('.round-btn').forEach((el) => isoFrame(el, 8));
 }
