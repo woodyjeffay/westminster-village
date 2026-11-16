@@ -1,0 +1,340 @@
+// Live data for each room, from UK Parliament's and GOV.UK's open APIs.
+// Each loader asks the APIs for what one room needs and returns it in the
+// plain shape that room's drawing and notes expect.
+
+import { get, qs, ymd, addDays } from './api.js';
+import { KEY_DATES, PARLIAMENT_FIRST_MET } from '../config/dates.js';
+
+// ── small helpers ───────────────────────────────────────────────────────
+
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const at = (s) => new Date(s);
+const hex = (c) => (c ? `#${c}` : '#9a9aa8');
+const plainName = (s) => s.replace(/^The (Rt |Right )?Hon\.? /, '').replace(/ (MP|KC|CBE|OBE|MBE)$/g, '').replace(/ (MP|KC)$/, '').trim();
+const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
+const shorten = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1) > n * 0.5 ? s.lastIndexOf(' ', n - 1) : n - 1) + '…');
+const GOVUK = 'https://www.gov.uk';
+
+// ── the chambers ────────────────────────────────────────────────────────
+
+/** the business in the main chamber on the next sitting day (today, if sitting) */
+async function nextSitting(house) {
+  const from = today();
+  const list = await get('whatson', '/calendar/events/list.json' + qs({
+    'queryParameters.startDate': ymd(from), 'queryParameters.endDate': ymd(addDays(from, 21)), 'queryParameters.house': house,
+  }), { ttl: 10 });
+  const chamber = list.filter((e) => e.Type === 'Main Chamber' && !e.CancelledDate);
+  const days = {};
+  for (const e of chamber) (days[e.StartDate.slice(0, 10)] ||= []).push(e);
+  const first = Object.keys(days).sort()[0];
+  if (!first) return { date: null, isToday: false, items: [] };
+  const items = days[first].sort((a, b) => a.SortOrder - b.SortOrder).map((e) => ({
+    time: e.StartTime ? e.StartTime.slice(0, 5) : '',
+    what: e.Category === 'Legislation' || !e.Category ? e.Description : `${e.Category}: ${e.Description}`,
+    main: e.Category === 'Legislation',
+  }));
+  return { date: new Date(first + 'T00:00'), isToday: first === ymd(from), items };
+}
+
+async function parties(house) {
+  const d = await get('members', `/api/Parties/StateOfTheParties/${house}/${ymd(new Date())}`, { ttl: 60 });
+  return d.items.map(({ value: v }) => ({ name: v.party.name, short: v.party.abbreviation, seats: v.total, colour: hex(v.party.backgroundColour) }))
+    .sort((a, b) => b.seats - a.seats);
+}
+
+async function commonsDivisions(take = 6, searchTerm) {
+  const d = await get('commonsvotes', '/data/divisions.json/search' + qs({ 'queryParameters.take': take, 'queryParameters.searchTerm': searchTerm }), { ttl: 10 });
+  return d.map((x) => ({ id: x.DivisionId, title: x.Title, date: at(x.Date), ayes: x.AyeCount, noes: x.NoCount, passed: x.AyeCount > x.NoCount }));
+}
+
+/** MPs whose name matches */
+export async function searchMPs(name) {
+  if (name.trim().length < 2) return [];
+  const d = await get('members', '/api/Members/Search' + qs({ Name: name.trim(), House: 1, IsCurrentMember: true, take: 8 }), { ttl: 60 });
+  return d.items.map(({ value: m }) => ({ id: m.id, name: m.nameDisplayAs, seat: m.latestHouseMembership?.membershipFrom, party: m.latestParty?.name, colour: hex(m.latestParty?.backgroundColour) }));
+}
+
+/** how an MP voted in their most recent divisions */
+export async function mpVotes(id) {
+  const d = await get('commonsvotes', '/data/divisions.json/membervoting' + qs({ 'queryParameters.memberId': id, 'queryParameters.take': 8 }), { ttl: 10 });
+  return d.map((v) => ({ title: v.PublishedDivision.Title, date: at(v.PublishedDivision.Date), how: v.MemberWasTeller ? 'teller' : v.MemberVotedAye ? 'aye' : 'no' }));
+}
+
+/** the MP for a postcode */
+export async function mpForPostcode(postcode) {
+  const d = await get('members', '/api/Location/Constituency/Search' + qs({ searchText: postcode.replace(/\s+/g, ''), take: 1 }), { ttl: 60 * 24 });
+  const c = d.items?.[0]?.value;
+  const m = c?.currentRepresentation?.member?.value;
+  if (!m) return null;
+  return { id: m.id, name: m.nameDisplayAs, seat: c.name, party: m.latestParty?.name, colour: hex(m.latestParty?.backgroundColour) };
+}
+
+async function commons() {
+  const [sitting, seats, divisions] = await Promise.all([nextSitting('Commons'), parties(1), commonsDivisions(6)]);
+  return { sitting, parties: seats, divisions, searchMPs, mpVotes, mpForPostcode };
+}
+
+async function lords() {
+  const [sitting, divs, bills] = await Promise.all([
+    nextSitting('Lords'),
+    get('lordsvotes', '/data/Divisions/search' + qs({ take: 5 }), { ttl: 10 }),
+    get('bills', '/api/v1/Bills' + qs({ SortOrder: 'DateUpdatedDescending', take: 60 }), { ttl: 15 }),
+  ]);
+  const divisions = divs.map((x) => ({ title: x.title, date: at(x.date), contents: x.authoritativeContentCount, notContents: x.authoritativeNotContentCount, govWin: x.isGovernmentWin }));
+  const pingPong = bills.items
+    .filter((b) => /consideration of .*amendments/i.test(b.currentStage?.description || ''))
+    .map((b) => ({ id: b.billId, title: b.shortTitle, with: b.currentStage.house, stage: b.currentStage.description, url: `https://bills.parliament.uk/bills/${b.billId}` }));
+  return { sitting, divisions, pingPong };
+}
+
+async function committees() {
+  const from = today();
+  const d = await get('committees', '/api/Events' + qs({ StartDateFrom: ymd(from), StartDateTo: ymd(addDays(from, 10)), take: 150 }), { ttl: 15 });
+  const sessions = d.items
+    .filter((e) => e.eventType?.id === 6 && !e.cancelledDate && at(e.startDate) >= new Date(Date.now() - 2 * 3600e3))
+    .sort((a, b) => at(a.startDate) - at(b.startDate))
+    .map((e) => ({
+      when: at(e.startDate),
+      committee: e.committees.map((c) => c.name).join(' and '),
+      room: e.location || '',
+      topics: e.committeeBusinesses.map((b) => b.title),
+      url: e.committees[0] ? `https://committees.parliament.uk/committee/${e.committees[0].id}` : null,
+    }));
+  const seen = new Set(), inquiries = [];
+  for (const e of d.items) for (const b of e.committeeBusinesses || []) {
+    if (!b.type?.isInquiry || seen.has(b.id)) continue;
+    seen.add(b.id);
+    inquiries.push({ title: b.title, committee: e.committees.map((c) => c.name).join(' and '), since: b.openDate ? at(b.openDate) : null, url: `https://committees.parliament.uk/work/${b.id}` });
+  }
+  return { sessions: sessions.slice(0, 8), inquiries: inquiries.slice(0, 10) };
+}
+
+// ── Big Ben: the parliamentary year ─────────────────────────────────────
+
+/** the 25th working day after `d` (weekends skipped; bank holidays aren't) */
+function workingDaysAfter(d, n) {
+  const x = new Date(d);
+  while (n > 0) { x.setDate(x.getDate() + 1); if (x.getDay() > 0 && x.getDay() < 6) n--; }
+  return x;
+}
+
+async function bigBen() {
+  const from = today();
+  const non = await get('whatson', '/calendar/events/nonsitting.json' + qs({
+    'queryParameters.startDate': ymd(from), 'queryParameters.endDate': ymd(addDays(from, 400)), 'queryParameters.house': 'Commons',
+  }), { ttl: 60 * 6 });
+  const recesses = non.filter((e) => e.Category === 'Recess - Commons').map((e) => ({ start: new Date(e.StartDate.slice(0, 10) + 'T00:00'), end: new Date(e.EndDate.slice(0, 10) + 'T00:00') }));
+  const inRecess = (d) => recesses.some((r) => d >= r.start && d <= addDays(r.end, 0.99));
+  const off = new Set(non.map((e) => e.StartDate.slice(0, 10)));
+
+  // PMQs: noon on the next sitting Wednesday
+  let pmqs = new Date(from);
+  pmqs.setHours(12, 0, 0, 0);
+  for (let i = 0; i < 120; i++) {
+    if (pmqs.getDay() === 3 && pmqs > new Date() && !inRecess(pmqs) && !off.has(ymd(pmqs))) break;
+    pmqs = addDays(pmqs, 1);
+  }
+
+  const events = [{ what: 'Prime Minister’s Questions', board: 'PMQS', when: pmqs }];
+  for (const r of recesses.slice(0, 3)) {
+    events.push({ what: 'Commons recess begins', board: 'RECESS', when: r.start });
+    events.push({ what: 'Commons returns', board: 'HOUSE BACK', when: addDays(r.end, 1) }); // the end date is the last day off
+  }
+  for (const k of KEY_DATES) events.push({ ...k, when: new Date(k.when) });
+  const upcoming = events.filter((e) => e.when > new Date()).sort((a, b) => a.when - b.when);
+
+  const met = new Date(PARLIAMENT_FIRST_MET + 'T00:00');
+  const dissolves = new Date(met); dissolves.setFullYear(met.getFullYear() + 5);
+  return {
+    events: upcoming,
+    countdown: upcoming.find((e) => e.big) || upcoming.find((e) => e.board === 'RECESS') || upcoming[0],
+    dissolves, latestPolling: workingDaysAfter(dissolves, 25),
+  };
+}
+
+// ── Downing Street, the Cabinet and the Opposition ──────────────────────
+
+const searchGovuk = (params, ttl = 10) => get('govsearch', '/api/search.json' + qs({ order: '-public_timestamp', fields: 'title,description,link,public_timestamp,display_type,format,end_date', ...params }), { ttl });
+const govukItem = (r) => ({ title: r.title, text: r.description || '', date: at(r.public_timestamp), kind: r.display_type || (r.format || '').replace(/_/g, ' '), url: GOVUK + r.link, closes: r.end_date ? at(r.end_date) : null });
+
+async function downing() {
+  const [news, posts] = await Promise.all([
+    searchGovuk({ filter_organisations: 'prime-ministers-office-10-downing-street', count: 6 }),
+    get('members', '/api/Posts/GovernmentPosts', { ttl: 60 }),
+  ]);
+  const statements = news.results.map(govukItem);
+  const reshuffle = posts.flatMap(({ value: p }) => p.postHolders.map((h) => ({ who: h.member.value.nameDisplayAs, post: p.name, since: at(h.startDate) })))
+    .sort((a, b) => b.since - a.since).slice(0, 8);
+  return { statements, sign: shorten(statements[0]?.title.replace(/:.*$/, '') || 'Statement', 24), reshuffle };
+}
+
+async function cabinet() {
+  const d = await get('govcontent', '/api/content/government/ministers', { ttl: 60 });
+  const depts = d.links.ordered_ministerial_departments || [];
+  const deptOf = (id) => depts.find((x) => (x.links?.ordered_ministers || []).some((m) => m.content_id === id));
+  const list = (d.links.ordered_cabinet_ministers || []).map((m) => {
+    const roles = (m.links.role_appointments || []).filter((r) => r.details?.current)
+      .flatMap((r) => (r.links.role || []).map((role) => ({ title: role.title, rank: role.details?.seniority ?? 99 })))
+      .sort((a, b) => a.rank - b.rank);
+    const dept = deptOf(m.content_id);
+    return {
+      name: plainName(m.title),
+      role: roles[0]?.title || '',
+      roles: roles.map((r) => r.title),
+      dept: dept?.title || '',
+      slug: dept?.base_path?.split('/').pop() || null,
+      url: GOVUK + m.base_path,
+      team: dept ? (dept.links.ordered_ministers || []).filter((x) => x.content_id !== m.content_id).map((x) => plainName(x.title)).slice(0, 5) : [],
+    };
+  });
+  return { cabinet: list, deptNews };
+}
+
+/** a department's latest news and open consultations, fetched when its red box is opened */
+export async function deptNews(slug) {
+  const [news, open] = await Promise.all([
+    searchGovuk({ filter_organisations: slug, filter_content_purpose_supergroup: 'news_and_communications', count: 3 }),
+    searchGovuk({ filter_organisations: slug, filter_content_store_document_type: 'open_consultation', count: 2 }),
+  ]);
+  return { news: news.results.map(govukItem), consultations: open.results.map(govukItem) };
+}
+
+async function opposition() {
+  const [posts, seats, days] = await Promise.all([
+    get('members', '/api/Posts/OppositionPosts', { ttl: 60 }),
+    parties(1),
+    commonsDivisions(6, 'Opposition day'),
+  ]);
+  const shadow = posts.map(({ value: p }) => ({ role: p.name, who: p.postHolders.map((h) => h.member.value.nameDisplayAs).join(', ') })).filter((x) => x.who);
+  const others = seats.slice(2).filter((p) => p.short !== 'Spk');
+  return { shadow, days, others, leader: shadow[0]?.who };
+}
+
+// ── the river ───────────────────────────────────────────────────────────
+
+function atom(xml) {
+  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({
+    title: decode((e.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1] || '').trim(),
+    date: at((e.match(/<published>(.*?)<\/published>/) || e.match(/<updated>(.*?)<\/updated>/) || [])[1]),
+    url: (e.match(/<link[^>]*rel="self"[^>]*href="([^"]+)"/) || e.match(/<link[^>]*href="([^"]+)"/) || [])[1] || null,
+  }));
+}
+
+async function thames() {
+  const [bills, sis, top, recent] = await Promise.all([
+    get('bills', '/api/v1/Bills' + qs({ SortOrder: 'DateUpdatedDescending', take: 60 }), { ttl: 15 }),
+    get('legislation', '/uksi/data.feed', { ttl: 30, as: 'text' }),
+    get('petitions', '/petitions.json' + qs({ state: 'open' }), { ttl: 10 }),
+    get('petitions', '/petitions.json' + qs({ state: 'recent' }), { ttl: 10 }),
+  ]);
+  const petition = (p) => ({ kind: 'petition', title: p.attributes.action, signatures: p.attributes.signature_count, date: at(p.attributes.opened_at), url: `https://petition.parliament.uk/petitions/${p.id}` });
+  const newBills = bills.items.filter((b) => b.currentStage?.description === '1st reading').slice(0, 4)
+    .map((b) => ({ kind: 'bill', title: b.shortTitle, house: b.currentHouse, date: at(b.lastUpdate), url: `https://bills.parliament.uk/bills/${b.billId}` }));
+  const newSIs = atom(sis).slice(0, 4).map((x) => ({ kind: 'si', ...x }));
+  const bigPetitions = top.data.slice(0, 3).map(petition);
+  const newPetitions = recent.data.slice(0, 3).map(petition);
+  const arrivals = [...newBills, ...newSIs, ...newPetitions].sort((a, b) => b.date - a.date);
+  return { arrivals, bigPetitions };
+}
+
+// ── the Library ─────────────────────────────────────────────────────────
+
+const hansardUrl = (house, date, extId, title) =>
+  `https://hansard.parliament.uk/${house}/${ymd(date)}/debates/${extId}/${encodeURIComponent((title || 'debate').replace(/[^\w ]+/g, '').trim().replace(/\s+/g, ''))}`;
+
+function snippet(text, word, n = 140) {
+  const plain = text.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const i = plain.toLowerCase().indexOf(word.toLowerCase());
+  if (i < 0) return shorten(plain, n * 2);
+  const a = Math.max(0, i - n), b = Math.min(plain.length, i + word.length + n);
+  return (a ? '…' : '') + plain.slice(a, b).trim() + (b < plain.length ? '…' : '');
+}
+
+/** how often a word was said in each of the last eleven years, and a few recent quotes */
+export async function searchHansard(word) {
+  const w = word.trim();
+  if (!w) return null;
+  const thisYear = new Date().getFullYear();
+  const years = [];
+  for (let y = thisYear - 10; y <= thisYear; y++) years.push(y);
+  const counts = await Promise.all(years.map((y) => get('hansard', '/search.json' + qs({
+    'queryParameters.searchTerm': w, 'queryParameters.startDate': `${y}-01-01`, 'queryParameters.endDate': `${y}-12-31`, 'queryParameters.take': 1,
+  }), { ttl: 60 * 24 }).then((d) => d.TotalContributions)));
+  const recent = await get('hansard', '/search.json' + qs({ 'queryParameters.searchTerm': w, 'queryParameters.take': 4, 'queryParameters.orderBy': 'SittingDateDesc' }), { ttl: 60 });
+  const quotes = (recent.Contributions || []).map((c) => ({
+    who: c.MemberName || c.AttributedTo || 'A member', house: c.House, date: at(c.SittingDate), debate: c.DebateSection,
+    text: snippet(c.ContributionTextFull || c.ContributionText || '', w),
+    url: hansardUrl(c.House, at(c.SittingDate), c.DebateSectionExtId, c.DebateSection),
+  }));
+  return { word: w, years: years.map((year, i) => ({ year, count: counts[i] || 0 })), quotes };
+}
+
+/** what the Commons debated on this day some years ago (the nearest year it sat) */
+async function onThisDay() {
+  const now = new Date();
+  for (const back of [10, 9, 11, 8, 12, 7, 13, 6, 14, 5]) {
+    const d = new Date(now.getFullYear() - back, now.getMonth(), now.getDate());
+    if (d.getDay() === 0 || d.getDay() === 6) continue;
+    const r = await get('hansard', '/search/debates.json' + qs({ 'queryParameters.startDate': ymd(d), 'queryParameters.endDate': ymd(d), 'queryParameters.house': 'Commons', 'queryParameters.take': 12 }), { ttl: 60 * 24 });
+    const debates = (r.Results || []).filter((x) => !/^(Petition|Prayers|Point of Order|Speaker’s Statement|Business of the House|Oral Answers to Questions)$/i.test(x.Title))
+      .map((x) => ({ title: x.Title, url: hansardUrl('Commons', d, x.DebateSectionExtId, x.Title) }));
+    if (debates.length) return { date: d, debates: debates.slice(0, 6) };
+  }
+  return null;
+}
+
+async function library() {
+  return { onThisDay: await onThisDay(), search: searchHansard };
+}
+
+// ── Quango Quarter ──────────────────────────────────────────────────────
+
+// One door each. To swap a body, change its GOV.UK organisation slug.
+export const BODIES = [
+  { short: 'OBR', slug: 'office-for-budget-responsibility' },
+  { short: 'Ofgem', slug: 'ofgem' },
+  { short: 'Ofwat', slug: 'the-water-services-regulation-authority' },
+  { short: 'CMA', slug: 'competition-and-markets-authority' },
+  { short: 'EC', slug: 'the-electoral-commission' },
+  { short: 'Ofcom', slug: 'ofcom' },
+];
+
+async function quangos() {
+  const list = await Promise.all(BODIES.map(async (b) => {
+    const [org, pubs] = await Promise.all([
+      get('govcontent', `/api/content/government/organisations/${b.slug}`, { ttl: 60 * 24 }),
+      searchGovuk({ filter_organisations: b.slug, count: 1 }, 60),
+    ]);
+    const latest = pubs.results[0];
+    return {
+      short: b.short, name: org.title, url: GOVUK + '/government/organisations/' + b.slug,
+      parent: (org.links?.ordered_parent_organisations || []).map((p) => p.title).join(', ') || 'Reports to Parliament',
+      latest: latest ? govukItem(latest) : null,
+    };
+  }));
+  return { quangos: list, ofTheDay: list[new Date().getDate() % list.length] };
+}
+
+// ── your office ─────────────────────────────────────────────────────────
+
+/** bills whose title matches */
+export async function searchBills(term) {
+  if (term.trim().length < 2) return [];
+  const d = await get('bills', '/api/v1/Bills' + qs({ SearchTerm: term.trim(), SortOrder: 'DateUpdatedDescending', take: 8 }), { ttl: 30 });
+  return d.items.map((b) => ({ id: b.billId, title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? 'Act' : ''), house: b.currentHouse }));
+}
+
+/** a bill's current stage, for the things you follow */
+export async function billStage(id) {
+  const b = await get('bills', `/api/v1/Bills/${id}`, { ttl: 30 });
+  return { title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? 'Royal Assent' : ''), house: b.currentHouse, updated: at(b.lastUpdate) };
+}
+
+async function yourOffice() {
+  const [latest] = await commonsDivisions(1);
+  return { dotd: latest, searchBills, searchMPs, billStage, mpVotes };
+}
+
+export const LIVE = {
+  commons, lords, committees, 'big-ben': bigBen, downing, cabinet, opposition, thames, library, quangos, 'your-office': yourOffice,
+};

@@ -3,11 +3,11 @@
 An unofficial, explorable storybook map of Westminster. Each building is a
 doorway into live UK parliamentary and government data.
 
-**Status: phase 1 of 5 (map shell), plus early rooms.** The whole map is drawn
-and interactive. Clicking a building steps inside it: a full-screen room with
-its own address (`#/commons`, `#/downing`…), filled with **sample data**. Every
-name, bill and number in it is made up. Live data replaces the samples from
-phase 2.
+**Status: phase 2 of 5 (live data).** The whole map is drawn and interactive.
+Clicking a building steps inside it: a full-screen room with its own address
+(`#/commons`, `#/downing`…) showing live data from UK Parliament and GOV.UK.
+Two rooms have no open feed yet and show made-up **sample data** with a stamp
+saying so: Think-tank Square and the Planning Office.
 
 ## Run it
 
@@ -20,6 +20,18 @@ npm run dev
 ```
 
 Then open http://localhost:5173. `npm run build` makes a static site in `dist/`.
+
+### The API proxy
+
+Some of the APIs (Bills, Committees, Hansard, Members, GOV.UK Content) don't
+let browsers call them directly, so the site fetches those through its own
+`/api/parl/<name>/…` path. In development the Vite dev server does this (see
+`vite.config.js`). In production, `api/parl/[...path].js` does it as a
+serverless function (written for Vercel; any host that can run a small fetch
+handler at that path will do). Both use the allowlist in `api/upstreams.js`,
+forward GET requests only, and the production one caches answers for five
+minutes. A plain static host without that function will show the
+“couldn’t reach Parliament” card in those rooms.
 
 Handy URL switches while developing: `?time=day|dusk|night` and `?recess`
 (fog and, later, empty benches).
@@ -55,7 +67,9 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers, `room.js` (stepping inside) |
 | `src/rooms/` | One drawing per room, on a 1200×760 sheet; `kit.js` has the shared furniture |
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
-| `src/data/` | The only place rooms get data from. `index.js` answers each room; `mock.js` is the sample data behind it for now |
+| `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
+| `src/config/dates.js` | Big dates no API publishes (the Budget, the King's Speech, by-elections): add them by hand when announced |
+| `api/` | The allowlist of APIs, and the production proxy |
 
 Plain JavaScript, Vite, no framework. Fonts (Patrick Hand, Nunito) are
 self-hosted through `@fontsource`, so nothing is fetched from Google.
@@ -64,9 +78,10 @@ self-hosted through `@fontsource`, so nothing is fetched from Google.
 
 Each location id has a drawing in `src/rooms/` and notes in `src/notes/`.
 When you step inside, `roomData(id)` from `src/data/index.js` is passed to
-both. The sides of a room get cropped on narrow screens, so keep anything
-that matters between x 220 and 980. To go live, change what `roomData`
-returns for a room and keep the same shape; the rooms won't need to change.
+both. The room is drawn straight away and fills in when the data arrives; if
+an API can't be reached, the notes show a pigeon with a “Try again” button.
+The sides of a room get cropped on narrow screens, so keep anything that
+matters between x 220 and 980.
 
 ## Add a new building
 
@@ -83,9 +98,23 @@ focus, click and a panel.
 
 ## Where the data comes from
 
-(Wired up from phase 2.) UK Parliament’s open APIs (Members, Bills, Commons
-Votes, Lords Votes, Hansard, Written Questions, Committees, What’s On,
-Petitions) and the GOV.UK Search and Content APIs.
+| Room | Source |
+| --- | --- |
+| Commons | What’s On (today’s business), Commons Votes (divisions, how an MP voted), Members (seats, MP search, postcode lookup) |
+| Lords | What’s On, Lords Votes, Bills (ping-pong) |
+| Committee Corridor | Committees (evidence sessions and inquiries) |
+| Big Ben | What’s On (recesses, sitting days for PMQs) and `src/config/dates.js` |
+| Downing Street | GOV.UK Search (Number 10’s latest), Members (government posts) |
+| The Cabinet | GOV.UK Content (the Cabinet and departments), GOV.UK Search (each department’s news and open consultations) |
+| Opposition Office | Members (opposition posts, seats), Commons Votes (opposition days) |
+| The Thames | Bills (new bills), legislation.gov.uk (new statutory instruments), Petitions |
+| The Library | Hansard (search, and what was debated on this day) |
+| Quango Quarter | GOV.UK Content and Search (the bodies listed in `BODIES` in `src/data/live.js`) |
+| Your office | Commons Votes, Bills, Members; what you follow is kept in your browser |
+| My MP note | Members (postcode lookup) |
+
+Answers are cached for a few minutes in the browser (and at the edge, through
+the proxy), so moving between rooms is quick and the APIs aren’t hammered.
 
 ## Licence and attribution
 

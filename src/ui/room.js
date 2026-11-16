@@ -6,12 +6,11 @@
 import { pen } from '../map/helpers.js';
 import { ROOMS } from '../rooms/index.js';
 import { W, H } from '../rooms/kit.js';
-import { placeholderHtml } from './panel.js';
+import { placeholderHtml, pigeonSign } from './panel.js';
 import { NOTES } from '../notes/index.js';
-import { roomData, SAMPLE } from '../data/index.js';
+import { roomData } from '../data/index.js';
 
 let el, stage, titleEl, tabEl, notesEl, current = null, onBack = () => {}, tidy = null, visit = 0;
-const drawn = {};
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const DEFS = `<defs>
@@ -21,13 +20,35 @@ const DEFS = `<defs>
     <circle cx="12" cy="9" r="1.2"/><circle cx="51" cy="22" r="1"/><circle cx="33" cy="47" r="1.4"/><circle cx="70" cy="63" r="1"/><circle cx="8" cy="71" r="1.1"/><circle cx="62" cy="38" r=".8"/><circle cx="24" cy="28" r=".9"/></g></pattern>
 </defs>`;
 
-function art(id, data) {
-  if (!drawn[id]) {
-    const draw = ROOMS[id];
-    const inner = draw ? draw(pen('room-' + id, 1.6), data) : '';
-    drawn[id] = `<svg class="room-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${DEFS}${inner}</svg>`;
-  }
-  return drawn[id];
+// the same seed every time, so a room looks the same whenever you visit
+function art(id, data = {}) {
+  const draw = ROOMS[id];
+  const inner = draw ? draw(pen('room-' + id, 1.6), data) : '';
+  return `<svg class="room-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${DEFS}${inner}</svg>`;
+}
+
+const SOURCES = {
+  live: (at) => `<p class="source">Live from UK Parliament and GOV.UK, fetched at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Contains Parliamentary information licensed under the Open Parliament Licence v3.0 and public sector information licensed under the Open Government Licence v3.0.</p>`,
+  sample: () => '',
+  static: () => '',
+};
+
+function load(loc, mine) {
+  notesEl.innerHTML = '<p class="small loading">Fetching the papers…</p>';
+  roomData(loc.id).then(({ data, source, at }) => {
+    if (mine !== visit) return; // they've already gone somewhere else
+    stage.innerHTML = art(loc.id, data);
+    const notes = NOTES[loc.id];
+    notesEl.innerHTML = (source === 'sample' ? '<p class="sample-stamp">Sample data</p>' : '') +
+      (notes ? notes.html(data, loc) : placeholderHtml(loc)) + SOURCES[source](at);
+    tidy = notes?.wire?.(notesEl, data) || null;
+  }).catch(() => {
+    if (mine !== visit) return;
+    notesEl.innerHTML = `<p class="lede">${loc.blurb}</p><div class="coming-soon">${pigeonSign('Back soon!')}
+      <p>The pigeons couldn’t reach Parliament just now. It might be busy, or you might be offline.</p>
+      <button class="pill-btn" type="button" id="room-retry">Try again</button></div>`;
+    notesEl.querySelector('#room-retry').addEventListener('click', () => load(loc, mine));
+  });
 }
 
 export function initRoom(parent, { back }) {
@@ -68,17 +89,10 @@ export function enterRoom(loc, from) {
     el.querySelector('.room-name').textContent = loc.full || loc.name;
     tabEl.style.background = `var(--c-${loc.accent || 'gold'})`;
     el.dataset.room = loc.id;
-    stage.innerHTML = '';
-    notesEl.innerHTML = '<p class="small loading">Fetching the papers…</p>';
+    stage.innerHTML = art(loc.id); // the room straight away; its details fill in when the data arrives
     el.scrollTop = 0;
     notesEl.scrollTop = 0;
-    roomData(loc.id).then((data) => {
-      if (mine !== visit) return; // they've already gone somewhere else
-      stage.innerHTML = art(loc.id, data);
-      const notes = NOTES[loc.id];
-      notesEl.innerHTML = (SAMPLE ? '<p class="sample-stamp">Sample data</p>' : '') + (notes ? notes.html(data, loc) : placeholderHtml(loc));
-      tidy = notes?.wire?.(notesEl, data) || null;
-    });
+    load(loc, mine);
   }
   current = loc.id;
   el.hidden = false;

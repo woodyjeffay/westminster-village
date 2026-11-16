@@ -12,7 +12,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
  * between the two sides towards the chair at the far end.
  * colours: floor, seat, back; `far` draws whatever stands at the far end.
  */
-function chamber(p, { floor, seat, back, wall, far, centre, gallery = true }) {
+function chamber(p, { floor, seat, back, wall, far, centre, gallery = true, coats = [] }) {
   let s = room(p, { wall: 'woodDark', floor, floorY: 440, skirting: 'woodDark' });
   // the far wall: windows above, the press and public galleries, panelling below
   s += p.rect(330, 20, 540, 430, { fill: wall });
@@ -45,7 +45,7 @@ function chamber(p, { floor, seat, back, wall, far, centre, gallery = true }) {
   // the benches: four tiers each side, outermost first so the nearer ones overlap
   const line = (k) => ({ far: [470 - k * 34, 440 - k * 22], near: [300 - k * 128, H + 20 - k * 30] });
   const P = (k, u) => { const L = line(k); return [lerp(L.far[0], L.near[0], u), lerp(L.far[1], L.near[1], u)]; };
-  const side = () => {
+  const side = (coat) => {
   const sides = [];
   for (let k = 3; k >= 0; k--) {
     let t = '';
@@ -59,15 +59,15 @@ function chamber(p, { floor, seat, back, wall, far, centre, gallery = true }) {
       if (p.rnd() < 0.18) continue;
       const u = 0.04 + (i / n) * 0.96 + p.j(0.02);
       const [x, y] = P(k + 0.68, u);
-      t += bust(p, x, y + 4, lerp(0.42, 1.55, u * u), { paper: p.rnd() < 0.2 });
+      t += bust(p, x, y + 4, lerp(0.42, 1.55, u * u), { paper: p.rnd() < 0.2, coat: coat?.() });
     }
     sides.push(t);
   }
   return sides.join('');
   };
   // the left side, then the right side drawn the same way but flipped over
-  s += side();
-  s += `<g transform="translate(${W} 0) scale(-1 1)">${side()}</g>`;
+  s += side(coats[0]);
+  s += `<g transform="translate(${W} 0) scale(-1 1)">${side(coats[1])}</g>`;
 
   // the table of the House down the middle
   s += centre;
@@ -94,7 +94,17 @@ function table(p, { boxes = true, mace = true } = {}) {
   return s;
 }
 
-export function commons(p) {
+// MPs dressed in their parties' colours: the government on the Speaker's right
+// (your left, looking from the Bar), everyone else opposite, in proportion
+function partyCoats(p, parties) {
+  if (!parties?.length) return [];
+  const [gov, ...rest] = parties.filter((x) => x.short !== 'Spk');
+  const total = rest.reduce((a, x) => a + x.seats, 0);
+  const other = () => { let r = p.rnd() * total; for (const x of rest) { if ((r -= x.seats) < 0) return x.colour; } return rest[0].colour; };
+  return [() => gov.colour, other];
+}
+
+export function commons(p, data = {}) {
   // the Speaker's chair under its carved canopy
   let far = '';
   far += p.poly([[560, 440], [640, 440], [640, 280], [628, 230], [600, 190], [572, 230], [560, 280]], { fill: 'woodDark', sw: 3 });
@@ -103,7 +113,7 @@ export function commons(p) {
   far += bust(p, 600, 410, 0.72, { coat: 'iron', hair: 'grey' });
   far += p.rect(566, 404, 68, 36, { fill: 'wood', sw: 2.6 });
   far += tag(p, 600, 260, 'Order!', { size: 15, rot: -4 });
-  return chamber(p, { floor: 'commons2', seat: 'commons', back: 'leaf2', wall: 'wood', far, centre: table(p) });
+  return chamber(p, { floor: 'commons2', seat: 'commons', back: 'leaf2', wall: 'wood', far, centre: table(p), coats: partyCoats(p, data.parties) });
 }
 
 export function lords(p) {
@@ -156,7 +166,7 @@ export function committees(p, data = {}) {
     if (i % 3 === 0) s += p.rect(x + 12, y - 6, 8, 18, { fill: 'pond', sw: 1.8, wob: 0.3 });
   }
   s += p.rect(588, 344, 24, 8, { fill: 'woodDark', sw: 2 }) + p.line([[600, 344], [612, 330]], { sw: 3 });
-  s += tag(p, 600, 410, data.sessions?.[0]?.committee || 'Evidence session', { size: 16, rot: 1.5 });
+  s += tag(p, 600, 410, (data.sessions?.[0]?.committee || 'Evidence session').replace(/ \(Joint Committee\)| Committee$/, '').slice(0, 34), { size: 16, rot: 1.5 });
 
   // the witnesses' table, nearest to you
   s += p.rect(240, 640, 720, 40, { fill: 'wood', sw: 3 }) + p.rect(240, 680, 720, 100, { fill: 'woodDark', sw: 3 });

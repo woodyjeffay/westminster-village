@@ -87,7 +87,7 @@ export function library(p) {
   return s;
 }
 
-export function quangos(p) {
+export function quangos(p, data = {}) {
   let s = room(p, { wall: 'mustard', floor: 'paper2', floorY: 560 });
   // a chequered floor
   for (let r = 0; r < 6; r++) for (let c = -2; c < 14; c++) {
@@ -101,6 +101,8 @@ export function quangos(p) {
     ['OBR', 262, 96, 380, 'plum'], ['NAO', 432, 160, 170, 'teal'], ['Ofgem', 590, 96, 300, 'blue'],
     ['Ofwat', 712, 84, 230, 'pond'], ['EC', 820, 56, 120, 'lords'], ['?', 930, 90, 260, 'coral'],
   ];
+  const names = (data.quangos || []).map((q) => q.short);
+  doors.forEach((d, i) => { if (names[i]) d[0] = names[i]; });
   for (const [name, x, w, h, c] of doors) {
     const top = 540 - h;
     s += p.rect(x - w / 2 - 12, top - 12, w + 24, h + 12, { fill: 'stone', sw: 3 });

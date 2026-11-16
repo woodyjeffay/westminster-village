@@ -27,7 +27,7 @@ export function downing(p, data = {}) {
   s += p.line([[586, 404], [570, 360]], { sw: 2.6 }) + p.ell(566, 352, 6, 9, { fill: 'iron', sw: 2 });
   s += p.line([[614, 404], [630, 360]], { sw: 2.6 }) + p.ell(634, 352, 6, 9, { fill: 'iron', sw: 2 });
   s += `</g>`;
-  s += tag(p, 600, 140, data.statements?.[0]?.short || 'Statement', { size: 30, rot: -2 });
+  s += tag(p, 600, 140, data.sign || 'Statement', { size: 30, rot: -2 });
   // the cat has wandered in
   s += `<g transform="translate(740 600) scale(2.4)"><g class="breathe">${cat(p)}</g></g>`;
   s += plant(p, 300, 560, 1.1);

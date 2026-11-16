@@ -3,6 +3,9 @@
 
 import { toggleTime, getTime, onTimeChange } from './daynight.js';
 import { openPanel } from './panel.js';
+import { mpForPostcode } from '../data/index.js';
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const ICON = (inner) => `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
 const SUN = ICON('<circle cx="16" cy="16" r="5.6" fill="#d6b25a"/><path d="M16 4.5v3M16 24.5v3M4.5 16h3M24.5 16h3M8 8l2.1 2.1M21.9 21.9L24 24M8 24l2.1-2.1M21.9 10.1L24 8"/>');
@@ -31,13 +34,31 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
 };
 
+// who represents a postcode, from the Members API
+async function findMP(body, pc) {
+  const slot = () => body.querySelector('#mp-found');
+  try {
+    const mp = await mpForPostcode(pc);
+    if (!slot()) return;
+    slot().innerHTML = mp
+      ? `<p class="sticky-line"><strong>${esc(mp.name)}</strong></p>
+         <p class="sticky-small"><i class="party-dot" style="background:${esc(mp.colour)}"></i>${esc(mp.party)}<br>MP for ${esc(mp.seat)}</p>
+         <p class="sticky-small"><a href="#/commons">See how they vote</a></p>`
+      : '<p class="sticky-small">Couldn’t find an MP for that postcode.</p>';
+  } catch {
+    if (slot()) slot().innerHTML = '<p class="sticky-small">Couldn’t reach Parliament just now.</p>';
+  }
+}
+
 function stickyNote(root) {
   const note = root.querySelector('#my-mp');
   const render = () => {
     const pc = store.get(PC_KEY);
-    note.querySelector('.sticky-body').innerHTML = pc
-      ? `<p class="sticky-line">Postcode noted:<br><strong>${pc}</strong></p>
-         <p class="sticky-small">We’ll find your MP here soon.</p>
+    const body = note.querySelector('.sticky-body');
+    if (pc) findMP(body, pc);
+    body.innerHTML = pc
+      ? `<p class="sticky-line">${esc(pc)}</p>
+         <div id="mp-found"><p class="sticky-small">Looking them up…</p></div>
          <button type="button" class="link-btn" id="mp-change">Change postcode</button>`
       : `<form id="mp-form" novalidate>
            <label for="mp-postcode">Who’s yours? Pop in your postcode.</label>
