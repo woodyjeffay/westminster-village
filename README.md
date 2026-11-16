@@ -38,14 +38,20 @@ Handy URL switches while developing: `?time=day|dusk|night` and `?recess`
 
 ## The lie of the land
 
-The Thames snakes across the map and everything sits along it.
+The Thames runs down the middle of the map and everything sits along it,
+with north at the top, as in the real Westminster.
 
-- **North bank:** the Palace (Lords, Commons, Committee Corridor, Big Ben),
-  then past the bridge to Downing Street and The Cabinet (every department
-  under one roof).
-- **South bank:** Think-tank Square, the Library, Quango Quarter and the
-  Planning Office, then the Opposition Office and your own office, facing the
-  government across the water.
+- **Left bank, top to bottom:** the train station (for the devolved
+  parliaments), then Whitehall, where Downing Street and the Cabinet Office
+  stand joined as one terrace. Below Westminster Bridge is the Palace: Big
+  Ben, the Commons (green roof), the Lords (red roof) and Victoria Tower in
+  one range, each part its own building to click. Committee Corridor runs
+  inland of it. Further down are your own office and the duck pond.
+- **Right bank:** the Opposition (facing the government across the water),
+  the ring of pressure-group stalls, the signpost, the Library's bookshelves,
+  the quangos and the Planning Office.
+
+The pier on the river is scenery, not a place to visit.
 
 The map is isometric pixel art, seen corner-on, with the Thames meandering
 down the screen from top to bottom and the ground running on past every edge.
@@ -95,13 +101,13 @@ matters between x 220 and 980.
 
 1. Add an entry to `LOCATIONS` in `src/config/locations.js`: an `id`, a
    `name`, a short `sign` and the room it opens.
-2. Say where it stands in `PLACES` in `src/pixel/world.js`: `v`, how far
-   down the map; `side`, which bank (-1 left, 1 right); and `dist`, how far
-   from the middle of the river.
+2. Say where it stands in `PLACES` in `src/pixel/world.js`, usually with
+   `bank(v, side, dist)`: `v`, how far down the map; `side`, which bank
+   (-1 left, 1 right); and `dist`, how far from the middle of the river.
 3. Draw it in `src/pixel/buildings.js` and add it to `BUILDINGS`. Build it
    from `walls`, `windows`, `door` and `roof` (isometric blocks, lit from the
-   top left), and return its anchor: the pixel over the middle of its
-   footprint.
+   top left), and finish with `done`, giving the middle of its footprint, the
+   footprint itself and where its sign should hang.
 
 That’s it: the map sorts it into the scene, gives it a sign, a night
 version, hover, focus and click, and a path to the riverside walk.

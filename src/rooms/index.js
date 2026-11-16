@@ -9,5 +9,5 @@ import { thinktanks, library, quangos, planning, signpost } from './southbank.js
 export const ROOMS = {
   commons, lords, committees, 'big-ben': bigBen, thames,
   downing, cabinet, opposition, 'your-office': yourOffice,
-  thinktanks, library, quangos, planning, signpost,
+  thinktanks, pressure: thinktanks, library, quangos, planning, signpost,
 };

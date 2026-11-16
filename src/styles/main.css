@@ -648,7 +648,8 @@ html:has(.pixel-map), .pixel-map { background: var(--px-sky); transition: backgr
 .pixel-map .label:hover image { filter: brightness(1.06) drop-shadow(0 0 1px #fff6c8); }
 
 .pixel-map .char.carried .sprite { transform: translateY(-4px) scale(1.12); filter: drop-shadow(0 4px 1px rgba(42, 36, 51, 0.3)); }
-.pixel-map .boat { cursor: pointer; }
+.pixel-map .boat { cursor: grab; }
+.pixel-map .boat:hover { filter: none; }
 .pixel-map .glint { fill: #e6f7fd; animation: ripple 4s ease-in-out infinite; }
 :root[data-time='night'] .pixel-map .glint { fill: #8fb3d8; }
 

@@ -55,18 +55,43 @@ const flag = (pix, sx, sy, colour) => {
   for (let i = 1; i <= 4 * k; i++) for (let j = 6 * k; j <= 8 * k; j++) pix.set(sx + i, sy - j + (i > 2 * k ? k : 0), colour);
 };
 
-const done = (pix, anchor, sh = [0, 0, 0, 0]) => {
+/** a little Union flag on a pole */
+function flagUnion(pix, sx, sy) {
+  const k = scale();
+  for (let j = 0; j < 12 * k; j++) pix.set(sx, sy - j, B.black);
+  const w = 7 * k, h = 4 * k, top = sy - 12 * k;
+  for (let i = 1; i <= w; i++) for (let j = 0; j < h; j++) {
+    const cx = Math.abs(i - w / 2) < k * 0.8, cy = Math.abs(j - h / 2 + 0.5) < k * 0.6;
+    const diag = Math.abs((i / w) * h - j) < k * 0.6 || Math.abs((1 - i / w) * h - j) < k * 0.6;
+    pix.set(sx + i, top + j, cx || cy ? B.redbox : diag ? B.paper : '#2f4f9a');
+  }
+}
+
+/**
+ * Finish a building. `o` is the design point over the middle of its footprint
+ * (where it stands), `foot` its footprint [x0, y0, x1, y1], and `tag` where
+ * its name sign goes (the sign hangs centred below that point). Buildings
+ * joined to a neighbour skip the ground shadow, which would fall across it.
+ */
+const done = (pix, o, foot, { tag, shadow = true } = {}) => {
   pix.outline();
-  if (sh[2]) pix.shadow(sh[0], sh[1], sh[2] * scale(), sh[3] * scale());
-  return { pix, anchor };
+  if (shadow) {
+    const [x0, y0, x1, y1] = foot, r = (x1 - x0 + y1 - y0) * 0.62 * scale();
+    const [sx, sy] = P((x0 + x1) / 2 + 2, (y0 + y1) / 2 + 2, 0);
+    pix.shadow(sx, sy, Math.round(r), Math.round(r / 3));
+  }
+  return { pix, anchor: P(o[0], o[1], 0), o, foot, tag: tag ? P(tag[0], tag[1], 0) : null };
 };
 
 // ── the Palace ──────────────────────────────────────────────────────────
-// Honey-coloured gothic stone, ribbed with buttresses, tall pointed windows,
-// a fringe of pinnacles and steep slate roofs, the same stone as Big Ben, so
-// the Lords, the Commons and the clock tower read as one Palace.
+// One long range of honey-coloured gothic stone facing the river: Big Ben at
+// the bridge end, then the Commons (green roof), the Central Lobby's spire
+// where the two Houses meet, the Lords (red roof), and Victoria Tower. Each
+// part is its own building to click, drawn so they join end to end.
 
 const HONEY = '#ecc988', SLATE = '#7d8ca6';
+const COMMONS_ROOF = '#5f9c74', LORDS_ROOF = '#b8615a';
+const PLINTH = shades(B.stoneLo);
 
 function gothic(pix, x, y, z, w, d, h) {
   const b = walls(pix, x, y, z, w, d, h, HONEY);
@@ -87,79 +112,77 @@ function gothic(pix, x, y, z, w, d, h) {
   return b;
 }
 
-function slateRoof(pix, x, y, z, w, d, type = 'gable') {
-  return roof(pix, x, y, z, w, d, SLATE, type, 2);
+/** Big Ben: the clock tower at the bridge end of the Palace */
+function bigBenTower() {
+  const s = bigBen();
+  return { ...s, o: [6, 6], foot: [-1, -1, 13, 13], tag: P(17, 6, 0) };
 }
 
-/** the House of Lords: a long gothic front on the river, Victoria Tower at its far end */
+/** the House of Commons: the green-roofed half, with the Central Lobby's spire where it meets the Lords */
+export function commons() {
+  const pix = new Pix();
+  box(pix, -1, -1, 0, 14, 33, 2, PLINTH);
+  gothic(pix, 0, 0, 2, 12, 32, 18);
+  const top = roof(pix, 0, 0, 20, 12, 32, COMMONS_ROOF, 'ridgeY');
+  // the Central Lobby: a lantern rising out of the roof, and a tall, slender spire
+  gothic(pix, 2, 23, 20, 8, 8, 16);
+  let z = 36;
+  for (const [s, h] of [[8, 4], [6, 5], [4, 6], [2, 6]]) { const o = (8 - s) / 2; box(pix, 2 + o, 23 + o, z, s, s, h, shades(SLATE)); z += h; }
+  box(pix, 5, 26, z, 2, 2, 3, shades(B.gold));
+  // a green pennant: the Commons' colour
+  const [fx, fy] = P(6, 8, top);
+  flag(pix, fx, fy, B.commons);
+  return done(pix, [6, 16], [-1, -1, 13, 32], { tag: [17, 13], shadow: false });
+}
+
+/** the House of Lords: the red-roofed half, ending in Victoria Tower */
 export function lords() {
   const pix = new Pix();
-  // Victoria Tower, square and tall, at the far end of the wing
-  box(pix, -1, -13, 0, 14, 14, 2, shades(B.stoneLo));
-  const t = gothic(pix, 0, -12, 2, 12, 12, 50);
-  for (let u = 4; u < 8; u++) for (let v = 0; v < 8; v++) t.right(u, v, v > 6 && (u === 4 || u === 7) ? HONEY : '#3b3550'); // the royal gateway
-  for (const [cx, cy] of [[0, -12], [10, -12], [0, -2], [10, -2]]) {
+  box(pix, -1, 0, 0, 14, 43, 2, PLINTH);
+  gothic(pix, 0, 0, 2, 12, 30, 18);
+  const top = roof(pix, 0, 0, 20, 12, 30, LORDS_ROOF, 'ridgeY');
+  // a red pennant: the Lords' colour
+  const [px, py] = P(6, 12, top);
+  flag(pix, px, py, B.lords);
+  // Victoria Tower, square and tall, with the royal gateway and the Union flag
+  const t = gothic(pix, 0, 30, 2, 12, 12, 50);
+  for (const wall of [t.left, t.right]) for (let u = 4; u < 8; u++) for (let v = 0; v < 9; v++) wall(u, v, v === 8 && (u === 4 || u === 7) ? HONEY : '#3b3550');
+  for (const [cx, cy] of [[0, 30], [10, 30], [0, 40], [10, 40]]) {
     gothic(pix, cx, cy, 52, 2, 2, 6);
     roof(pix, cx, cy, 58, 2, 2, B.gold, 'hip', 2);
   }
-  const [fx, fy] = P(6, -6, 52);
+  const [fx, fy] = P(6, 36, 52);
   flagUnion(pix, fx, fy);
-  // the wing, its long row of windows facing the river
-  box(pix, -1, -1, 0, 14, 32, 2, shades(B.stoneLo));
-  gothic(pix, 0, 0, 2, 12, 30, 18);
-  slateRoof(pix, 0, 0, 20, 12, 30, 'ridgeY');
-  // a red pennant: the Lords' colour
-  const [px, py] = P(6, 26, 30);
-  flag(pix, px, py, B.lords);
-  return done(pix, P(6, 10, 0), [...P(8, 12, 0), 36, 12]);
+  return done(pix, [6, 15], [-1, 0, 13, 43], { tag: [17, 15], shadow: false });
 }
 
-/** the House of Commons: a gothic front on the river, the Central Lobby's spire rising from the middle */
-export function commons() {
-  const pix = new Pix();
-  box(pix, -1, -1, 0, 14, 34, 2, shades(B.stoneLo));
-  gothic(pix, 0, 0, 2, 12, 32, 18);
-  slateRoof(pix, 0, 0, 20, 12, 32, 'ridgeY');
-  // little turrets at each end
-  for (const y of [0, 30]) { gothic(pix, 9, y, 20, 3, 2, 8); roof(pix, 9, y, 28, 3, 2, SLATE, 'hip', 2); }
-  // the Central Lobby: a lantern rising out of the roof, and a tall, slender spire
-  gothic(pix, 2, 12, 20, 8, 8, 16);
-  let z = 36;
-  for (const [s, h] of [[8, 4], [6, 5], [4, 6], [2, 6]]) { const o = (8 - s) / 2; box(pix, 2 + o, 12 + o, z, s, s, h, shades(SLATE)); z += h; }
-  box(pix, 5, 15, z, 2, 2, 3, shades(B.gold));
-  const [px, py] = P(6, 16, z + 3);
-  flag(pix, px, py, B.commons);
-  return done(pix, P(6, 16, 0), [...P(8, 18, 0), 34, 11]);
-}
-
-/** a little Union flag on a pole, for Victoria Tower */
-function flagUnion(pix, sx, sy) {
-  const k = scale();
-  for (let j = 0; j < 12 * k; j++) pix.set(sx, sy - j, B.black);
-  const w = 7 * k, h = 4 * k, top = sy - 12 * k;
-  for (let i = 1; i <= w; i++) for (let j = 0; j < h; j++) {
-    const cx = Math.abs(i - w / 2) < k * 0.8, cy = Math.abs(j - h / 2 + 0.5) < k * 0.6;
-    const diag = Math.abs((i / w) * h - j) < k * 0.6 || Math.abs((1 - i / w) * h - j) < k * 0.6;
-    pix.set(sx + i, top + j, cx || cy ? B.redbox : diag ? B.paper : '#2f4f9a');
-  }
-}
-
+/** Committee Corridor: one long gallery with a door for every committee room */
 export function committees() {
   const pix = new Pix();
-  const W = 24, D = 16;
-  const body = walls(pix, 0, 0, 0, W, D, 14, B.cream);
-  windows(body.left, { from: 2, to: W - 1, every: 4, v0: 8, h: 3 });
-  for (const u of [3, 10, 17]) door(body.left, u, { colour: B.commons });
-  windows(body.right, { from: 2, to: D - 1, every: 4, v0: 3, rows: 2, storey: 5, h: 3 });
-  for (let u = 0; u < W; u++) body.left(u, 13, B.gold);
-  for (let u = 0; u < D; u++) body.right(u, 13, B.gold);
-  roof(pix, 0, 0, 14, W, D, B.slate, 'hip');
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 3, D / 2 + 3, 0), 20, 7]);
+  const W = 50, D = 8, H = 13;
+  box(pix, -1, -1, 0, W + 2, D + 2, 1, PLINTH);
+  const b = walls(pix, 0, 0, 1, W, D, H, HONEY);
+  const rib = lighten(HONEY, 0.42);
+  // door after door, each with a room number plate above and a tall window beside it
+  for (let u = 1; u + 5 < W; u += 7) {
+    for (let v = 0; v < H - 1; v++) b.left(u, v, rib); // a buttress between rooms
+    door(b.left, u + 2, { colour: B.commons, w: 3, h: 6 });
+    b.left(u + 3, 7, B.gold);
+    for (let v = 3; v < 8; v++) b.left(u + 6, v, v > 5 ? B.pane : B.window);
+    for (let v = 9; v < 11; v++) for (const du of [2, 4, 6]) b.left(u + du, v, B.window); // a clerestory above
+  }
+  for (let u = 0; u < W; u++) b.left(u, H - 1, B.gold);
+  for (let u = 0; u < D; u++) b.right(u, H - 1, B.gold);
+  // an open archway at the Palace end
+  for (let u = 2; u < 6; u++) for (let v = 0; v < 8; v++) b.right(u, v, v === 7 && (u === 2 || u === 5) ? HONEY : '#3b3550');
+  roof(pix, 0, 0, H + 1, W, D, SLATE, 'gable', 1);
+  // skylights along the ridge
+  for (let x = 4; x < W - 2; x += 7) box(pix, x, 2.5, H + 4, 3, 3, 2, { top: B.pane, left: B.window, right: B.window });
+  return done(pix, [W / 2, D / 2], [-1, -1, W + 1, D + 1], { tag: [10, D + 5] });
 }
 
-export { bigBen };
-
 // ── Whitehall ───────────────────────────────────────────────────────────
+// Downing Street and the Cabinet Office stand side by side as one terrace.
 
 /**
  * Downing Street: a black-brick Georgian terrace. Number 10 has the famous
@@ -213,46 +236,87 @@ export function downing() {
     for (let j = 1; j < 5 * k; j++) pix.set(Math.round(rx), ry - j, B.black);
     pix.set(Math.round(rx), ry - 5 * k, B.gold);
   }
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 3, D / 2 + 3, 0), 22, 7]);
+  return done(pix, [6, 18], [0, 0, 14, 36], { tag: [17, 18] });
 }
 
-// a classical front: columns along the front, a pediment above
-function temple(wallColour, roofColour, { mirror = false } = {}) {
-  const pix = new Pix();
-  const W = 30, D = 18;
-  box(pix, -2, -2, 0, W + 4, D + 4, 2, shades(B.stoneLo));
-  const body = walls(pix, 0, 0, 2, W, D, 15, wallColour);
-  // columns: light stripes with shadowed gaps
-  for (let u = 2; u < W - 1; u += 4) for (let v = 0; v < 13; v++) { body.left(u, v, B.white); body.left(u + 1, v, lighten(wallColour, 0.5)); body.left(u + 2, v, darken(wallColour, 0.15)); }
-  for (let u = 1; u < D; u += 4) for (let v = 0; v < 13; v++) { body.right(u, v, lighten(wallColour, 0.3)); body.right(u + 1, v, darken(wallColour, 0.3)); }
-  for (let u = 0; u < W; u++) body.left(u, 13, B.gold);
-  for (let u = 0; u < D; u++) body.right(u, 13, B.gold);
-  if (mirror) {
-    for (let u = 11; u < 19; u++) for (let v = 0; v < 13; v++) body.left(u, v, wallColour);
-    wallDisc(body.left, 15, 6, 5, '#9fd6e8', B.gold);
-    body.left(13, 8, B.white); body.left(14, 9, B.white);
-  } else {
-    door(body.left, 14, { colour: B.door, h: 7 });
-  }
-  const top = roof(pix, 0, 0, 17, W, D, roofColour, 'gable');
-  box(pix, W / 2 - 1, D / 2 - 1, top, 2, 2, 3, shades(B.gold));
-  return { pix, W, D, body };
-}
 
+/**
+ * The Cabinet Office, joined on to Downing Street: white stone, a dark green
+ * door with red boxes waiting on the step, and a copper dome over the room
+ * with the big round table.
+ */
 export function cabinet() {
-  const { pix, W, D } = temple(B.white, B.slate);
-  // red boxes waiting on the step
-  for (const [x, y] of [[W - 6, D + 1], [W - 3, D + 1]]) box(pix, x, y, 0, 2, 2, 2, shades(B.redbox));
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 4, D / 2 + 4, 0), 26, 9]);
+  const pix = new Pix();
+  const W = 12, D = 28, H = 24;
+  const body = walls(pix, 0, 0, 0, W, D, H, B.white);
+  const front = body.right, side = body.left;
+  const line = darken(B.white, 0.14);
+  // a rusticated ground floor, a band above it, and a gold cornice
+  for (let u = 0; u < D; u++) { for (const v of [2, 5]) front(u, v, line); front(u, 8, B.stoneLo); front(u, H - 1, B.gold); }
+  for (let u = 0; u < W; u++) { for (const v of [2, 5]) side(u, v, line); side(u, 8, B.stoneLo); side(u, H - 1, B.gold); }
+  // two floors of tall windows between pilasters
+  for (const v of [10, 17]) {
+    for (let u = 2; u + 1 < D; u += 4) for (let k = 0; k < 5; k++) { front(u, v + k, k > 2 ? B.pane : B.window); front(u + 1, v + k, k > 2 ? B.pane : B.window); }
+    for (let u = 3; u + 1 < W; u += 5) for (let k = 0; k < 5; k++) { side(u, v + k, k > 2 ? B.pane : B.window); side(u + 1, v + k, k > 2 ? B.pane : B.window); }
+  }
+  for (let u = 0; u < D; u += 4) for (let v = 9; v < H - 1; v++) front(u, v, lighten(B.white, 0.5));
+  // the door, in a stone surround, with a brass plate
+  for (let u = 11; u <= 16; u++) for (let v = 0; v < 8; v++) front(u, v, u === 11 || u === 16 || v === 7 ? B.stoneLo : '#2f5d46');
+  front(13, 3, B.gold); front(14, 3, B.gold);
+  for (const u of [3, 7, 20, 24]) for (let k = 3; k < 6; k++) { front(u, k, B.window); front(u + 1, k, B.window); }
+  // steps, and red boxes waiting to go in
+  box(pix, W, D - 18, 0, 2, 8, 1, shades('#c9c1b2'));
+  for (const y of [D - 21, D - 24]) box(pix, W + 1, y, 0, 2, 2, 2, shades(B.redbox));
+  // a parapet, then the drum and copper dome over the Cabinet Room
+  box(pix, 0, 0, H, W, D, 1, shades(B.stoneLo));
+  const drum = walls(pix, 2, 10, H + 1, 8, 8, 4, B.white);
+  for (const wall of [drum.left, drum.right]) for (const u of [1, 3, 5]) { wall(u, 1, B.window); wall(u, 2, B.pane); }
+  let z = H + 5;
+  for (const [s, h] of [[8, 2], [6, 2], [4, 2], [2, 1]]) { const o = (8 - s) / 2; box(pix, 2 + o, 10 + o, z, s, s, h, shades('#86bfae')); z += h; }
+  box(pix, 5.5, 13.5, z, 1, 1, 2, shades(B.gold));
+  const [fx, fy] = P(6, 3, H + 1);
+  flagUnion(pix, fx, fy);
+  return done(pix, [6, 14], [0, 0, 14, 28], { tag: [17, 14], shadow: false });
 }
 
+/**
+ * The Opposition's headquarters: a navy townhouse with a great megaphone on
+ * the roof, aimed across the river at the government, and a lectern and
+ * placards outside ready for the next announcement.
+ */
 export function opposition() {
-  const { pix, W, D } = temple(B.paleBlue, B.sky, { mirror: true });
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 4, D / 2 + 4, 0), 26, 9]);
+  const pix = new Pix();
+  const W = 26, D = 16, H = 18, NAVY = '#52659a';
+  const b = walls(pix, 0, 0, 0, W, D, H, NAVY);
+  for (let u = 0; u < W; u++) { b.left(u, 9, B.white); b.left(u, H - 1, B.white); }
+  for (let u = 0; u < D; u++) { b.right(u, 9, B.white); b.right(u, H - 1, B.white); }
+  windows(b.left, { from: 3, to: W - 2, every: 5, v0: 11, h: 4 });
+  windows(b.left, { from: 3, to: 10, every: 5, v0: 3, h: 4 });
+  windows(b.left, { from: 18, to: W - 2, every: 5, v0: 3, h: 4 });
+  windows(b.right, { from: 3, to: D - 2, every: 5, v0: 3, rows: 2, storey: 8, h: 4 });
+  // a coral door with a white surround
+  for (let u = 11; u <= 15; u++) for (let v = 0; v < 8; v++) b.left(u, v, u === 11 || u === 15 || v === 7 ? B.white : B.coral);
+  b.left(14, 3, B.gold);
+  const top = roof(pix, 0, 0, H, W, D, B.slate, 'hip', 1);
+  // the megaphone, on a stand, opening towards the river
+  box(pix, 12.5, 7, top - 2, 1, 1, 5, shades(B.black));
+  for (let i = 0; i < 5; i++) { const sz = 2 + i * 1.5; box(pix, 13 - sz / 2, 3 + i * 2, top + 5 - sz / 2, sz, 2, sz, shades(i === 4 ? B.white : B.coral)); }
+  const mouth = box(pix, 9, 13, top + 1, 8, 1, 8, { top: B.white, left: '#3b3550', right: B.stoneLo });
+  for (let u = 0; u < 8; u++) for (const v of [0, 7]) { mouth.left(u, v, B.white); mouth.left(v, u, B.white); }
+  // outside: a lectern, and placards on sticks
+  box(pix, 5, D + 3, 0, 3, 2, 5, shades(B.wood));
+  box(pix, 5, D + 3, 5, 3, 2, 1, shades(B.woodLo));
+  for (const [x, c] of [[17, B.coral], [22, B.mustard]]) {
+    box(pix, x + 1.5, D + 3, 0, 1, 1, 6, shades(B.woodLo));
+    const board = box(pix, x, D + 3, 6, 4, 1, 4, shades(B.paper));
+    for (let u = 1; u < 3; u++) for (let v = 1; v < 3; v++) board.left(u, v, c);
+  }
+  return done(pix, [13, 8], [0, 0, W, D + 4], { tag: [13, D + 7] });
 }
 
 // ── the river ───────────────────────────────────────────────────────────
 
+/** a pier on the Thames: just scenery, for the boats */
 export function pier() {
   const pix = new Pix();
   const W = 26, D = 14;
@@ -265,10 +329,10 @@ export function pier() {
   // a life ring on the front post
   const [rx, ry] = P(W - 2, D, 5);
   for (const [dx, dy] of [[-1, -1], [0, -2], [1, -1], [1, 0], [0, 1], [-1, 0]]) pix.set(rx + dx, ry + dy, B.orange);
-  return done(pix, P(W / 2, D / 2, 0));
+  return done(pix, [W / 2, D / 2], [0, 0, W, D], { shadow: false });
 }
 
-// ── the south bank ──────────────────────────────────────────────────────
+// ── the right bank ──────────────────────────────────────────────────────
 
 function stall(pix, x, y, colour) {
   for (const [px, py] of [[0, 0], [7, 0], [0, 5], [7, 5]]) box(pix, x + px, y + py, 0, 1, 1, 9, shades(B.woodLo));
@@ -279,29 +343,48 @@ function stall(pix, x, y, colour) {
   for (let u = 0; u < 10; u += 2) { aw.left(u, 0, B.paper); aw.left(u, 1, B.paper); }
 }
 
-export function thinktanks() {
+/** pressure groups: think tanks, unions and campaigners, their stalls in a ring round a soapbox */
+export function pressure() {
   const pix = new Pix();
-  stall(pix, 0, 0, B.sky);
-  stall(pix, 12, 4, B.coral);
-  stall(pix, 24, 8, B.teal);
-  return done(pix, P(16, 8, 0), [...P(18, 10, 0), 26, 8]);
+  const colours = [B.sky, B.coral, B.teal, B.mustard, B.plum, B.lords];
+  const C0 = 20, R = 16;
+  const stalls = colours.map((c, i) => {
+    const a = (i / colours.length) * Math.PI * 2 + 0.52;
+    return [Math.round(C0 + R * Math.cos(a) - 4), Math.round(C0 + R * Math.sin(a) - 3), c];
+  }).sort((a, b) => a[0] + a[1] - (b[0] + b[1]));
+  // back to front: the far stalls, the soapbox and its placard in the middle, then the near stalls
+  for (const [x, y, c] of stalls.slice(0, 3)) stall(pix, x, y, c);
+  box(pix, C0 - 3, C0 - 3, 0, 6, 6, 2, shades(B.wood));
+  box(pix, C0 - 0.5, C0 - 0.5, 2, 1, 1, 13, shades(B.woodLo));
+  const board = box(pix, C0 - 4, C0, 9, 8, 1, 6, shades(B.paper));
+  for (let v = 2; v < 5; v++) { board.left(3, v, B.lords); board.left(4, v, B.lords); }
+  board.left(3, 0, B.lords); board.left(4, 0, B.lords);
+  for (const [x, y, c] of stalls.slice(3)) stall(pix, x, y, c);
+  return done(pix, [C0, C0], [0, 0, 41, 40], { tag: [C0, 45] });
 }
 
+const BOOKS = [B.lords, B.teal, B.mustard, B.plum, B.sky, B.commons, B.coral, B.paper];
+
+/** the Library: tall open-air bookshelves, a reading desk and a pile of returns */
 export function library() {
   const pix = new Pix();
-  const W = 26, D = 18;
-  const body = walls(pix, 0, 0, 0, W, D, 15, B.cream);
-  windows(body.left, { from: 2, to: 8, every: 4, v0: 3, rows: 2, storey: 6, h: 3 });
-  windows(body.left, { from: 18, to: 25, every: 4, v0: 3, rows: 2, storey: 6, h: 3 });
-  wallDisc(body.left, 13, 10, 3, B.window, B.woodLo);
-  door(body.left, 12, { colour: B.plum, h: 6 });
-  // a sign: an open book
-  for (const [u, v, c] of [[10, 7, B.paper], [11, 7, B.paper], [15, 7, B.paper], [16, 7, B.paper], [13, 6, B.plum]]) body.left(u, v, c);
-  // books in the side window
-  for (let u = 3; u < D - 3; u++) for (let v = 4; v < 9; v++) body.right(u, v, v === 8 ? B.woodLo : [B.lords, B.teal, B.mustard, B.plum, B.sky][(u + v) % 5]);
-  roof(pix, 0, 0, 15, W, D, B.brick, 'gable');
-  walls(pix, W - 7, 4, 21, 3, 3, 8, B.brick);
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 3, D / 2 + 3, 0), 22, 8]);
+  const wood = { top: lighten(B.wood, 0.2), left: B.woodLo, right: darken(B.woodLo, 0.25) };
+  const shelf = (x, y, w, h) => {
+    const b = box(pix, x, y, 0, w, 3, h, wood);
+    // rows of books, some taller than others, with a shelf between
+    for (let v0 = 1; v0 + 4 <= h; v0 += 5) for (let u = 1; u < w - 1; u++) {
+      const tall = 3 + ((u * 5 + v0 + x) % 2);
+      for (let k = 0; k < tall; k++) b.left(u, v0 + k, BOOKS[(u * 7 + v0 * 3 + x) % BOOKS.length]);
+    }
+  };
+  shelf(0, 0, 16, 22);
+  shelf(4, 6, 16, 17);
+  shelf(8, 12, 16, 12);
+  // a reading desk with an open book, and a stack of returns
+  box(pix, 1, 19, 0, 6, 4, 4, shades(B.wood));
+  box(pix, 2, 20, 4, 4, 2, 1, { top: B.paper, left: B.stoneLo, right: B.stoneLo });
+  [B.plum, B.mustard, B.teal, B.lords].forEach((c, k) => box(pix, 25 + (k % 2), 16, k, 4, 3, 1, shades(c)));
+  return done(pix, [12, 9], [0, 0, 26, 23], { tag: [12, 27] });
 }
 
 export function quangos() {
@@ -320,7 +403,7 @@ export function quangos() {
     if (h > 8) windows(b.right, { from: 2, to: d - 1, every: 3, v0: h - 5, h: 2 });
     roof(pix, x, y, h, w, d, top, type);
   }
-  return done(pix, P(16, 12, 0), [...P(18, 14, 0), 26, 9]);
+  return done(pix, [16, 12], [0, 0, 32, 22], { tag: [15, 26] });
 }
 
 export function planning() {
@@ -339,7 +422,7 @@ export function planning() {
   box(pix, 0, 0, 13, W, D, 1, shades('#b9b2a2'));
   // a teetering pile of paper on the roof
   for (let k = 0; k < 4; k++) box(pix, 6 + (k % 2), 5, 14 + k * 2, 6, 5, 2, shades(B.paper));
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 3, D / 2 + 3, 0), 20, 7]);
+  return done(pix, [W / 2, D / 2], [0, 0, W, D], { tag: [W / 2, D + 3] });
 }
 
 export function signpost() {
@@ -348,29 +431,88 @@ export function signpost() {
   // arms pointing every which way
   const arm = (z, dir, len, c) => box(pix, dir > 0 ? 1 : 0, dir < 0 ? 1 : 0, z, dir > 0 ? len : 1, dir < 0 ? len : 1, 2, shades(c));
   arm(19, 1, 9, B.paper); arm(15, -1, 9, B.paper); arm(11, 1, 7, B.mustard);
-  return done(pix, P(1, 1, 0), [...P(2, 2, 0), 6, 2]);
+  return done(pix, [1, 1], [-2, -2, 4, 4], { tag: [1, 4] });
 }
 
 export function yourOffice() {
   const pix = new Pix();
   const W = 18, D = 14;
   const body = walls(pix, 0, 0, 0, W, D, 10, B.pink);
-  windows(body.left, { from: 2, to: 7, every: 4, v0: 4, h: 3 });
-  windows(body.left, { from: 12, to: W - 1, every: 4, v0: 4, h: 3 });
-  door(body.left, 8, { colour: B.teal });
+  const front = body.right, side = body.left; // on the left bank, so the door faces the river
+  for (const u of [2, 10]) for (let k = 0; k < 3; k++) { front(u, 4 + k, k === 2 ? B.pane : B.window); front(u + 1, 4 + k, k === 2 ? B.pane : B.window); }
+  door(front, 5, { colour: B.teal });
   // a window box of flowers
-  for (let u = 12; u < 16; u++) body.left(u, 3, u % 2 ? B.coral : B.leafHi);
-  windows(body.right, { from: 3, to: D - 2, every: 5, v0: 4, h: 3 });
+  for (let u = 10; u < 13; u++) front(u, 3, u % 2 ? B.coral : B.leafHi);
+  windows(side, { from: 3, to: W - 2, every: 5, v0: 4, h: 3 });
   roof(pix, 0, 0, 10, W, D, B.coral, 'gable');
   walls(pix, 3, 3, 16, 3, 3, 5, B.brick);
-  const [fx, fy] = P(W, D + 2, 0);
+  const [fx, fy] = P(W + 2, D - 1, 0);
   flag(pix, fx, fy, B.coral);
-  return done(pix, P(W / 2, D / 2, 0), [...P(W / 2 + 3, D / 2 + 3, 0), 16, 6]);
+  return done(pix, [W / 2, D / 2], [0, 0, W, D], { tag: [W + 5, D / 2] });
+}
+
+// ── the railway ─────────────────────────────────────────────────────────
+
+/** the station: red brick, a clock tower, and a platform beside the track */
+export function station() {
+  const pix = new Pix();
+  const W = 30, D = 10, H = 13, BRICK = '#c26b55';
+  // the platform, with its yellow line
+  const slab = box(pix, -2, D, 0, W + 4, 6, 1, shades('#c4bcae'));
+  for (let u = 0; u < W + 4; u++) slab.top(u, 4, B.mustard);
+  const b = walls(pix, 0, 0, 0, W, D, H, BRICK);
+  for (let u = 0; u < W; u++) { b.left(u, H - 1, B.cream); b.left(u, 0, darken(BRICK, 0.2)); }
+  for (let u = 0; u < D; u++) b.right(u, H - 1, B.cream);
+  // arched windows either side of a wide entrance
+  for (const u of [2, 6, 22, 26]) { for (let k = 3; k < 8; k++) { b.left(u, k, k > 5 ? B.pane : B.window); b.left(u + 1, k, k > 5 ? B.pane : B.window); } b.left(u, 8, B.cream); b.left(u + 1, 8, B.cream); }
+  for (let u = 12; u <= 17; u++) for (let v = 0; v < 9; v++) b.left(u, v, u === 12 || u === 17 || v === 8 ? B.cream : '#3b3550');
+  windows(b.right, { from: 2, to: D - 1, every: 4, v0: 4, h: 4 });
+  roof(pix, 0, 0, H, W, D, B.slate, 'gable', 1);
+  // the clock tower over the entrance
+  const t = walls(pix, 11, 1, H, 8, 8, 12, BRICK);
+  for (const wall of [t.left, t.right]) {
+    wallDisc(wall, 4, 6, 3, B.glass, B.goldMid);
+    for (let k = 0; k <= 2; k++) wall(4, 6 + k, B.ink);
+    wall(5, 6, B.ink);
+    for (let u = 0; u < 8; u++) wall(u, 11, B.cream);
+  }
+  const top = roof(pix, 11, 1, H + 12, 8, 8, B.teal, 'hip', 2);
+  box(pix, 14.5, 4.5, top, 1, 1, 3, shades(B.gold));
+  // a bench and a lamp on the platform
+  box(pix, 3, D + 1, 1, 5, 1, 2, shades(B.wood));
+  box(pix, 24, D + 1, 1, 5, 1, 2, shades(B.wood));
+  return done(pix, [15, 8], [-2, 0, W + 2, 16], { tag: [34, 7] });
+}
+
+/** a steam engine and two carriages, waiting at the platform */
+export function train() {
+  const pix = new Pix();
+  const car = (x, colour) => {
+    box(pix, x + 1, 0, 0, 12, 6, 1, shades(B.black));
+    const c = box(pix, x, 0, 1, 14, 6, 7, shades(colour));
+    for (let u = 0; u < 14; u++) c.left(u, 1, B.cream);
+    for (let u = 2; u < 13; u += 3) for (let v = 3; v < 6; v++) { c.left(u, v, v === 5 ? B.pane : B.window); c.left(u + 1, v, v === 5 ? B.pane : B.window); }
+    box(pix, x, 0, 8, 14, 6, 1, shades('#d8d2c4'));
+  };
+  car(0, B.lords);
+  car(15, B.lords);
+  // the engine: boiler, cab, chimney and a brass dome
+  box(pix, 31, 0, 0, 13, 6, 1, shades(B.black));
+  const boiler = box(pix, 35, 0, 1, 9, 6, 6, shades(B.commons));
+  for (let v = 1; v < 5; v++) for (let u = 2; u < 4; u++) boiler.right(u, v, v === 3 ? B.gold : B.black);
+  const cab = box(pix, 30, 0, 1, 5, 6, 10, shades(B.commons));
+  for (let v = 6; v < 9; v++) for (let u = 1; u < 4; u++) cab.left(u, v, B.window);
+  box(pix, 30, 0, 11, 6, 6, 1, shades(B.black));
+  box(pix, 41, 2, 7, 2, 2, 4, shades(B.black));
+  box(pix, 37, 2, 7, 2, 2, 2, shades(B.gold));
+  return done(pix, [22, 3], [0, 0, 44, 6], { shadow: false });
 }
 
 // buildings are drawn at twice the scale of everything else
 const big = (fn) => () => atScale(2, fn);
 export const BUILDINGS = Object.fromEntries(Object.entries({
-  lords, commons, committees, 'big-ben': bigBen, downing, cabinet, opposition,
-  thames: pier, thinktanks, library, quangos, planning, signpost, 'your-office': yourOffice,
+  station, downing, cabinet, 'big-ben': bigBenTower, commons, lords, committees, 'your-office': yourOffice,
+  opposition, pressure, signpost, library, quangos, planning,
 }).map(([id, fn]) => [id, big(fn)]));
+/** scenery drawn the same way, but not places to visit */
+export const SCENERY = { pier: big(pier), train: big(train) };

@@ -6,7 +6,13 @@
 // To add a location: add an entry here, a place there, and a drawing.
 
 export const LOCATIONS = [
-  // ── north bank ────────────────────────────────────────────────────────
+  // ── left bank: the station, Whitehall, the Palace ─────────────────────
+  {
+    id: 'station', sign: 'STATION', name: 'Train Station',
+    panel: 'station', accent: 'brick',
+    blurb: 'Trains to the rest of the UK: the Scottish Parliament, the Senedd in Wales and the Northern Ireland Assembly.',
+    shows: ['Departures to Edinburgh, Cardiff and Belfast', 'What each devolved parliament decides for itself', 'What’s happening in each one this week'],
+  },
   {
     id: 'lords', sign: 'LORDS', name: 'House of Lords',
     panel: 'lords', accent: 'lords',
@@ -22,7 +28,7 @@ export const LOCATIONS = [
   {
     id: 'committees', sign: 'COMMITTEE CORRIDOR', name: 'Committee Corridor',
     panel: 'committees', accent: 'teal',
-    blurb: 'Where select committees ask the awkward questions.',
+    blurb: 'A long corridor of committee rooms, where select committees ask the awkward questions.',
     shows: ['Select committees and their current inquiries', 'This week’s evidence sessions', 'Witnesses queueing outside'],
   },
   {
@@ -38,29 +44,23 @@ export const LOCATIONS = [
     shows: ['The Prime Minister’s latest statements', 'The reshuffle log: who’s in, who’s out'],
   },
   {
-    id: 'cabinet', sign: 'CABINET', name: 'The Cabinet',
+    id: 'cabinet', sign: 'CABINET OFFICE', name: 'Cabinet Office',
     panel: 'cabinet', accent: 'redbox',
-    blurb: 'Every department under one roof. Each minister at the table brings a red box and a department with them.',
+    blurb: 'Next door to Number 10. Every department has a seat at the big round table, and each minister brings a red box.',
     shows: ['Who’s in the Cabinet, and which department each one runs', 'Each department’s latest announcements', 'Open consultations and their deadlines', 'The ministerial teams'],
   },
-  {
-    id: 'thames', sign: 'THE THAMES', name: 'The Thames',
-    panel: 'thames', accent: 'thames',
-    blurb: 'Everything new floats past here on its way downriver.',
-    shows: ['Boats carrying new bills, statutory instruments and petitions', 'Bigger boats for petitions passing 10,000 or 100,000 signatures'],
-  },
 
-  // ── south bank ────────────────────────────────────────────────────────
+  // ── right bank ────────────────────────────────────────────────────────
   {
-    id: 'thinktanks', sign: 'THINK TANKS', name: 'Think-tank Square',
-    panel: 'thinktanks', accent: 'coral',
-    blurb: 'Ideas for sale. A cross-party row of stalls with the latest pamphlets.',
-    shows: ['The latest publications from a balanced, cross-party set of think tanks', 'An easy-to-edit list of who has a stall'],
+    id: 'pressure', sign: 'PRESSURE GROUPS', name: 'Pressure Groups',
+    panel: 'pressure', accent: 'coral',
+    blurb: 'Everyone who wants Parliament’s ear: think tanks, trade unions, charities and campaigners, with their stalls in a ring.',
+    shows: ['A stall each for think tanks, trade unions, charities and campaign groups', 'The latest from each one', 'How pressure groups try to change the law'],
   },
   {
     id: 'library', sign: 'LIBRARY', name: 'The Library',
     panel: 'library', accent: 'plum',
-    blurb: 'Every word said in Parliament ends up on these shelves.',
+    blurb: 'Shelf after shelf: every word said in Parliament ends up here.',
     shows: ['Search Hansard for any word', 'Book spines that resize into a chart of how often it has been said', 'On this day in Hansard'],
   },
   {
@@ -84,8 +84,8 @@ export const LOCATIONS = [
   {
     id: 'opposition', sign: 'OPPOSITION', name: 'Opposition Office',
     panel: 'opposition', accent: 'blue',
-    blurb: 'The government in the mirror, looking back at it across the river, with stalls for the other parties next door.',
-    shows: ['The Shadow Cabinet, as mirror images of the ministers they shadow', 'Recent opposition day motions', 'Stalls for the other parties'],
+    blurb: 'Across the river from the government, megaphone at the ready. The Opposition’s job is to question, challenge and offer an alternative.',
+    shows: ['The Shadow Cabinet and who each member shadows', 'Recent opposition day motions', 'The other opposition parties'],
   },
   {
     id: 'your-office', sign: 'YOUR OFFICE', name: 'Your office',

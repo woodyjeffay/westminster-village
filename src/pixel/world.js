@@ -4,20 +4,25 @@
 //   u = tx − ty   runs left → right across the screen (16 px per step)
 //   v = tx + ty   runs top → bottom down the screen (8 px per step)
 // The Thames meanders down the middle of the screen, from top to bottom: its
-// middle is at u = riverU(v). The Palace and Whitehall line the left bank;
-// the south-bank buildings line the right. The ground runs on past every
-// edge, so the map fills the screen however you pan.
+// middle is at u = riverU(v). North is up, as in the real Westminster:
+//   left bank, top to bottom: the train station, Whitehall (Downing Street
+//   and the Cabinet Office, side by side), Westminster Bridge, then the Palace
+//   (Big Ben, the Commons, the Lords and Victoria Tower in one range), with
+//   Committee Corridor inland of it;
+//   right bank: the Opposition, pressure groups, the Library, the quangos…
+// The ground runs on past every edge, so the map fills the screen.
 
 export const T = 16;          // world units per tile
 export const LAND = 2;        // the top of a land tile (water sits lower)
 export const WATER = -1;      // the top of the water
 export const U_MAX = 26;      // how far the ground reaches left and right
-export const V_MIN = -26, V_MAX = 132; // and up and down
-export const BRIDGE_V = 63;   // where Westminster Bridge crosses
+export const V_MIN = -36, V_MAX = 86; // and up and down
+export const BRIDGE_V = 24;   // where Westminster Bridge crosses
 
 /** the middle of the river, as a u, for any v */
 export const riverU = (v) => 6 * Math.sin(v / 13);
 const RIVER_HALF = 2.3;
+export const WALK = 3.8;      // the riverside walks reach this far from the middle
 
 /**
  * The road over Westminster Bridge: straight across the river and its walks,
@@ -25,44 +30,58 @@ const RIVER_HALF = 2.3;
  */
 export function roadV(u) {
   const d = Math.max(0, Math.abs(u - riverU(BRIDGE_V)) - 4);
-  return BRIDGE_V + 3 * Math.sin(d / 4);
+  return BRIDGE_V + 2.2 * Math.sin(d / 4);
 }
-export const WALK = 3.8;      // the riverside walks reach this far from the middle
-
-// Where each building stands: v down the map, which bank (-1 left, +1 right)
-// and how far from the middle of the river. Evenly spaced down each bank.
-export const PLACES = {
-  lords: { v: 12, side: -1, dist: 9 },
-  commons: { v: 31, side: -1, dist: 9 },
-  thames: { v: 37, side: -1, dist: 1.4 },
-  committees: { v: 41, side: -1, dist: 15 },
-  'big-ben': { v: 55, side: -1, dist: 5.6 },
-  downing: { v: 78, side: -1, dist: 8.5 },
-  cabinet: { v: 94, side: -1, dist: 9 },
-  thinktanks: { v: 14, side: 1, dist: 9 },
-  library: { v: 30, side: 1, dist: 9 },
-  quangos: { v: 43, side: 1, dist: 9.5 },
-  planning: { v: 57, side: 1, dist: 10 },
-  signpost: { v: 69, side: 1, dist: 5.6 },
-  opposition: { v: 80, side: 1, dist: 9 },
-  'your-office': { v: 96, side: 1, dist: 9 },
-};
 
 export const uvToWorld = (u, v) => [((u + v) / 2) * T, ((v - u) / 2) * T];
+const worldToUV = (x, y) => [(x - y) / T, (x + y) / T];
 const tileUV = (tx, ty) => [tx - ty, tx + ty + 1]; // the middle of a tile
 
-export function placeUV(id) {
-  const p = PLACES[id];
-  return [riverU(p.v) + p.side * p.dist, p.v];
-}
+// ── where everything stands ─────────────────────────────────────────────
+
+// Two groups of buildings are joined end to end, so they're placed from one
+// shared corner each (in world units; a building's drawing is twice its
+// design size, so 2 world units per design unit).
+const PALACE = uvToWorld(-2.75, 29.5);   // Big Ben's back corner, just below the bridge
+const WHITEHALL = uvToWorld(-2.5, 1);    // the far end of Downing Street, far enough up that Big Ben doesn't hide it
+// the station's platform edge sits on a row of tiles, so the track lines up
+const RAIL_ROW = 1;
+const STATION = [-272, RAIL_ROW * T - 32];
+
+const joined = (corner, dx, dy) => { const [u, v] = worldToUV(corner[0] + dx, corner[1] + dy); return { u, v, side: -1, path: false }; };
+/** on a bank (-1 left, +1 right), `dist` from the middle of the river */
+const bank = (v, side, dist) => ({ u: riverU(v) + side * dist, v, side });
+
+// Each place is the ground point under the middle of its building.
+export const PLACES = {
+  station: { ...joined(STATION, 30, 16), path: true },
+  downing: joined(WHITEHALL, 12, 36),
+  cabinet: joined(WHITEHALL, 12, 72 + 28),
+  'big-ben': joined(PALACE, 12, 12),
+  commons: joined(PALACE, 12, 28 + 32),
+  lords: joined(PALACE, 12, 92 + 30),
+  committees: { u: -19.5, v: 30, side: -1, path: false },
+  'your-office': bank(55, -1, 9),
+  opposition: bank(1, 1, 9),
+  pressure: bank(15, 1, 10),
+  signpost: bank(30, 1, 5.6),
+  library: bank(40, 1, 9),
+  quangos: bank(52, 1, 9.5),
+  planning: bank(68, 1, 11),
+};
+
+export const placeUV = (id) => [PLACES[id].u, PLACES[id].v];
 /** a place's ground point in world units */
 export const placeAt = (id) => uvToWorld(...placeUV(id));
 
-// a duck pond in a little park on the right bank, between Planning and the Opposition
-export const POND = { v: 71, side: 1, dist: 16, r: 2.6 };
-export const pondUV = () => [riverU(POND.v) + POND.side * POND.dist, POND.v];
+// things on the map that aren't places you can visit
+export const PIER = bank(47, -1, 1.4);
+export const POND = { ...bank(68, -1, 13), r: 2.6 };
+export const pondUV = () => [POND.u, POND.v];
+/** where the train waits: the middle of the track, beside the platform */
+export const TRAIN = [STATION[0] + 26, RAIL_ROW * T + 8];
 
-/** every tile on the map, by "tx,ty": 'grass', 'path', 'water', 'bridge' or 'pond' */
+/** every tile on the map, by "tx,ty": 'grass', 'path', 'water', 'bridge', 'pond' or 'rail' */
 export const TILES = (() => {
   const kinds = new Map();
   const key = (tx, ty) => `${tx},${ty}`;
@@ -75,22 +94,34 @@ export const TILES = (() => {
     if (d <= RIVER_HALF) kind = Math.abs(v - BRIDGE_V) <= 1.2 ? 'bridge' : 'water';
     else if (d <= WALK) kind = 'path';
     else if (Math.abs(v - roadV(u)) <= 1.2) kind = 'path'; // the road over the bridge, right across the map
-    const [pu, pv] = pondUV();
-    if (Math.hypot((u - pu) * 1.1, v - pv) <= POND.r * 1.25) kind = 'pond';
+    if (Math.hypot((u - POND.u) * 1.1, v - POND.v) <= POND.r * 1.25) kind = 'pond';
     kinds.set(key(tx, ty), kind);
   }
-  // a path from each building down to the riverside walk
-  for (const [id, p] of Object.entries(PLACES)) {
-    if (id === 'thames') continue;
-    for (let d = p.dist; d > WALK - 0.5; d -= 0.5) {
-      for (const dv of [-0.6, 0.6]) {
-        const u = riverU(p.v + dv) + p.side * d;
-        const [x, y] = uvToWorld(u, p.v + dv);
-        const k = key(Math.floor(x / T), Math.floor(y / T));
-        if (kinds.get(k) === 'grass') kinds.set(k, 'path');
-      }
-    }
+  const pave = (x, y) => { const k = key(Math.floor(x / T), Math.floor(y / T)); if (kinds.get(k) === 'grass') kinds.set(k, 'path'); };
+  /** a path straight across the screen at v, from u0 to u1 */
+  const across = (v, u0, u1) => {
+    for (let u = Math.min(u0, u1); u <= Math.max(u0, u1); u += 0.5) for (const dv of [-0.6, 0.6]) pave(...uvToWorld(u, v + dv));
+  };
+  /** a paved strip, given in world units from a corner */
+  const strip = (corner, x0, y0, x1, y1) => {
+    for (let x = corner[0] + x0; x <= corner[0] + x1; x += 8) for (let y = corner[1] + y0; y <= corner[1] + y1; y += 8) pave(x, y);
+  };
+  // a path from each building across to its riverside walk
+  for (const p of Object.values(PLACES)) {
+    if (p.path === false) continue;
+    across(p.v, p.u, riverU(p.v) + p.side * (WALK - 0.5));
   }
+  // forecourts along the fronts of the Palace and Whitehall, each joined to the walk
+  strip(PALACE, 28, -8, 44, 184);
+  across(31.5, -1, riverU(31.5) - WALK + 0.5);
+  strip(WHITEHALL, 28, -8, 44, 136);
+  across(3, -0.5, riverU(3) - WALK + 0.5);
+  // Committee Corridor: a path along its front, and on towards the Palace
+  const c = PLACES.committees;
+  for (let i = -3.5; i <= 4.5; i += 0.5) pave(...uvToWorld(c.u + i - 1, c.v + i + 1));
+  across(c.v + 4.6, c.u + 3.4, -8.6);
+  // the railway: one straight row of tiles from the station off the edge of the map
+  for (let tx = lo; tx * T < STATION[0] + 68; tx++) if (kinds.has(key(tx, RAIL_ROW))) kinds.set(key(tx, RAIL_ROW), 'rail');
   return kinds;
 })();
 

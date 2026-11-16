@@ -10,7 +10,7 @@ import { CHARACTERS } from '../config/characters.js';
 import { mulberry } from '../map/helpers.js';
 import { Pix, Raster, box, project, shades, dayNight, toImage, upscale } from './kit.js';
 import { C } from './sprites.js';
-import { B, BUILDINGS } from './buildings.js';
+import { B, BUILDINGS, SCENERY } from './buildings.js';
 import * as props from './props.js';
 
 // the small things (people, birds, boats, trees, lamps…) are shown at double size, like the buildings
@@ -18,7 +18,7 @@ const big = (fn) => (...a) => { const s = fn(...a); return s && upscale(s, 2); }
 const tree = big(props.tree), pigeon = big(props.pigeon), lamp = big(props.lamp), bush = big(props.bush);
 const flowers = big(props.flowers), bench = big(props.bench), boat = big(props.boat), villager = big(props.villager);
 import { textPixels } from './font.js';
-import { T, LAND, WATER, U_MAX, V_MIN, V_MAX, BRIDGE_V, WALK, roadV, TILES, PLACES, placeAt, placeUV, riverU, uvToWorld, isWet, kindAt, riverLine, pondUV } from './world.js';
+import { T, LAND, WATER, U_MAX, V_MIN, V_MAX, BRIDGE_V, WALK, roadV, TILES, PLACES, PIER, TRAIN, placeAt, placeUV, riverU, uvToWorld, isWet, kindAt, riverLine, pondUV } from './world.js';
 
 const px = (u) => u * 16, py = (v) => v * 8; // u/v to screen pixels
 /** the ground drawn, in screen pixels */
@@ -34,6 +34,7 @@ const STONE = shades('#d9c8a0');
 const EARTH = { left: C.dirt, right: C.dirtLo };
 const WATERS = { top: '#62b8dc', left: '#3f8fb8', right: '#2f78a2' };
 const PATH = '#ecdcb4';
+const GRAVEL = '#b7ad9d', SLEEPER = '#7d5436', RAIL = '#5a5566';
 
 function drawGround() {
   const r = new Raster(EXTENT.x, EXTENT.y, EXTENT.w, EXTENT.h);
@@ -47,8 +48,14 @@ function drawGround() {
     const stoneRight = !wet && isWet(kindAt(tx + 1, ty)), stoneLeft = !wet && isWet(kindAt(tx, ty + 1));
     const c = wet
       ? { top: k === 'pond' ? '#7ccbe2' : WATERS.top, left: WATERS.left, right: WATERS.right }
-      : { top: k === 'path' ? PATH : k === 'bridge' ? '#d2ccbf' : C.grass, left: stoneLeft ? STONE.left : EARTH.left, right: stoneRight ? STONE.right : EARTH.right };
+      : { top: k === 'path' ? PATH : k === 'bridge' ? '#d2ccbf' : k === 'rail' ? GRAVEL : C.grass, left: stoneLeft ? STONE.left : EARTH.left, right: stoneRight ? STONE.right : EARTH.right };
     const t = box(r, tx * T, ty * T, z0, T, T, top - z0 + 1, c);
+    if (k === 'rail') {
+      // sleepers across, two rails along
+      for (let u = 1; u < T; u += 4) for (let v = 2; v < T - 2; v++) { t.top(u, v, SLEEPER); t.top(u + 1, v, SLEEPER); }
+      for (let u = 0; u < T; u++) for (const v of [4, 11]) t.top(u, v, RAIL);
+      continue;
+    }
     // a little texture on top
     for (let i = 0; i < 5; i++) {
       const u = Math.floor(rnd() * 15), v = Math.floor(rnd() * 15);
@@ -111,22 +118,45 @@ function nameTag(loc, sx, sy) {
   return `<g class="label" data-loc="${loc.id}" transform="${at(sx - w / 2, sy)}" aria-hidden="true"><image x="${img.x}" y="${img.y}" width="${img.w}" height="${img.h}" href="${img.href}"/></g>`;
 }
 
+// the ground each building covers, in world units, so trees keep clear of them
+const footprints = [];
+function footprint(s, wx, wy) {
+  const [x0, y0, x1, y1] = s.foot, [ox, oy] = s.o;
+  footprints.push([wx + (x0 - ox) * 2, wy + (y0 - oy) * 2, wx + (x1 - ox) * 2, wy + (y1 - oy) * 2]);
+}
+
 function buildings(tags) {
   for (const loc of LOCATIONS) {
     const draw = BUILDINGS[loc.id];
     if (!draw) continue;
     const s = draw();
     const [wx, wy] = placeAt(loc.id);
-    const [sx, sy] = ground(wx, wy, loc.id === 'thames' ? WATER : LAND);
+    const [sx, sy] = ground(wx, wy);
+    footprint(s, wx, wy);
     add(sy, `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" tabindex="0" role="button" aria-label="${loc.full || loc.name}"><g class="building-art">${sprite(s, sx, sy)}</g></g>`);
-    // the sign stands just in front of the building
-    const front = s.pix.bounds().y1 - s.anchor[1];
-    tags.push(nameTag(loc, sx, sy + Math.min(front, 30) + 3));
+    // the sign hangs on the building's own front, so it's clear whose it is
+    const [tx, ty] = s.tag || [s.anchor[0], s.pix.bounds().y1 + 3];
+    tags.push(nameTag(loc, sx + tx - s.anchor[0], sy + ty - s.anchor[1]));
   }
 }
 
+/** things drawn like buildings that aren't places to visit: the pier and the train */
+function fixtures() {
+  const pier = SCENERY.pier();
+  const [px, py] = ground(...uvToWorld(PIER.u, PIER.v), WATER);
+  add(py, sprite(pier, px, py));
+  const train = SCENERY.train();
+  const [tx, ty] = ground(...TRAIN);
+  footprint(train, ...TRAIN);
+  add(ty, sprite(train, tx, ty));
+}
+
 const standOn = (u, v) => { const [wx, wy] = uvToWorld(u, v); return ground(wx, wy); };
-const clearOfPlaces = (u, v, du = 6, dv = 8) => !Object.keys(PLACES).some((id) => { const [pu, pv] = placeUV(id); return Math.abs(u - pu) < du && Math.abs(v - pv) < dv; });
+/** true if (u, v) is at least `m` world units from every building */
+const clearOfPlaces = (u, v, m = 30) => {
+  const [x, y] = uvToWorld(u, v);
+  return !footprints.some(([x0, y0, x1, y1]) => x > x0 - m && x < x1 + m && y > y0 - m && y < y1 + m);
+};
 const grassAt = (u, v) => { const [wx, wy] = uvToWorld(u, v); return kindAt(Math.floor(wx / T), Math.floor(wy / T)) === 'grass'; };
 
 function scenery() {
@@ -134,9 +164,9 @@ function scenery() {
   // avenues of trees in neat rows down both sides, behind the buildings
   for (const side of [-1, 1]) {
     for (const [dist, step, start] of [[15, 6, 4], [19.5, 6, 7], [24, 6, 4]]) {
-      for (let v = start; v < V_MAX; v += step) {
+      for (let v = V_MIN + start; v < V_MAX; v += step) {
         const u = riverU(v) + side * dist;
-        if (Math.abs(u) > U_MAX - 1 || !grassAt(u, v) || !clearOfPlaces(u, v, 6.5, 9)) continue;
+        if (Math.abs(u) > U_MAX - 1 || !grassAt(u, v) || !clearOfPlaces(u, v, 40)) continue;
         if (Math.abs(v - roadV(u)) < 3) continue;
         const [sx, sy] = standOn(u, v);
         add(sy, sprite(rnd() < 0.85 ? tree() : bush(), sx, sy));
@@ -144,14 +174,14 @@ function scenery() {
     }
   }
   // flower beds along the outer edge of the walks, between the buildings
-  for (const side of [-1, 1]) for (let v = 4; v < V_MAX; v += 8) {
+  for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 8) {
     const u = riverU(v) + side * (WALK + 1.1);
-    if (!grassAt(u, v) || !clearOfPlaces(u, v, 5, 5)) continue;
+    if (!grassAt(u, v) || !clearOfPlaces(u, v, 12)) continue;
     const [sx, sy] = standOn(u, v);
     add(sy, sprite(flowers([B.coral, B.mustard, B.pink, B.paper][Math.floor(v / 8) % 4]), sx, sy));
   }
   // lamps down both riverside walks, with a glow at night
-  for (const side of [-1, 1]) for (let v = 2; v < V_MAX; v += 10) {
+  for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 10) {
     if (Math.abs(v - BRIDGE_V) < 3) continue;
     const u = riverU(v) + side * 2.95;
     const [sx, sy] = standOn(u, v);
@@ -163,10 +193,16 @@ function scenery() {
     add(sy, `<ellipse class="glow" cx="${sx}" cy="${sy - 30}" rx="40" ry="32" fill="url(#lampGlow)"/>` + sprite(lamp(), sx, sy));
   }
   // benches facing the river, between the buildings
-  for (const side of [-1, 1]) for (const v of [20, 36, 50, 88, 104]) {
+  for (const side of [-1, 1]) for (const v of [-18, -3, 9, 18, 36, 44, 58, 72]) {
     const u = riverU(v) + side * 3.4;
     const [sx, sy] = standOn(u, v);
     add(sy, sprite(bench(), sx, sy));
+  }
+  // Victoria Tower Gardens: a little park between the Lords and the river
+  for (const [u, v] of [[-3.2, 39], [-5, 43], [-1.8, 43.5], [-7.5, 47], [-4, 48]]) {
+    if (!grassAt(u, v) || !clearOfPlaces(u, v, 14)) continue;
+    const [sx, sy] = standOn(u, v);
+    add(sy, sprite(tree(), sx, sy));
   }
   // a ring of trees round the pond
   const [pu, pv] = pondUV();
@@ -219,7 +255,7 @@ function boats() {
     const begin = `-${Math.round(b.dur * b.at)}s`;
     s += `<g class="boat-lane" data-at="${b.at}" opacity="0"><animateMotion dur="${b.dur}s" begin="${begin}" repeatCount="indefinite" path="${d}"/>` +
       `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.03;0.97;1" dur="${b.dur}s" begin="${begin}" repeatCount="indefinite"/>` +
-      `<g transform="translate(${b.off} 0)"><g class="bob" style="animation-delay:-${i * 0.7}s"><g class="boat" data-loc="thames">${sprite(sp, 0, 0)}</g></g></g></g>`;
+      `<g transform="translate(${b.off} 0)"><g class="bob" style="animation-delay:-${i * 0.7}s"><g class="boat">${sprite(sp, 0, 0)}</g></g></g></g>`;
   });
   return `<g id="boats">${s}</g>`;
 }
@@ -243,7 +279,9 @@ function ripples() {
 function scene() {
   items.length = 0;
   const tags = [];
+  footprints.length = 0;
   buildings(tags);
+  fixtures();
   scenery();
   villagers();
   items.sort((a, b) => a.y - b.y);
@@ -282,10 +320,10 @@ export function mountMap(holder) {
   return svg;
 }
 
-/** where to start: close in on the Palace, Big Ben and the bridge */
+/** where to start: the whole Palace in view, from the top of Big Ben to Victoria Tower */
 export function homeView(aspect) {
-  const w = aspect < 0.8 ? 330 : Math.min(760, Math.max(560, 420 * aspect));
-  const h = w / aspect;
-  const [cx, cy] = [px(riverU(42)), py(42)];
+  // the Palace is about 290 px wide and 330 px tall, sign to spire
+  const w = Math.max(aspect < 0.8 ? 330 : 520, 400 * aspect, 340), h = w / aspect;
+  const [cx, cy] = [px(-5.5), py(24.5)];
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
