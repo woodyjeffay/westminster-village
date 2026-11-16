@@ -335,6 +335,8 @@ async function yourOffice() {
   return { dotd: latest, searchBills, searchMPs, billStage, mpVotes };
 }
 
+const treasury = () => deptNews('hm-treasury');
+
 export const LIVE = {
-  commons, lords, committees, 'big-ben': bigBen, downing, cabinet, opposition, thames, library, quangos, 'your-office': yourOffice,
+  commons, lords, committees, 'big-ben': bigBen, downing, cabinet, treasury, opposition, library, quangos, 'your-office': yourOffice,
 };

@@ -3,11 +3,13 @@
 An unofficial, explorable storybook map of Westminster. Each building is a
 doorway into live UK parliamentary and government data.
 
-**Status: phase 2 of 5 (live data).** The whole map is drawn and interactive.
-Clicking a building steps inside it: a full-screen room with its own address
-(`#/commons`, `#/downing`…) showing live data from UK Parliament and GOV.UK.
-Two rooms have no open feed yet and show made-up **sample data** with a stamp
-saying so: Think-tank Square and the Planning Office.
+**Status: phase 2 (interiors and live data).** The map is isometric pixel
+art. Clicking a building steps inside it: a cosy isometric room with its own
+address (`#/commons`, `#/downing`…), an explanation of what the place does and
+how it works with the others, and live data from UK Parliament and GOV.UK
+where there's an open feed. Pressure Groups and the Planning Office have no
+feed yet and show made-up **sample data** with a stamp saying so. Still to
+come: proposing a bill of your own and watching it go through.
 
 ## Run it
 
@@ -59,8 +61,7 @@ down the screen from top to bottom and the ground running on past every edge.
 The river’s shape is one line in `src/pixel/world.js`; the water, the
 embankments, the riverside walks, the bridge, the lamps, the avenues of trees
 and the boats’ route are all worked out from it. Buildings are drawn at twice
-the scale of everything else. Going inside a building is switched off for
-now (`ROOMS_OPEN` in `src/main.js`): a click gives it a hop.
+the scale of everything else.
 `/sprites.html` (on the dev server) is a sprite sheet for trying out new art.
 
 Villagers can be clicked (they talk) or dragged and dropped somewhere else.
@@ -78,9 +79,10 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `src/pixel/sprites.js`, `props.js` | Big Ben, trees, pigeons, lamps, boats and villagers |
 | `src/pixel/font.js` | A 5×7 pixel font for the signs |
 | `src/pixel/map.js` | Assembles the map (one `<g id="loc-…">` per building) |
-| `src/map/` | The felt-tip pen and drawings the rooms still use |
+| `src/pixel/interior.js` | The room kit: floor, walls, windows, furniture, seated people |
+| `src/pixel/interiors.js` | One cosy isometric room per building, and who's in it |
+| `src/map/` | A few helpers left from the first, hand-drawn map |
 | `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers, `room.js` (stepping inside) |
-| `src/rooms/` | One drawing per room, on a 1200×760 sheet; `kit.js` has the shared furniture |
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
 | `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
 | `src/config/dates.js` | Big dates no API publishes (the Budget, the King's Speech, by-elections): add them by hand when announced |
@@ -91,12 +93,17 @@ self-hosted through `@fontsource`, so nothing is fetched from Google.
 
 ## Rooms
 
-Each location id has a drawing in `src/rooms/` and notes in `src/notes/`.
-When you step inside, `roomData(id)` from `src/data/index.js` is passed to
-both. The room is drawn straight away and fills in when the data arrives; if
-an API can't be reached, the notes show a pigeon with a “Try again” button.
-The sides of a room get cropped on narrow screens, so keep anything that
-matters between x 220 and 980.
+Each location id has a room in `src/pixel/interiors.js` and notes in
+`src/notes/`. When you step inside, `roomData(id)` from `src/data/index.js`
+is passed to both. The room is drawn straight away and redrawn when the data
+arrives (the Commons benches take the parties' colours, for instance); if an
+API can't be reached, the notes show a pigeon with a “Try again” button.
+
+A room is built with `makeRoom` and furniture from the kit, each piece
+outlined and stacked back to front. Anything that moves or talks (Larry the
+cat, the fire) is an `actor`, layered on top so it can animate; click one to
+hear what it says. What a place does and what it works with come from `does`
+and `links` in `src/config/locations.js`.
 
 ## Add a new building
 

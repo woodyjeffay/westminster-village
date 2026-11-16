@@ -18,9 +18,9 @@ const HELP = `
   <h3>Getting about</h3>
   <ul class="pencil-list">
     <li>Drag to wander. Scroll, pinch or press + and − to zoom.</li>
-    <li>Click a building to give it a hop. (Going inside comes back soon.)</li>
+    <li>Click a building to step inside and find out what happens there.</li>
     <li>Click a villager (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.</li>
-    <li>Tab moves between buildings; Esc closes this panel.</li>
+    <li>Tab moves between buildings; Enter goes in; Esc comes back out.</li>
     <li>The sun and moon button switches between day and night.</li>
   </ul>
   <h3>About</h3>

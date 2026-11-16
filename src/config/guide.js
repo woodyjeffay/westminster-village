@@ -22,3 +22,11 @@ export const TOUR = [
   ['opposition', 'Across the river, the Opposition watches every move.'],
   ['library', 'Everything said ends up in the Library.'],
 ];
+
+// Where the trains from the station go: the three devolved parliaments.
+export const DEVOLVED = [
+  { name: 'Scottish Parliament', where: 'Holyrood, Edinburgh', members: '129 MSPs', colour: '#4f7fc4', runs: 'Health, schools, courts and police, and some taxes, including income tax rates.' },
+  { name: 'Senedd Cymru (Welsh Parliament)', where: 'Cardiff Bay', members: '96 Members of the Senedd', colour: '#d0564f', runs: 'Health, schools, transport, farming and the Welsh language.' },
+  { name: 'Northern Ireland Assembly', where: 'Stormont, Belfast', members: '90 MLAs', colour: '#4f9d6a', runs: 'Health, schools, justice and welfare. Its government must share power between unionists and nationalists.' },
+];
+export const RESERVED = 'Some things stay with Westminster for the whole UK: defence, foreign affairs, immigration and most taxes. These are called reserved matters.';

@@ -44,9 +44,9 @@ const centreOf = (el) => {
 };
 let walkedIn = false; // did we get here by clicking on the map (so Back can just go back)?
 
-// Going inside is switched off while the map is being redesigned: a click
-// just gives the building a hop. Set this back to true to open the rooms again.
-const ROOMS_OPEN = false;
+// Set this to false to switch off going inside: a click then just gives the
+// building a hop.
+const ROOMS_OPEN = true;
 
 function openLocation(id) {
   const loc = byId[id];

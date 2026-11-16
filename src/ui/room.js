@@ -1,30 +1,47 @@
-// Stepping inside a building. The map gives way to a full-screen room drawn
-// in the same felt-tip style, opened with a storybook iris from the building
-// you clicked. Each room has its own address (#/commons) so the browser's
-// back button takes you out again.
+// Stepping inside a building. The map gives way to a full-screen room: a cosy
+// isometric diorama in the same pixel art, opened with an iris from the
+// building you clicked. Each room has its own address (#/commons) so the
+// browser's back button takes you out again.
 
-import { pen } from '../map/helpers.js';
-import { ROOMS } from '../rooms/index.js';
-import { W, H } from '../rooms/kit.js';
+import { INTERIORS } from '../pixel/interiors.js';
+import { toImage } from '../pixel/kit.js';
 import { placeholderHtml, pigeonSign } from './panel.js';
+import { pixelText } from './pixelui.js';
+import { showBubble, hideBubble } from './bubble.js';
 import { NOTES } from '../notes/index.js';
 import { roomData } from '../data/index.js';
 
 let el, stage, titleEl, tabEl, notesEl, current = null, onBack = () => {}, tidy = null, visit = 0;
+let cast = [];           // whoever's in the room that you can talk to
+const said = {};
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const DEFS = `<defs>
-  <radialGradient id="roomGlow"><stop offset="0" stop-color="#ffe8a3" stop-opacity=".7"/><stop offset=".5" stop-color="#ffe8a3" stop-opacity=".22"/><stop offset="1" stop-color="#ffe8a3" stop-opacity="0"/></radialGradient>
-  <linearGradient id="roomBeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6d6" stop-opacity=".55"/><stop offset="1" stop-color="#fff6d6" stop-opacity="0"/></linearGradient>
-  <pattern id="roomGrain" width="80" height="80" patternUnits="userSpaceOnUse"><g fill="#2b2420" fill-opacity=".12" stroke="none">
-    <circle cx="12" cy="9" r="1.2"/><circle cx="51" cy="22" r="1"/><circle cx="33" cy="47" r="1.4"/><circle cx="70" cy="63" r="1"/><circle cx="8" cy="71" r="1.1"/><circle cx="62" cy="38" r=".8"/><circle cx="24" cy="28" r=".9"/></g></pattern>
-</defs>`;
-
-// the same seed every time, so a room looks the same whenever you visit
+/** the room for a place, as SVG: one crisp image, with anyone who moves or talks layered on top */
 function art(id, data = {}) {
-  const draw = ROOMS[id];
-  const inner = draw ? draw(pen('room-' + id, 1.6), data) : '';
-  return `<svg class="room-art" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${DEFS}${inner}</svg>`;
+  const draw = INTERIORS[id];
+  if (!draw) return '';
+  const room = draw(data);
+  const img = toImage(room.pix, 'day');
+  cast = room.actors;
+  let s = `<image x="${img.x}" y="${img.y}" width="${img.w}" height="${img.h}" href="${img.href}"/>`;
+  room.actors.forEach((a, i) => {
+    const im = toImage(a.sprite.pix, 'day');
+    const [ax, ay] = a.sprite.anchor;
+    const walk = a.walk ? ` class="stroll" style="--dx:${a.walk[0]}px;--dy:${a.walk[1]}px;animation-duration:${a.dur || 18}s"` : '';
+    const talks = a.lines ? ` class="actor talks" data-actor="${i}" tabindex="0" role="button" aria-label="${a.name}. Click to hear what they say."` : ' class="actor"';
+    s += `<g transform="translate(${a.sx} ${a.sy})"><g${walk}><g${talks}>` +
+      `<rect x="${im.x - ax - 1}" y="${im.y - ay - 1}" width="${im.w + 2}" height="${im.h + 2}" fill="transparent"/>` +
+      `<image class="${a.cls || ''}" x="${im.x - ax}" y="${im.y - ay}" width="${im.w}" height="${im.h}" href="${im.href}"/></g></g></g>`;
+  });
+  const pad = 6;
+  return `<svg class="room-art pixel-room" viewBox="${img.x - pad} ${img.y - pad} ${img.w + pad * 2} ${img.h + pad * 2}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside">${s}</svg>`;
+}
+
+function speak(target) {
+  const who = cast[target.dataset.actor];
+  if (!who?.lines) return;
+  const i = (said[who.name] = ((said[who.name] ?? -1) + 1) % who.lines.length);
+  showBubble(target, who.lines[i]);
 }
 
 const SOURCES = {
@@ -69,6 +86,8 @@ export function initRoom(parent, { back }) {
     <aside class="room-notes"></aside>`;
   parent.appendChild(el);
   stage = el.querySelector('.room-stage');
+  stage.addEventListener('click', (e) => { const t = e.target.closest('.talks'); if (t) speak(t); else hideBubble(); });
+  stage.addEventListener('keydown', (e) => { const t = e.target.closest('.talks'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); speak(t); } });
   titleEl = el.querySelector('#room-title');
   tabEl = el.querySelector('.room-tab');
   notesEl = el.querySelector('.room-notes');
@@ -86,7 +105,7 @@ export function enterRoom(loc, from) {
   if (current !== loc.id) {
     const mine = ++visit;
     tidy?.(); tidy = null;
-    el.querySelector('.room-name').textContent = loc.full || loc.name;
+    el.querySelector('.room-name').innerHTML = pixelText(loc.full || loc.name, { scale: 2 });
     tabEl.style.background = `var(--c-${loc.accent || 'gold'})`;
     el.dataset.room = loc.id;
     stage.innerHTML = art(loc.id); // the room straight away; its details fill in when the data arrives
@@ -110,6 +129,7 @@ export function leaveRoom(to) {
     el.style.setProperty('--oy', `${Math.round(to.y)}px`);
   }
   current = null;
+  hideBubble();
   visit++;
   tidy?.(); tidy = null;
   el.classList.remove('open');

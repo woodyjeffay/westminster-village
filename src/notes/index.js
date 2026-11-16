@@ -3,6 +3,8 @@
 // anything interactive, returning a function that tidies up when you leave.
 // Everything from an API goes through `esc` before it reaches the page.
 
+import { byId } from '../config/locations.js';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const longDay = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -24,7 +26,10 @@ const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); 
 const pill = (text, colour = 'paper2') => `<span class="pill" style="--pill:${colour.startsWith('#') ? colour : `var(--c-${colour})`}">${esc(text)}</span>`;
 const link = (url, text) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>` : text);
 const h3 = (t) => `<h3>${t}</h3>`;
-const lede = (loc) => `<p class="lede">${esc(loc.blurb)}</p>`;
+// every room opens with what the place is for, and how it works with the others
+const lede = (loc) => `<p class="lede">${esc(loc.blurb)}</p>` + (loc.does ? `<div class="card learn">
+  <p class="card-title">What happens here</p><p>${esc(loc.does)}</p>
+  ${loc.links?.length ? `<p class="card-title">Works with</p><ul class="links">${loc.links.map(([id, why]) => `<li><a href="#/${id}">${esc(byId[id]?.name || id)}</a>: ${esc(why)}</li>`).join('')}</ul>` : ''}</div>` : '');
 const busy = (t = 'Fetching…') => `<p class="small busy">${t}</p>`;
 const oops = (t = 'Couldn’t fetch that just now.') => `<p class="small">${t}</p>`;
 
@@ -223,7 +228,7 @@ const opposition = {
 const thinktanks = {
   html: (d, loc) => `${lede(loc)}${h3('Fresh off the stalls')}
     ${d.tanks.map((t) => `<div class="card" style="border-left:8px solid var(--c-${t.colour})"><p class="small">${esc(t.name)} · ${ago(t.when)}</p><p class="card-title">${esc(t.latest)}</p></div>`).join('')}
-    <p class="small">Think tanks don’t share one open feed, so these stalls hold made-up pamphlets for now. The stall holders are listed in one file, so it’s easy to swap in real ones and keep the square balanced.</p>`,
+    <p class="small">Pressure groups don’t share one open feed, so these stalls hold made-up pamphlets for now. Real think tanks, unions and campaign groups will each get a stall.</p>`,
 };
 
 const library = {
@@ -363,7 +368,43 @@ const yourOffice = {
   },
 };
 
+// ── the newer places ───────────────────────────────────────────────────
+
+const station = {
+  html: (d, loc) => `${lede(loc)}${h3('Departures')}
+    ${d.devolved.map((p) => `<div class="card" style="border-left:8px solid ${esc(p.colour)}"><p class="card-title">${esc(p.name)}</p><p class="small">${esc(p.where)} · ${esc(p.members)}</p><p>${esc(p.runs)}</p></div>`).join('')}
+    ${h3('What stays at Westminster')}<p>${esc(d.reserved)}</p>`,
+};
+
+const treasury = {
+  html: (d, loc) => `${lede(loc)}${h3('Latest from the Treasury')}
+    ${d.news.map((a) => `<div class="card"><p class="small">${ago(a.date)}</p><p class="card-title">${link(a.url, esc(a.title))}</p></div>`).join('')}
+    ${d.consultations.length ? h3('Have your say') + d.consultations.map((c) => `<p>${link(c.url, esc(c.title))}${c.closes ? ` <span class="small">closes ${day(c.closes)}</span>` : ''}</p>`).join('') : ''}
+    ${h3('The Budget')}<p>Once or twice a year the Chancellor stands up in the Commons with a red box and announces the government’s plans for tax and spending. MPs then vote on them.</p>`,
+};
+
+const palace = {
+  html: (d, loc) => `${lede(loc)}${h3('What the King does in Parliament')}
+    <ul class="pencil-list">
+      <li><b>Royal Assent.</b> The last step for every bill. No monarch has refused it since 1708.</li>
+      <li><b>The King’s Speech.</b> At the State Opening, the King reads out the government’s plans for the year. The government writes it.</li>
+      <li><b>Appointing the Prime Minister.</b> After an election, the King invites the leader who can command most MPs to form a government.</li>
+      <li><b>A weekly meeting.</b> The Prime Minister briefs the King in private every week.</li>
+    </ul>`,
+};
+
+const supremeCourt = {
+  html: (d, loc) => `${lede(loc)}${h3('How the court checks power')}
+    <ul class="pencil-list">
+      <li><b>Judicial review.</b> Anyone can ask a court to decide whether the government acted within the law.</li>
+      <li><b>Devolution cases.</b> It decides whether a devolved parliament has the power to pass a law.</li>
+      <li><b>Independent.</b> Judges aren’t chosen by politicians and can’t be told how to rule. Until 2009 this job was done by judges sitting in the House of Lords.</li>
+    </ul>
+    <p class="small">You can read its judgments on ${link('https://www.supremecourt.uk/', 'the court’s website')}.</p>`,
+};
+
 export const NOTES = {
+  station, treasury, palace, 'supreme-court': supremeCourt,
   commons, lords, committees, 'big-ben': bigBen, thames,
   downing, cabinet, opposition, 'your-office': yourOffice,
   thinktanks, pressure: thinktanks, library, quangos, planning, signpost,
