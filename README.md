@@ -42,8 +42,9 @@ The Thames runs down the middle of the map and everything sits along it,
 with north at the top, as in the real Westminster.
 
 - **Left bank, top to bottom:** the train station (for the devolved
-  parliaments), then Whitehall, where Downing Street and the Cabinet Office
-  stand joined as one terrace. Below Westminster Bridge is the Palace: Big
+  parliaments), then Whitehall, where Downing Street, the Cabinet Office and
+  the Treasury stand joined as one terrace. Buckingham Palace is out west at
+  the end of the Mall, and the Supreme Court is inland, above the bridge road. Below Westminster Bridge is the Palace: Big
   Ben, the Commons (green roof), the Lords (red roof) and Victoria Tower in
   one range, each part its own building to click. Committee Corridor runs
   inland of it. Further down are your own office and the duck pond.

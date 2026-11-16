@@ -279,6 +279,96 @@ export function cabinet() {
   return done(pix, [6, 14], [0, 0, 14, 28], { tag: [17, 14], shadow: false });
 }
 
+/** the Treasury, at the end of the terrace: sandstone, a great gold coin over the door, and the red Budget box on the step */
+export function treasury() {
+  const pix = new Pix();
+  const W = 12, D = 32, H = 22, SAND = '#e3cf9f';
+  const body = walls(pix, 0, 0, 0, W, D, H, SAND);
+  const front = body.right, side = body.left;
+  const line = darken(SAND, 0.14);
+  for (let u = 0; u < D; u++) { for (const v of [2, 5]) front(u, v, line); front(u, 8, B.stoneLo); front(u, H - 1, B.gold); }
+  for (let u = 0; u < W; u++) { for (const v of [2, 5]) side(u, v, line); side(u, 8, B.stoneLo); side(u, H - 1, B.gold); }
+  // columns between tall windows
+  for (let u = 1; u < D; u += 4) for (let v = 9; v < H - 1; v++) front(u, v, lighten(SAND, 0.5));
+  for (let u = 3; u + 1 < D; u += 4) for (let k = 0; k < 7; k++) { if (u > 11 && u < 19) continue; front(u, 11 + k, k > 4 ? B.pane : B.window); front(u + 1, 11 + k, k > 4 ? B.pane : B.window); }
+  for (let u = 3; u + 1 < W; u += 5) for (let k = 0; k < 7; k++) { side(u, 11 + k, k > 4 ? B.pane : B.window); side(u + 1, 11 + k, k > 4 ? B.pane : B.window); }
+  // a great gold coin over the door
+  wallDisc(front, 16, 14, 4, B.gold, B.goldLo);
+  for (const [u, v] of [[15, 12], [15, 13], [15, 14], [15, 15], [16, 16], [17, 16], [16, 14], [14, 14], [15, 11], [16, 11], [17, 12]]) front(u, v, B.goldLo);
+  for (let u = 13; u <= 18; u++) for (let v = 0; v < 8; v++) front(u, v, u === 13 || u === 18 || v === 7 ? B.stoneLo : '#4a3526');
+  front(16, 3, B.gold);
+  // steps, and the Budget box
+  box(pix, W, D - 20, 0, 2, 8, 1, shades('#c9c1b2'));
+  box(pix, W + 1, D - 23, 0, 2, 3, 2, shades(B.redbox));
+  // a copper roof
+  box(pix, 0, 0, H, W, D, 1, shades(B.stoneLo));
+  roof(pix, 1, 1, H + 1, W - 2, D - 2, '#86bfae', 'hip', 1);
+  return done(pix, [6, 16], [0, 0, 14, 32], { tag: [17, 16], shadow: false });
+}
+
+/** the Supreme Court: pale carved stone, a central tower, and the scales of justice over the door */
+export function supremeCourt() {
+  const pix = new Pix();
+  const W = 14, D = 22, H = 15, PALE = '#e9e4d6';
+  box(pix, -1, -1, 0, W + 4, D + 2, 1, PLINTH);
+  const body = walls(pix, 0, 0, 1, W, D, H, PALE);
+  const front = body.right, side = body.left;
+  for (let u = 0; u < D; u++) front(u, H - 1, B.stoneLo);
+  for (let u = 0; u < W; u++) side(u, H - 1, B.stoneLo);
+  for (const u of [2, 5, 15, 18]) for (let k = 0; k < 6; k++) { front(u, 4 + k, k > 3 ? B.pane : B.window); front(u + 1, 4 + k, k > 3 ? B.pane : B.window); }
+  for (let u = 3; u + 1 < W; u += 4) for (let k = 0; k < 6; k++) { side(u, 4 + k, k > 3 ? B.pane : B.window); side(u + 1, 4 + k, k > 3 ? B.pane : B.window); }
+  roof(pix, 0, 0, H + 1, W, D, SLATE, 'ridgeY', 1);
+  // the tower over the entrance
+  const t = walls(pix, 8, 7, 1, 7, 8, H + 9, PALE);
+  for (let u = 2; u < 6; u++) for (let v = 0; v < 8; v++) t.right(u, v, v === 7 && (u === 2 || u === 5) ? PALE : '#3b3550');
+  // the scales of justice, in gold
+  for (let u = 1; u < 7; u++) t.right(u, 17, B.gold);
+  for (const v of [14, 15, 16, 18]) { t.right(3, v, B.gold); t.right(4, v, B.gold); }
+  for (const u of [1, 6]) { t.right(u, 16, B.gold); t.right(u, 15, B.gold); }
+  for (const u of [0, 1, 2, 5, 6, 7]) t.right(u, 14, B.goldLo);
+  for (let u = 0; u < 8; u++) { t.right(u, H + 8, B.stoneLo); t.left(u < 7 ? u : 6, H + 8, B.stoneLo); }
+  for (const [cx, cy] of [[8, 7], [14, 7], [8, 14], [14, 14]]) box(pix, cx, cy, H + 10, 1, 1, 3, shades(lighten(PALE, 0.4)));
+  const top = roof(pix, 8, 7, H + 10, 7, 8, SLATE, 'hip', 2);
+  const [fx, fy] = P(11.5, 11, top);
+  flagUnion(pix, fx, fy);
+  box(pix, W + 1, 8, 0, 2, 6, 1, shades('#c9c1b2'));
+  return done(pix, [7, 11], [-1, -1, W + 3, D + 1], { tag: [20, 11] });
+}
+
+/** Buckingham Palace: a long cream front, the balcony over the central arch, gilded gates, and the flag flying */
+export function palace() {
+  const pix = new Pix();
+  const W = 10, D = 38, H = 18, CREAM = '#f3e8c9';
+  const body = walls(pix, 0, 0, 0, W, D, H, CREAM);
+  const front = body.right, side = body.left;
+  const line = darken(CREAM, 0.12);
+  for (let u = 0; u < D; u++) { front(u, 5, line); front(u, H - 1, B.stoneLo); }
+  for (let u = 0; u < W; u++) { side(u, 5, line); side(u, H - 1, B.stoneLo); }
+  for (const v of [1, 7, 12]) for (let u = 2; u + 1 < D; u += 4) { if (u > 13 && u < 23) continue; for (let k = 0; k < 3; k++) { front(u, v + k, k === 2 ? B.pane : B.window); front(u + 1, v + k, k === 2 ? B.pane : B.window); } }
+  for (const v of [1, 7, 12]) for (let u = 2; u + 1 < W; u += 4) for (let k = 0; k < 3; k++) { side(u, v + k, k === 2 ? B.pane : B.window); side(u + 1, v + k, k === 2 ? B.pane : B.window); }
+  box(pix, 0, 0, H, W, D, 1, shades(B.stoneLo));
+  // the centre steps forward: an arch below, the famous balcony above, a pediment on top
+  const mid = walls(pix, W, 14, 0, 2, 10, H + 3, CREAM);
+  for (let u = 3; u < 7; u++) for (let v = 0; v < 6; v++) mid.right(u, v, v === 5 && (u === 3 || u === 6) ? CREAM : '#3b3550');
+  for (let u = 0; u < 10; u += 3) for (let v = 9; v < H; v++) mid.right(u, v, lighten(CREAM, 0.5));
+  for (const u of [1, 4, 7]) for (let k = 0; k < 4; k++) { mid.right(u, 10 + k, B.window); mid.right(u + 1, 10 + k, B.window); }
+  box(pix, W + 2, 13, 7, 1, 12, 1, shades(B.stoneLo));
+  for (let y = 13; y < 25; y += 2) box(pix, W + 2, y, 8, 1, 1, 1, shades(B.gold));
+  roof(pix, W - 2, 14, H + 3, 4, 10, B.stoneLo, 'ridgeY', 1);
+  const [fx, fy] = P(W / 2, D / 2, H + 1);
+  flagUnion(pix, fx, fy);
+  // black railings with gold tips, and gateposts topped with lamps
+  const k = scale();
+  for (let y = 0; y < D; y += 1.5) {
+    if (y > 14 && y < 24) continue;
+    const [rx, ry] = P(W + 5, y, 0);
+    for (let j = 1; j < 5 * k; j++) pix.set(Math.round(rx), ry - j, B.black);
+    pix.set(Math.round(rx), ry - 5 * k, B.gold);
+  }
+  for (const y of [13, 24]) { box(pix, W + 4.5, y, 0, 2, 2, 7, shades(B.stoneLo)); box(pix, W + 5, y + 0.5, 7, 1, 1, 2, shades(B.gold)); }
+  return done(pix, [5, 19], [0, 0, W + 6, D], { tag: [W + 9, 19] });
+}
+
 /**
  * The Opposition's headquarters: a navy townhouse with a great megaphone on
  * the roof, aimed across the river at the government, and a lectern and
@@ -511,7 +601,7 @@ export function train() {
 // buildings are drawn at twice the scale of everything else
 const big = (fn) => () => atScale(2, fn);
 export const BUILDINGS = Object.fromEntries(Object.entries({
-  station, downing, cabinet, 'big-ben': bigBenTower, commons, lords, committees, 'your-office': yourOffice,
+  station, palace, downing, cabinet, treasury, 'supreme-court': supremeCourt, 'big-ben': bigBenTower, commons, lords, committees, 'your-office': yourOffice,
   opposition, pressure, signpost, library, quangos, planning,
 }).map(([id, fn]) => [id, big(fn)]));
 /** scenery drawn the same way, but not places to visit */

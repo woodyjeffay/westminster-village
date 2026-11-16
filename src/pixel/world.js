@@ -57,6 +57,9 @@ export const PLACES = {
   station: { ...joined(STATION, 30, 16), path: true },
   downing: joined(WHITEHALL, 12, 36),
   cabinet: joined(WHITEHALL, 12, 72 + 28),
+  treasury: joined(WHITEHALL, 12, 128 + 32),
+  palace: { u: -20, v: -1.5, side: -1, path: false },
+  'supreme-court': { u: -19.5, v: 14.5, side: -1, path: false },
   'big-ben': joined(PALACE, 12, 12),
   commons: joined(PALACE, 12, 28 + 32),
   lords: joined(PALACE, 12, 92 + 30),
@@ -114,8 +117,16 @@ export const TILES = (() => {
   // forecourts along the fronts of the Palace and Whitehall, each joined to the walk
   strip(PALACE, 28, -8, 44, 184);
   across(31.5, -1, riverU(31.5) - WALK + 0.5);
-  strip(WHITEHALL, 28, -8, 44, 136);
+  strip(WHITEHALL, 28, -8, 44, 200);
   across(3, -0.5, riverU(3) - WALK + 0.5);
+  /** a path straight down the screen at u, from v0 to v1 */
+  const down = (u, v0, v1) => { for (let v = Math.min(v0, v1); v <= Math.max(v0, v1); v += 0.5) for (const du of [-0.6, 0.6]) pave(...uvToWorld(u + du, v)); };
+  // the Mall: from Buckingham Palace's gates across to Whitehall and the river
+  across(-1, PLACES.palace.u + 2, riverU(-1) - WALK + 0.5);
+  // the Supreme Court's steps lead down to the bridge road
+  const sc = PLACES['supreme-court'];
+  across(sc.v + 0.4, sc.u + 1.5, sc.u + 4);
+  down(sc.u + 4, sc.v + 0.4, roadV(sc.u + 4));
   // Committee Corridor: a path along its front, and on towards the Palace
   const c = PLACES.committees;
   for (let i = -3.5; i <= 4.5; i += 0.5) pave(...uvToWorld(c.u + i - 1, c.v + i + 1));

@@ -32,6 +32,24 @@ export const LOCATIONS = [
     shows: ['Select committees and their current inquiries', 'This week’s evidence sessions', 'Witnesses queueing outside'],
   },
   {
+    id: 'treasury', sign: 'TREASURY', name: 'The Treasury',
+    panel: 'treasury', accent: 'gold',
+    blurb: 'Where the money is counted. The Chancellor decides what to tax and what to spend, and announces it in the Budget.',
+    shows: ['The latest from the Treasury', 'What the Budget is and when the next one is due', 'Where the government’s money comes from and goes'],
+  },
+  {
+    id: 'palace', sign: 'BUCKINGHAM PALACE', name: 'Buckingham Palace',
+    panel: 'palace', accent: 'lords',
+    blurb: 'The King’s London home. A bill only becomes law when the monarch gives Royal Assent.',
+    shows: ['What the monarch does in Parliament: Royal Assent, the King’s Speech, appointing the Prime Minister', 'Why the King stays out of party politics'],
+  },
+  {
+    id: 'supreme-court', sign: 'SUPREME COURT', name: 'The Supreme Court',
+    panel: 'supremeCourt', accent: 'teal',
+    blurb: 'The highest court in the UK. Its justices decide what the law means when everyone else disagrees.',
+    shows: ['What the court does, and what it can’t do', 'How the courts check the government', 'Recent judgments'],
+  },
+  {
     id: 'big-ben', sign: 'BIG BEN', name: 'Big Ben',
     panel: 'bigBen', accent: 'gold',
     blurb: 'The village clock. Its face counts down to the next big moment in the parliamentary year.',

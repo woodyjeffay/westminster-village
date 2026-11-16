@@ -100,10 +100,12 @@ export function person(o = {}) {
     '.kk.kk.',
   ];
   if (o.hat === 'top') rows.unshift('.kkkkk.', '..kkk..');
+  // a bearskin: a tall, furry black hat
+  if (o.hat === 'bearskin') { rows.unshift('.kkkkk.', '.kkkkk.', '.kkkkk.', '.kkkkk.'); rows[4] = '.kkkkk.'; rows[5] = '.kkkkk.'; }
   // a custodian helmet: a tall dark dome with a silver badge
   if (o.hat === 'helmet') { rows.unshift('...H...', '..HHH..', '.HHHHH.'); rows[3] = 'HHHHHHH'; rows[4] = '.hhhhh.'; }
   const pix = new Pix().stamp(rows, { h: hair, s: skin, e: B.black, c: coat, l: '#3d3a4a', k: B.black, H: '#26304f' });
-  const dy = o.hat === 'top' ? 2 : o.hat === 'helmet' ? 3 : 0;
+  const dy = o.hat === 'top' ? 2 : o.hat === 'helmet' ? 3 : o.hat === 'bearskin' ? 4 : 0;
   if (o.hat === 'helmet') pix.set(3, 1, '#dfe3ea'); // the badge
   if (o.carry === 'box') for (let x = 7; x < 10; x++) for (let y = 7 + dy; y < 10 + dy; y++) pix.set(x, y, y === 7 + dy ? '#ff6b5e' : B.redbox);
   if (o.carry === 'folder') for (let x = -2; x < 0; x++) for (let y = 7 + dy; y < 11 + dy; y++) pix.set(x, y, o.folder || B.paper);
@@ -146,6 +148,8 @@ export function villager(c) {
     case 'cat': return cat();
     case 'duck': return duck();
     case 'doorkeeper': return person({ coat: B.black, hair: 'c', carry: 'bow', skin: 'b' });
+    case 'guard': return person({ coat: '#d23c3c', hat: 'bearskin', skin: c.skin || 'a' });
+    case 'judge': return person({ coat: '#2f2a33', hair: 'c', skin: c.skin || 'b', carry: 'bow' });
     case 'police': return person({ coat: '#26304f', hat: 'helmet', skin: c.skin || 'a', hair: 'b' });
     case 'servant': return person({ coat: c.coat, skin: c.skin, hair: c.hair, carry: 'box' });
     case 'witness': return person({ coat: c.coat, skin: c.skin, hair: c.hair, carry: 'folder', folder: c.folder });
