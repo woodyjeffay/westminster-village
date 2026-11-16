@@ -9,7 +9,8 @@ import { CHARACTERS, DROP_LINES, SPLASH_LINES } from './config/characters.js';
 import { mountMap } from './map/index.js';
 import { createPanZoom } from './ui/panzoom.js';
 import { initTime, startClock } from './ui/daynight.js';
-import { initPanel, openPanel, placeholderHtml } from './ui/panel.js';
+import { initPanel, closePanel } from './ui/panel.js';
+import { initRoom, enterRoom, leaveRoom, roomOpen } from './ui/room.js';
 import { initBubble, showBubble, hideBubble } from './ui/bubble.js';
 import { initHud } from './ui/hud.js';
 import { initSpriteDrag } from './ui/dragsprites.js';
@@ -28,41 +29,55 @@ startClock(svg);
 initHud(document.getElementById('hud'));
 initPanel(app);
 initBubble(app);
+initRoom(app, { back: goBack });
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+// ── going inside ─────────────────────────────────────────────────────
+// Each building is a room with its own address (#/commons), so links work
+// and the browser's back button brings you out again.
+
+const roomFromHash = () => (location.hash.match(/^#\/([\w-]+)/) || [])[1];
+const centreOf = (el) => {
+  const b = el?.getBoundingClientRect();
+  return b && b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
+};
+let walkedIn = false; // did we get here by clicking on the map (so Back can just go back)?
 
 function openLocation(id) {
   const loc = byId[id];
   if (!loc) return;
   hideBubble();
+  closePanel();
   const building = svg.querySelector(`#loc-${id}`);
-  const open = () => {
-    openPanel({ title: loc.full || loc.name, accent: loc.accent, html: placeholderHtml(loc), id, onClose: () => panzoom.releasePad(!calm.matches) });
-    if (building) keepInView(building);
-  };
-  if (!building || calm.matches) return open();
+  const go = () => { walkedIn = true; location.hash = `#/${id}`; };
+  if (!building || calm.matches) return go();
   building.classList.remove('bounce');
   void building.getBoundingClientRect(); // restart the animation
   building.classList.add('bounce');
-  setTimeout(open, 360);
+  setTimeout(go, 360);
 }
 
-// When a panel opens, nudge the map so the building you clicked isn't hidden behind it.
-function keepInView(building) {
-  const b = building.getBoundingClientRect();
-  const W = window.innerWidth, H = window.innerHeight;
-  const cx = b.left + b.width / 2, cy = b.top + b.height / 2;
-  let dx = 0, dy = 0;
-  if (W <= 700) {
-    const clear = H * 0.28; // the sheet covers the rest
-    if (b.bottom > clear) dy = Math.max(70, clear - b.height / 2 - 8) - cy;
-  } else {
-    const clear = W - 490; // the panel sits on the right
-    if (b.right > clear - 10) dx = Math.min(clear - b.width / 2 - 24, clear * 0.62) - cx;
+function route() {
+  const id = roomFromHash();
+  const loc = id && byId[id];
+  const was = roomOpen();
+  if (loc) return enterRoom(loc, centreOf(svg.querySelector(`#loc-${id}`)));
+  if (was) {
+    const building = svg.querySelector(`#loc-${was}`);
+    leaveRoom(centreOf(building));
+    building?.focus({ preventScroll: true });
   }
-  panzoom.setPad(W <= 700 ? { bottom: H * 0.72 } : { right: 490 });
-  if (dx || dy) panzoom.panBy(dx, dy, !calm.matches);
 }
+
+function goBack() {
+  if (walkedIn) { walkedIn = false; history.back(); return; }
+  history.pushState(null, '', location.pathname + location.search);
+  route();
+}
+
+window.addEventListener('hashchange', route);
+route();
 
 const said = {};
 function speak(el) {

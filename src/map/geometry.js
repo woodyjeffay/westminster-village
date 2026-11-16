@@ -80,3 +80,42 @@ export const NORTH_WALK = [
   [560, 322], [420, 326], [336, 400], [372, 520], [430, 590],
   ...CENTRE.filter((c, i) => i >= TROUGH && i % 4 === 0).map((c) => bank(c, 1, 31)),
 ];
+
+// ── the south-bank walk: runs parallel to the river, SOUTH_OFF px from the water ──
+export const SOUTH_OFF = 260;
+const southPts = CENTRE.filter((c, i) => i % 4 === 0 || i === CENTRE.length - 1)
+  .map((c) => bank(c, -1, SOUTH_OFF))
+  .filter((p) => p[1] > 236);
+export const SOUTH_WALK = [...southPts, [3600, southPts[southPts.length - 1][1]]];
+
+const SOUTH_DENSE = CENTRE.map((c) => bank(c, -1, SOUTH_OFF));
+
+/** where the south walk is at a given x: { y, slope } (slope = dy/dx) */
+export function southWalkAt(x) {
+  let i = 1;
+  while (i < SOUTH_DENSE.length - 1 && SOUTH_DENSE[i][0] < x) i++;
+  const [x0, y0] = SOUTH_DENSE[i - 1], [x1, y1] = SOUTH_DENSE[i];
+  const slope = (y1 - y0) / (x1 - x0 || 1);
+  return { y: y0 + (x - x0) * slope, slope };
+}
+
+/** points every `gap` px along the south walk, `extra` px further from the river than its centre line */
+export function southWalkEvery(gap, extra, minX = -400, maxX = 2300) {
+  const out = [];
+  let walked = 0, next = 0, prev = null;
+  for (const c of CENTRE) {
+    const w = bank(c, -1, SOUTH_OFF);
+    if (prev) walked += Math.hypot(w[0] - prev[0], w[1] - prev[1]);
+    prev = w;
+    const p = bank(c, -1, SOUTH_OFF + extra);
+    if (p[0] < minX || p[0] > maxX || p[1] < 260) { next = walked; continue; }
+    if (walked >= next) { out.push(p); next = walked + gap; }
+  }
+  return out;
+}
+
+// the road from the south walk up onto the bridge
+export const BRIDGE_APPROACH = (() => {
+  const c = CENTRE[BRIDGE_AT];
+  return [bank(c, -1, SOUTH_OFF), bank(c, -1, 150), BRIDGE.foot];
+})();

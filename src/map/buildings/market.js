@@ -36,7 +36,7 @@ export function quangos(p) {
   return s;
 }
 
-function stall(p, x, colour, i) {
+export function stall(p, x, colour, i) {
   const h = 54 + (i % 2) * 6;
   let s = '';
   s += p.line([[x - 22, 0], [x - 22, -h]], { sw: 3 }) + p.line([[x + 22, 0], [x + 22, -h]], { sw: 3 });
@@ -53,12 +53,15 @@ function stall(p, x, colour, i) {
   return s;
 }
 
-export function thinktanks(p) {
+// the stalls step down the hill when the walk in front of them slopes
+export function thinktanks(p, loc = {}) {
+  const k = loc.slope || 0;
+  const down = (x, inner) => (k ? `<g transform="translate(0 ${(x * k).toFixed(1)})">${inner}</g>` : inner);
   let s = '';
-  ['blue', 'coral', 'mustard', 'teal', 'plum'].forEach((c, i) => { s += stall(p, -116 + i * 58, c, i); });
+  ['blue', 'coral', 'mustard', 'teal', 'plum'].forEach((c, i) => { const x = -116 + i * 58; s += down(x, stall(p, x, c, i)); });
   // a bright idea
-  s += p.line([[-150, 0], [-150, -70]], { sw: 3 });
-  s += `<circle class="glow" cx="-150" cy="-82" r="30" fill="url(#lampGlow)" stroke="none"/>`;
-  s += p.circ(-150, -82, 11, { fill: 'lampglass', sw: 2.4 }) + p.rect(-154, -72, 8, 6, { fill: 'grey', sw: 1.6 });
-  return s;
+  let idea = p.line([[-150, 0], [-150, -70]], { sw: 3 });
+  idea += `<circle class="glow" cx="-150" cy="-82" r="30" fill="url(#lampGlow)" stroke="none"/>`;
+  idea += p.circ(-150, -82, 11, { fill: 'lampglass', sw: 2.4 }) + p.rect(-154, -72, 8, 6, { fill: 'grey', sw: 1.6 });
+  return down(-150, idea) + s;
 }

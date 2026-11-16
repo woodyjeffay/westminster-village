@@ -2,15 +2,15 @@
 
 import { pen, at } from './helpers.js';
 import { boat } from './buildings/river.js';
-import { CENTRE, RIVER_D, SAIL_D, BRIDGE, NORTH_WALK, bank } from './geometry.js';
+import { CENTRE, RIVER_D, SAIL_D, BRIDGE, NORTH_WALK, SOUTH_WALK, BRIDGE_APPROACH } from './geometry.js';
 
 const NS = (inner, extra = '') => `<g stroke="none" ${extra}>${inner}</g>`;
 
 // ── paths: centre lines, drawn as fat strokes so junctions merge neatly ──
 export const ROADS = [
   { id: 'north-walk', w: 42, pts: NORTH_WALK },
-  { id: 'south-walk', w: 46, pts: [[-1500, 1100], [-600, 1104], [200, 1108], [700, 1100], [1150, 1106], [1330, 1092], [1420, 1012], [1500, 954], [1700, 934], [1950, 938], [2500, 944], [3500, 940]] },
-  { id: 'bridge-approach', w: 44, pts: [[1420, 1012], [1456, 900], BRIDGE.foot] },
+  { id: 'south-walk', w: 46, pts: SOUTH_WALK },
+  { id: 'bridge-approach', w: 44, pts: BRIDGE_APPROACH },
 ];
 
 function roads(p) {
@@ -90,7 +90,7 @@ function ground(p) {
   s += NS(patches);
   s += `<rect x="-600" y="222" width="3200" height="1400" fill="url(#grain)" stroke="none"/>`;
   // lawns
-  const lawns = [[860, 302, 330, 62], [300, 440, 130, 150], [640, 1272, 620, 72], [1730, 1170, 300, 150], [1600, 340, 230, 64], [-190, 640, 150, 260], [2200, 1100, 160, 200]];
+  const lawns = [[860, 302, 330, 62], [300, 440, 130, 150], [640, 1272, 620, 72], [1730, 1170, 300, 150], [1600, 340, 230, 64], [-420, 760, 140, 220], [2200, 1100, 160, 200]];
   for (const [x, y, rx, ry] of lawns) s += p.ell(x, y, rx, ry, { fill: 'lawn', wob: 5 });
   let tufts = '';
   for (const [x, y, rx, ry] of lawns) {

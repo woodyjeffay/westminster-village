@@ -86,6 +86,8 @@ const DUSKY = {
   paper: PALETTE.paper,
 };
 
+const OUTSIDE = ['sky', 'skyline', 'cloud'];
+
 function vars(fn) {
   return Object.entries(PALETTE).map(([k, v]) => `--c-${k}:${fn(k, v)};`).join('');
 }
@@ -93,8 +95,13 @@ function vars(fn) {
 export function paletteCss() {
   const day = vars((k, v) => v);
   const dusk = vars((k, v) => (KEEP.includes(k) ? v : DUSKY[k] ?? mix(v, DUSK, 0.26)));
+  // indoors the lights are on whatever the hour; only the view out of the window changes
+  const indoors = Object.entries(PALETTE).filter(([k]) => !OUTSIDE.includes(k)).map(([k, v]) => `--c-${k}:${v};`).join('') + '--glow:.45;';
   const night = vars((k, v) => (KEEP.includes(k) ? v : NIGHT[k] ?? mix(v, NAVY, 0.5)));
   return `:root{${day}--glow:0;--stars:0;--sun:1;--moon:0;--clouds:1;--bulb:.75}
 :root[data-time="dusk"]{${dusk}--glow:.6;--stars:.25;--sun:.5;--moon:.4;--clouds:.8;--bulb:.9}
-:root[data-time="night"]{${night}--glow:1;--stars:1;--sun:0;--moon:1;--clouds:.5;--bulb:1}`;
+:root[data-time="night"]{${night}--glow:1;--stars:1;--sun:0;--moon:1;--clouds:.5;--bulb:1}
+.indoors{${indoors}}
+:root[data-time="dusk"] .indoors{--glow:.75}
+:root[data-time="night"] .indoors{--glow:1}`;
 }

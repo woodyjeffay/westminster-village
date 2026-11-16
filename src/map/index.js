@@ -7,7 +7,7 @@ import { LOCATIONS, MAP } from '../config/locations.js';
 import { CHARACTERS } from '../config/characters.js';
 import { pen, at, mulberry } from './helpers.js';
 import { terrain } from './terrain.js';
-import { BRIDGE, northBankEvery } from './geometry.js';
+import { BRIDGE, BRIDGE_APPROACH, northBankEvery, southWalkEvery, southWalkAt } from './geometry.js';
 import { ART } from './buildings/index.js';
 import { victoriaTower, centralLobby } from './buildings/palace.js';
 import { gate, lectern } from './buildings/whitehall.js';
@@ -23,8 +23,8 @@ const TREES = [
   [640, 316, 'round'], [1080, 318, 'round'], [1320, 262, 'tall'],
   // behind Downing Street and The Cabinet
   [1376, 404, 'round'], [1612, 446, 'bush'], [1570, 318, 'tall'], [1900, 420, 'round'],
-  // between the south-bank buildings
-  [404, 1066, 'round'], [716, 1068, 'tall'], [1088, 1070, 'bush'],
+  // between the south-bank buildings, just behind the walk
+  ...[[404, 'round'], [716, 'tall'], [1088, 'bush']].map(([x, k]) => [x, Math.round(southWalkAt(x).y - 30), k]),
   // the south-bank gardens
   [150, 1262, 'round'], [470, 1296, 'tall'], [800, 1262, 'round'], [1140, 1300, 'round'],
   [1556, 1124, 'round'], [1916, 1104, 'tall'], [1600, 1280, 'round'], [1890, 1290, 'round'], [1800, 1040, 'bush'],
@@ -32,8 +32,6 @@ const TREES = [
   [300, 880, 'bush'], [980, 930, 'bush'], [1560, 760, 'bush'], [1900, 790, 'round'], [100, 800, 'tall'],
 ];
 
-const SOUTH_LAMPS = [[-360, 1136], [-130, 1136], [100, 1136], [330, 1136], [560, 1136], [790, 1136], [1020, 1136], [1250, 1128]];
-const EAST_LAMPS = [[1560, 962], [1790, 960], [2020, 964], [2250, 968]];
 
 function building(loc) {
   const p = pen(loc.id);
@@ -87,8 +85,9 @@ function scene() {
   const lp = pen('lamps', 0.8);
   const near = (a, b, d) => Math.hypot(a[0] - b[0], a[1] - b[1]) < d;
   const northLamps = northBankEvery(150, 9).filter((pt) => !near(pt, [797, 656], 46) && !near(pt, BRIDGE.head, 60));
+  const southLamps = southWalkEvery(230, 36).filter((pt) => !near(pt, BRIDGE_APPROACH[0], 70));
   const bridgeLamps = [BRIDGE.head, BRIDGE.foot].flatMap(([x, y]) => [[x - BRIDGE.ny * 34 + 4, y + BRIDGE.nx * 34], [x + BRIDGE.ny * 34, y - BRIDGE.nx * 34]]);
-  for (const [x, y] of [...northLamps, ...SOUTH_LAMPS, ...EAST_LAMPS, ...bridgeLamps]) add(y, at(x, y, `<g class="lamp">${lamp(lp)}</g>`));
+  for (const [x, y] of [...northLamps, ...southLamps, ...bridgeLamps]) add(y, at(x, y, `<g class="lamp">${lamp(lp)}</g>`));
 
   for (const c of CHARACTERS) add(c.y, character(c), `class="char" id="char-${c.id}" data-x="${c.x}" transform="translate(${c.x} ${c.y})"`);
 
@@ -98,7 +97,7 @@ function scene() {
   const bp = pen('bulbs');
   let bulbs = '';
   const top = ([x, y]) => [Math.round(x), Math.round(y - 76)];
-  for (const run of [northLamps, SOUTH_LAMPS, EAST_LAMPS]) {
+  for (const run of [northLamps, southLamps]) {
     for (let i = 0; i < run.length - 1; i++) {
       if (near(run[i], run[i + 1], 240)) bulbs += bulbString(bp, top(run[i]), top(run[i + 1]), 12);
     }

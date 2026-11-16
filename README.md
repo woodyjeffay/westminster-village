@@ -3,8 +3,11 @@
 An unofficial, explorable storybook map of Westminster. Each building is a
 doorway into live UK parliamentary and government data.
 
-**Status: phase 1 of 5 (map shell).** The whole map is drawn and interactive;
-panels open with placeholder content. Live data arrives from phase 2.
+**Status: phase 1 of 5 (map shell), plus early rooms.** The whole map is drawn
+and interactive. Clicking a building steps inside it: a full-screen room with
+its own address (`#/commons`, `#/downing`…), filled with **sample data**. Every
+name, bill and number in it is made up. Live data replaces the samples from
+phase 2.
 
 ## Run it
 
@@ -49,11 +52,21 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `src/map/geometry.js` | The shape of the river, and everything measured from it |
 | `src/map/terrain.js`, `props.js`, `sprites.js` | Sky, paths, river, lamps, trees, characters |
 | `src/map/index.js` | Assembles the single SVG (one `<g id="loc-…">` per building) |
-| `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers |
-| `src/data/` | (From phase 2) the only place that talks to APIs |
+| `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers, `room.js` (stepping inside) |
+| `src/rooms/` | One drawing per room, on a 1200×760 sheet; `kit.js` has the shared furniture |
+| `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
+| `src/data/` | The only place rooms get data from. `index.js` answers each room; `mock.js` is the sample data behind it for now |
 
 Plain JavaScript, Vite, no framework. Fonts (Patrick Hand, Nunito) are
 self-hosted through `@fontsource`, so nothing is fetched from Google.
+
+## Rooms
+
+Each location id has a drawing in `src/rooms/` and notes in `src/notes/`.
+When you step inside, `roomData(id)` from `src/data/index.js` is passed to
+both. The sides of a room get cropped on narrow screens, so keep anything
+that matters between x 220 and 980. To go live, change what `roomData`
+returns for a room and keep the same shape; the rooms won't need to change.
 
 ## Add a new building
 

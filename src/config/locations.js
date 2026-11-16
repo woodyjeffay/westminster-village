@@ -13,8 +13,11 @@
 
 export const MAP = { w: 2000, h: 1400 };
 
+import { southWalkAt } from '../map/geometry.js';
+
 const PALACE = 0.82; // the Palace is drawn big, then shrunk to fit its stretch of bank
-const ROW = 1075;    // where the south-bank buildings stand
+// south-bank buildings stand just behind the walk, which bends with the river
+const row = (x, back = 26) => Math.round(southWalkAt(x).y - back);
 
 export const LOCATIONS = [
   // ── north bank ────────────────────────────────────────────────────────
@@ -63,44 +66,44 @@ export const LOCATIONS = [
 
   // ── south bank ────────────────────────────────────────────────────────
   {
-    id: 'thinktanks', name: 'Think-tank Square', art: 'thinktanks', x: 222, y: ROW, lean: 0,
-    label: { x: 222, y: ROW + 28, rot: 3, size: 'm' }, panel: 'thinktanks', accent: 'coral',
+    id: 'thinktanks', name: 'Think-tank Square', art: 'thinktanks', x: 222, y: row(222), lean: 0, slope: southWalkAt(222).slope,
+    label: { x: 222, y: row(222) + 28, rot: 3, size: 'm' }, panel: 'thinktanks', accent: 'coral',
     blurb: 'Ideas for sale. A cross-party row of stalls with the latest pamphlets.',
     shows: ['The latest publications from a balanced, cross-party set of think tanks', 'An easy-to-edit list of who has a stall'],
   },
   {
-    id: 'library', name: 'The Library', art: 'library', x: 560, y: ROW, lean: -1.2,
-    label: { x: 560, y: ROW + 28, rot: -3, size: 'm' }, panel: 'library', accent: 'plum',
+    id: 'library', name: 'The Library', art: 'library', x: 560, y: row(560), lean: -1.2,
+    label: { x: 560, y: row(560) + 28, rot: -3, size: 'm' }, panel: 'library', accent: 'plum',
     blurb: 'Every word said in Parliament ends up on these shelves.',
     shows: ['Search Hansard for any word', 'Book spines that resize into a chart of how often it has been said', 'On this day in Hansard'],
   },
   {
-    id: 'quangos', name: 'Quango Quarter', art: 'quangos', x: 900, y: ROW, lean: 0,
-    label: { x: 900, y: ROW + 28, rot: -2, size: 'm' }, panel: 'quangos', accent: 'mustard',
+    id: 'quangos', name: 'Quango Quarter', art: 'quangos', x: 900, y: row(900), lean: 0,
+    label: { x: 900, y: row(900) + 28, rot: -2, size: 'm' }, panel: 'quangos', accent: 'mustard',
     blurb: 'Oddly sized huts for the arm’s-length bodies: at arm’s length, but never far away.',
     shows: ['A hut for each body: OBR, NAO, Ofgem, Ofwat, the Electoral Commission and more', 'Each one’s latest report, parent department and head', 'A quango of the day'],
   },
   {
-    id: 'planning', name: 'Planning Office', art: 'planning', x: 1222, y: ROW, lean: -1,
-    label: { x: 1206, y: ROW + 28, rot: -2, size: 'm' }, panel: 'planning', accent: 'mustard',
+    id: 'planning', name: 'Planning Office', art: 'planning', x: 1222, y: row(1222), lean: -1,
+    label: { x: 1206, y: row(1222) + 28, rot: -2, size: 'm' }, panel: 'planning', accent: 'mustard',
     blurb: 'Big things waiting for a yes: railways, reservoirs, wind farms and pylons.',
     shows: ['Nationally significant infrastructure projects waiting for consent', 'How long each one has been waiting'],
   },
   {
-    id: 'signpost', name: 'Signpost', art: 'signpost', x: 1490, y: 1064, lean: -2,
-    label: { x: 1490, y: 1086, rot: -3, size: 's' }, panel: 'signpost', accent: 'wood',
+    id: 'signpost', name: 'Signpost', art: 'signpost', x: 1490, y: row(1490, -58), lean: -2,
+    label: { x: 1490, y: row(1490, -80), rot: -3, size: 's' }, panel: 'signpost', accent: 'wood',
     blurb: 'Lost? Follow the signs for a guided walk round the village.',
     shows: ['A guided walk round the map', 'How a bill becomes law, stop by stop'],
   },
   {
-    id: 'opposition', name: 'Opposition Office', art: 'opposition', x: 1640, y: 906, lean: 1,
-    label: { x: 1640, y: 934, rot: 2, size: 'm' }, panel: 'opposition', accent: 'blue',
+    id: 'opposition', name: 'Opposition Office', art: 'opposition', x: 1640, y: row(1640), lean: 1,
+    label: { x: 1640, y: row(1640) + 28, rot: 2, size: 'm' }, panel: 'opposition', accent: 'blue',
     blurb: 'The government in the mirror, looking back at it across the river, with stalls for the other parties next door.',
     shows: ['The Shadow Cabinet, as mirror images of the ministers they shadow', 'Recent opposition day motions', 'Stalls for the other parties'],
   },
   {
-    id: 'your-office', name: 'Your office', art: 'yourOffice', x: 1938, y: 906, lean: 1.5,
-    label: { x: 1938, y: 934, rot: 3, size: 'm' }, panel: 'yourOffice', accent: 'coral',
+    id: 'your-office', name: 'Your office', art: 'yourOffice', x: 1938, y: row(1938), lean: 1.5,
+    label: { x: 1938, y: row(1938) + 28, rot: 3, size: 'm' }, panel: 'yourOffice', accent: 'coral',
     blurb: 'A little office of your own, for keeping an eye on things.',
     shows: ['Follow bills, MPs and committees', 'A little flag appears on the map when something you follow changes', 'The Division of the day, and your streak'],
   },
