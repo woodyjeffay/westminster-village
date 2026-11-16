@@ -586,7 +586,7 @@ html.in-room #hud { visibility: hidden; transition: visibility 0s 0.55s; }
 mark { background: #ffe8a3; padding: 0 2px; border-radius: 3px; }
 .spines { display: flex; align-items: flex-end; gap: 3px; height: 130px; margin: 6px 0 10px; padding: 0 4px; border-bottom: 5px solid var(--c-woodDark); }
 .spine-col { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-.spine { width: 100%; border: 2px solid var(--ink); border-bottom: 0; border-radius: 3px 3px 0 0; transition: height 0.5s cubic-bezier(0.2, 1.2, 0.4, 1); }
+.spine-bar { width: 100%; border: 2px solid var(--ink); border-bottom: 0; border-radius: 3px 3px 0 0; transition: height 0.5s cubic-bezier(0.2, 1.2, 0.4, 1); }
 .spine-col small { font-size: 11px; margin-top: 2px; margin-bottom: -18px; }
 .spines + * { margin-top: 24px; }
 

@@ -246,7 +246,7 @@ const library = {
       const cols = ['lords', 'commons', 'blue', 'mustard', 'plum', 'teal', 'coral'];
       const re = new RegExp(res.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
       out.innerHTML = `<p class="small">How often “${esc(res.word)}” was said each year</p>
-        <div class="spines" role="img" aria-label="Bar chart of mentions by year">${res.years.map((y, i) => `<div class="spine-col"><span class="spine" style="height:${Math.max(4, (y.count / max) * 100)}%;background:var(--c-${cols[i % cols.length]})" title="${y.year}: ${num(y.count)}"></span><small>’${String(y.year).slice(2)}</small></div>`).join('')}</div>
+        <div class="spines" role="img" aria-label="Bar chart of mentions by year">${res.years.map((y, i) => `<div class="spine-col"><span class="spine-bar" style="height:${Math.max(4, (y.count / max) * 100)}%;background:var(--c-${cols[i % cols.length]})" title="${y.year}: ${num(y.count)}"></span><small>’${String(y.year).slice(2)}</small></div>`).join('')}</div>
         ${res.quotes.map((q) => `<blockquote class="quote"><p>${esc(q.text).replace(re, (m) => `<mark>${m}</mark>`)}</p><footer>${esc(q.who)}, ${link(q.url, esc(q.debate))}, ${day(q.date)} ${q.date.getFullYear()}</footer></blockquote>`).join('') || '<p class="small">Nobody has said it recently.</p>'}`;
     });
   },
