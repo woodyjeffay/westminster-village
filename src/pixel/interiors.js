@@ -3,8 +3,8 @@
 // missing) and returns { pix, actors }: the room, and anyone in it who moves
 // or talks. Keyed by location id at the bottom.
 
-import { Pix, project, darken } from './kit.js';
-import { makeRoom, B, WOOD, WOOD_LO, window_, picture, doorway, wallBooks, rug, fireplace, table, roundTable, chair, armchair, desk, bookcase, plant, lamp, stack, sitter, seatRow } from './interior.js';
+import { Pix, darken } from './kit.js';
+import { makeRoom, dot, B, WOOD, WOOD_LO, window_, picture, doorway, wallBooks, rug, fireplace, table, roundTable, chair, armchair, desk, bookcase, plant, lamp, stack, sitter, seatRow } from './interior.js';
 import { person, cat, pigeon } from './props.js';
 
 const GRASS = ['#9fd672', '#7cbd57'];
@@ -172,7 +172,7 @@ const LARRY = [
 function downing() {
   const R = makeRoom({ floor: ['#6f86b5', '#5f79a8'], pattern: 'check', wall: '#f1e7d0', dado: '#c9b79a' });
   window_(R, 'x', 8, { curtain: '#4a5b8c' }); window_(R, 'x', 30, { curtain: '#4a5b8c' });
-  picture(R, 'y', 6, { colours: ['#3d3134', '#6b5560'] }); picture(R, 'y', 38, { colours: ['#3d3134', '#6b5560'] });
+  picture(R, 'y', 6, { h: 8, portrait: true, colours: ['#6b5560', '#3d3134'] }); picture(R, 'y', 37, { h: 8, portrait: true, colours: ['#5a6b78', '#2f3a55'] });
   fireplace(R, 18);
   // the lectern, with the number on it, and a spokesperson behind
   R.sprite(person({ coat: '#3d4a6b', hair: 'b', skin: 'a' }), 9, 22);
@@ -197,7 +197,7 @@ function downing() {
 function cabinet(data = {}) {
   const R = makeRoom({ floor: ['#c8605a', '#c8605a'], pattern: 'plain', wall: '#e3ead6', dado: '#b9c7a6' });
   window_(R, 'x', 10, { curtain: B.commons }); window_(R, 'x', 30, { curtain: B.commons });
-  picture(R, 'y', 4, { w: 7, h: 9, colours: ['#3d3134', '#8a7a6a'] }); picture(R, 'y', 36, { w: 7, h: 9, colours: ['#3d3134', '#8a7a6a'] });
+  picture(R, 'y', 4, { w: 7, h: 9, portrait: true, colours: ['#8a7a6a', '#3d3134'] }); picture(R, 'y', 36, { w: 7, h: 9, portrait: true, colours: ['#7a8a7a', '#5a3a3a'] });
   fireplace(R, 17);
   rug(R, 7, 7, 31, 31, '#d98a80', B.gold);
   // ministers all the way round the big round table, each with a red box
@@ -242,7 +242,7 @@ function treasury() {
 function palace() {
   const R = makeRoom({ w: 48, d: 44, h: 32, floor: ['#f3e8c9', '#e6d3a0'], pattern: 'check', wall: '#d9736e', dado: B.goldMid });
   window_(R, 'y', 14, { z: 12, h: 13, curtain: B.gold }); window_(R, 'y', 32, { z: 12, h: 13, curtain: B.gold });
-  picture(R, 'x', 6, { w: 7, h: 10, colours: ['#3d3134', '#8a7a6a'] }); picture(R, 'x', 32, { w: 7, h: 10, colours: ['#3d3134', '#8a7a6a'] });
+  picture(R, 'x', 6, { w: 7, h: 10, portrait: true, colours: ['#8a7a6a', '#7a2f3a'] }); picture(R, 'x', 32, { w: 7, h: 10, portrait: true, colours: ['#7a8a9a', '#2f3a6b'] });
   // the red carpet up to the thrones
   for (let x = 8; x < 46; x++) for (let y = 19; y < 26; y++) R.floor(x, y, y === 19 || y === 25 ? B.gold : '#c94a44');
   R.box(1, 15, 0, 9, 14, 2, '#b23a3a');
@@ -333,7 +333,7 @@ function library() {
   for (const x of [26, 34]) { R.box(x, 22, 6, 1, 1, 3, B.gold); R.box(x - 1, 21.5, 9, 3, 2, 1.5, B.commons); }
   R.box(29, 21.5, 6, 4, 3, 0.5, B.paper);
   // a ladder for the top shelves
-  R.piece(4, (p) => { for (let z = 0; z < 22; z++) for (const y of [20, 23]) { const [sx, sy] = project(1 + z * 0.12, y, z); p.set(sx, sy, WOOD_LO); } for (let z = 3; z < 22; z += 4) for (let y = 20; y <= 23; y++) { const [sx, sy] = project(1 + z * 0.12, y, z); p.set(sx, sy, WOOD); } });
+  R.piece(4, (p) => { for (let z = 0; z < 22; z += 0.5) for (const y of [20, 23]) dot(p, 1 + z * 0.12, y, z, WOOD_LO); for (let z = 3; z < 22; z += 4) for (let y = 20; y <= 23; y += 0.5) dot(p, 1 + z * 0.12, y, z, WOOD); });
   lamp(R, 40, 14); plant(R, 40, 40, true);
   R.actor({ sprite: person({ coat: B.plum, hair: 'c', skin: 'a', carry: 'folder' }), x: 20, y: 28, walk: [4, 6], dur: 20, name: 'The librarian', lines: ['Shh. Every word ever said in Parliament is in here.', 'Hansard is the official record. It goes back centuries.'] });
   return R.finish();

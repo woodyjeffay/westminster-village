@@ -34,6 +34,8 @@ const STONE = shades('#d9c8a0');
 const EARTH = { left: C.dirt, right: C.dirtLo };
 const WATERS = { top: '#62b8dc', left: '#3f8fb8', right: '#2f78a2' };
 const PATH = '#ecdcb4';
+/** is there water at ground level here? (the river runs on under the bridge) */
+const under = (kind) => isWet(kind) || kind === 'bridge';
 const GRAVEL = '#b7ad9d', SLEEPER = '#7d5436', RAIL = '#5a5566';
 
 function drawGround() {
@@ -42,10 +44,10 @@ function drawGround() {
   const order = [...TILES.keys()].map((k) => k.split(',').map(Number));
   order.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[0] - b[0]);
   for (const [tx, ty] of order) {
-    const k = kindAt(tx, ty), wet = isWet(k);
+    const kind = kindAt(tx, ty), k = kind === 'bridge' ? 'water' : kind, wet = isWet(k);
     const top = wet ? WATER : LAND;
     const z0 = wet ? -2 : -1;
-    const stoneRight = !wet && isWet(kindAt(tx + 1, ty)), stoneLeft = !wet && isWet(kindAt(tx, ty + 1));
+    const stoneRight = !wet && under(kindAt(tx + 1, ty)), stoneLeft = !wet && under(kindAt(tx, ty + 1));
     const c = wet
       ? { top: k === 'pond' ? '#7ccbe2' : WATERS.top, left: WATERS.left, right: WATERS.right }
       : { top: k === 'path' ? PATH : k === 'bridge' ? '#d2ccbf' : k === 'rail' ? GRAVEL : C.grass, left: stoneLeft ? STONE.left : EARTH.left, right: stoneRight ? STONE.right : EARTH.right };
@@ -68,17 +70,43 @@ function drawGround() {
     if (stoneRight) for (let v = 0; v < T; v++) t.top(T - 1, v, STONE.top);
     if (stoneLeft) for (let u = 0; u < T; u++) t.top(u, T - 1, STONE.top);
   }
-  // stone parapets along both sides of the bridge
-  const PARAPET = { ...shades('#9e97a8'), top: '#c9c3d2' };
-  for (const [tx, ty] of order) {
-    if (kindAt(tx, ty) !== 'bridge') continue;
-    const z = LAND + 1;
-    if (isWet(kindAt(tx + 1, ty))) box(r, (tx + 1) * T - 2, ty * T, z, 2, T, 4, PARAPET);
-    if (isWet(kindAt(tx, ty - 1))) box(r, tx * T, ty * T, z, T, 2, 4, PARAPET);
-    if (isWet(kindAt(tx - 1, ty))) box(r, tx * T, ty * T, z, 2, T, 4, PARAPET);
-    if (isWet(kindAt(tx, ty + 1))) box(r, tx * T, (ty + 1) * T - 2, z, T, 2, 4, PARAPET);
-  }
   return r;
+}
+
+/**
+ * Westminster Bridge: a stone deck raised on piers, high enough for the boats
+ * to sail underneath, with steps up at each end. Drawn above the boats.
+ */
+function drawBridge() {
+  const pix = new Pix();
+  const DECK = LAND + 7;
+  const stone = { top: '#d2ccbf', left: '#b3aca0', right: '#968f86' };
+  const parapet = { ...shades('#9e97a8'), top: '#c9c3d2' };
+  const tiles = [...TILES].filter(([, kind]) => kind === 'bridge').map(([k]) => k.split(',').map(Number));
+  tiles.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[0] - b[0]);
+  const isBridge = (tx, ty) => kindAt(tx, ty) === 'bridge';
+  // steps up from each bank
+  const ramps = new Map();
+  for (const [tx, ty] of tiles) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const k = kindAt(tx + dx, ty + dy);
+    if (k && !isBridge(tx + dx, ty + dy) && !isWet(k)) ramps.set(`${tx + dx},${ty + dy}`, [tx + dx, ty + dy]);
+  }
+  const all = [...tiles.map((t) => [...t, true]), ...[...ramps.values()].map((t) => [...t, false])];
+  all.sort((a, b) => a[0] + a[1] - (b[0] + b[1]) || a[0] - b[0]);
+  for (const [tx, ty, deck] of all) {
+    if (!deck) { box(pix, tx * T, ty * T, LAND + 1, T, T, 3, stone); continue; }
+    // a pier under every other tile, then the deck
+    if ((tx + ty) % 2 === 0) box(pix, tx * T + 5, ty * T + 5, WATER, 6, 6, DECK - WATER - 2, stone);
+    const d = box(pix, tx * T, ty * T, DECK - 2, T, T, 3, stone);
+    for (let i = 2; i < T; i += 5) d.top(i, 8, '#bfb8aa');
+    const z = DECK + 1;
+    if (isWet(kindAt(tx + 1, ty))) box(pix, (tx + 1) * T - 2, ty * T, z, 2, T, 4, parapet);
+    if (isWet(kindAt(tx, ty - 1))) box(pix, tx * T, ty * T, z, T, 2, 4, parapet);
+    if (isWet(kindAt(tx - 1, ty))) box(pix, tx * T, ty * T, z, 2, T, 4, parapet);
+    if (isWet(kindAt(tx, ty + 1))) box(pix, tx * T, (ty + 1) * T - 2, z, T, 2, 4, parapet);
+  }
+  pix.outline();
+  return `<g id="bridge">${dayNight(pix)}</g>`;
 }
 
 /** an invisible outline of all the water, so a dropped villager knows they're wet */
@@ -214,19 +242,42 @@ function scenery() {
   }
 }
 
+/** the ground under a screen point (taken at land height) */
+function kindUnder(sx, sy) {
+  const s = sy + LAND, x = (sx + 2 * s) / 2, y = (2 * s - sx) / 2;
+  return kindAt(Math.floor(x / T), Math.floor(y / T));
+}
+
+/** a stroll from (sx, sy) that stays on the right kind of ground: the first of a few variations that does */
+function safeWalk(sx, sy, dx, dy, ok) {
+  for (const f of [1, 0.6, -1, -0.6, 0.3, -0.3]) {
+    let clear = true;
+    for (let t = 0; t <= 1.2 && clear; t += 0.1) clear = ok(kindUnder(sx + dx * f * t, sy + dy * f * t));
+    if (clear) return [Math.round(dx * f), Math.round(dy * f)];
+  }
+  return [0, 0];
+}
+
 function villagers() {
   for (const c of CHARACTERS) {
     const [du, dv] = c.off || [0, 0];
     let u, v;
     if (c.near === 'pond') { const [pu, pv] = pondUV(); u = pu + du; v = pv + dv; }
     else { const [bu, bv] = placeUV(c.near); u = bu - PLACES[c.near].side * du; v = bv + dv; }
+    // nobody starts in the river: step back from the bank until they're on dry land
+    if (c.near !== 'pond') {
+      const side = PLACES[c.near].side, onLand = () => { const [x, y] = uvToWorld(u, v); const k = kindAt(Math.floor(x / T), Math.floor(y / T)); return k === 'grass' || k === 'path'; };
+      for (let i = 0; i < 8 && !onLand(); i++) u += side * 0.5;
+    }
     const [wx, wy] = uvToWorld(u, v);
     const [sx, sy] = ground(wx, wy, c.kind === 'duck' ? WATER : LAND);
     let art;
     if (c.kind === 'pigeon') {
       art = `<g class="peck-a">${sprite(pigeon(0), 0, 0)}</g><g class="peck-b">${sprite(pigeon(1), 0, 0)}</g>`;
     } else art = sprite(villager(c), 0, 0);
-    const [dx, dy] = (c.walk || [0, 0]).map((n) => n * 2);
+    // ducks stay on the water; everyone else stays off it (and off the railway)
+    const dry = (kind) => kind === 'grass' || kind === 'path';
+    const [dx, dy] = c.walk ? safeWalk(sx, sy, c.walk[0] * 2, c.walk[1] * 2, c.kind === 'duck' ? (kind) => kind === 'pond' : dry) : [0, 0];
     const moving = dx || dy;
     const style = moving ? `style="--dx:${dx}px;--dy:${dy}px;animation-duration:${c.dur || 20}s;animation-delay:-${Math.abs(Math.round(sx)) % 7}s"` : '';
     const idle = c.kind === 'pigeon' ? 'hop' : c.kind === 'duck' ? 'bob' : 'breathe';
@@ -289,7 +340,7 @@ function scene() {
   const gd = toImage(g, 'day'), gn = toImage(g, 'night');
   const groundImg = `<image class="px-day" x="${gd.x}" y="${gd.y}" width="${gd.w}" height="${gd.h}" href="${gd.href}"/><image class="px-night" x="${gn.x}" y="${gn.y}" width="${gn.w}" height="${gn.h}" href="${gn.href}"/>`;
   return `<g id="ground">${groundImg}<path id="river-water" d="${waterOutline()}" fill="none" stroke="none"/>${ripples()}</g>` +
-    boats() +
+    boats() + drawBridge() +
     `<g id="things">${items.map((i) => i.svg).join('')}</g>` +
     `<g id="labels">${tags.join('')}</g>` +
     `<g id="flags"></g><g id="carried"></g>`;
@@ -324,6 +375,6 @@ export function mountMap(holder) {
 export function homeView(aspect) {
   // the Palace is about 290 px wide and 330 px tall, sign to spire
   const w = Math.max(aspect < 0.8 ? 330 : 520, 400 * aspect, 340), h = w / aspect;
-  const [cx, cy] = [px(-5.5), py(24.5)];
+  const [cx, cy] = [px(-6.5), py(24.5)];
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }

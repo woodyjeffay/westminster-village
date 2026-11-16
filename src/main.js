@@ -42,7 +42,6 @@ const centreOf = (el) => {
   const b = el?.getBoundingClientRect();
   return b && b.width ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null;
 };
-let walkedIn = false; // did we get here by clicking on the map (so Back can just go back)?
 
 // Set this to false to switch off going inside: a click then just gives the
 // building a hop.
@@ -54,7 +53,7 @@ function openLocation(id) {
   hideBubble();
   closePanel();
   const building = svg.querySelector(`#loc-${id}`);
-  const go = () => { if (!ROOMS_OPEN) return; walkedIn = true; location.hash = `#/${id}`; };
+  const go = () => { if (ROOMS_OPEN) location.hash = `#/${id}`; };
   if (!building || calm.matches) return go();
   building.classList.remove('bounce');
   void building.getBoundingClientRect(); // restart the animation
@@ -78,9 +77,10 @@ function route() {
   }
 }
 
+// "Village" always goes to the map, whatever rooms came before: the room's
+// entry in the history is swapped for the map's.
 function goBack() {
-  if (walkedIn) { walkedIn = false; history.back(); return; }
-  history.pushState(null, '', location.pathname + location.search);
+  history.replaceState(null, '', location.pathname + location.search);
   route();
 }
 

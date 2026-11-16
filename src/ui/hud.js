@@ -23,8 +23,7 @@ const HELP = `
     <li>Tab moves between buildings; Enter goes in; Esc comes back out.</li>
     <li>The sun and moon button switches between day and night.</li>
   </ul>
-  <h3>About</h3>
-  <p>This is an unofficial project. It isn’t affiliated with or endorsed by UK Parliament or the UK Government, and the drawings are our own.</p>
+  <p class="small">Unofficial. Data from UK Parliament and GOV.UK open APIs. This project isn’t affiliated with or endorsed by UK Parliament or the UK Government, and the drawings are our own.</p>
   <p class="small">Contains Parliamentary information licensed under the <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">Open Parliament Licence v3.0</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.</p>`;
 
 const PC_KEY = 'wv:postcode';
@@ -90,7 +89,6 @@ export function initHud(root) {
   root.innerHTML = `
     <header class="title-card">
       <h1>${pixelText('The Westminster Village', { scale: 3, label: 'The Westminster Village' })}</h1>
-      <p>A pixel village on the Thames</p>
     </header>
 
     <section class="sticky" id="my-mp" aria-label="My MP">
@@ -104,14 +102,7 @@ export function initHud(root) {
     <div class="corner bottom-right">
       <button class="round-btn" id="btn-mute" aria-pressed="false" aria-label="Mute sound"></button>
       <button class="round-btn" id="btn-help" aria-label="Help and about">${pixelIcon('help')}</button>
-    </div>
-
-    <footer class="credit">
-      Unofficial. Data from UK Parliament and GOV.UK open APIs.
-      <span class="licences">Licensed under the
-      <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">Open Parliament Licence</a> and the
-      <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence</a>.</span>
-    </footer>`;
+    </div>`;
 
   const timeBtn = root.querySelector('#btn-time');
   const paintTime = () => {
@@ -137,6 +128,6 @@ export function initHud(root) {
 
   stickyNote(root);
   // every box gets isometric depth, to match the map
-  root.querySelectorAll('.title-card, .sticky, .credit').forEach((el) => isoFrame(el, 14));
+  root.querySelectorAll('.title-card, .sticky').forEach((el) => isoFrame(el, 14));
   root.querySelectorAll('.round-btn').forEach((el) => isoFrame(el, 8));
 }

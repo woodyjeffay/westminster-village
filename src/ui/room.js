@@ -92,6 +92,14 @@ export function initRoom(parent, { back }) {
   tabEl = el.querySelector('.room-tab');
   notesEl = el.querySelector('.room-notes');
   el.querySelector('.back-btn').addEventListener('click', () => onBack());
+  // a link from one room to another swaps rooms without adding to the history,
+  // so "Village" (and the browser's back button) always goes straight to the map
+  notesEl.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#/"]');
+    if (!a) return;
+    e.preventDefault();
+    location.replace(a.getAttribute('href'));
+  });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) onBack(); });
 }
 

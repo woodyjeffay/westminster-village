@@ -4,17 +4,29 @@
 // stacked back to front, so everything stays crisp where pieces overlap.
 //
 // Room coordinates: x runs down-right, y runs down-left, z is up; (0, 0) is
-// the far corner where the two back walls meet. One unit is one pixel.
+// the far corner where the two back walls meet. Rooms are laid out in design
+// units and drawn at S pixels to the unit, with outlines one pixel thin, so
+// floors, walls, windows and bookshelves can carry finer detail.
 
-import { Pix, box, project, shades, lighten, darken } from './kit.js';
+import { Pix, box, project, shades, lighten, darken, atScale, upscale } from './kit.js';
 import { B } from './buildings.js';
 
 export { B };
+export const S = 2;
 export const WOOD = '#b98556', WOOD_LO = '#8a5c3b', WOOD_HI = '#d9a877';
 const SKIN = ['#f6d2b0', '#d9a27a', '#9a6646', '#f0c39a'];
 const HAIR = ['#5a3a2a', '#2f2a33', '#b8b4c4', '#c0703c', '#e8d07a', '#3d2a22'];
+const BOOKS = [B.lords, B.teal, B.mustard, B.plum, B.sky, B.commons, B.coral, B.paper, '#3d6fa0', '#8a5c3b'];
 
-const hash = (a, b) => { let h = (a * 73856093) ^ (b * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const hash = (a, b) => { let h = (Math.round(a) * 73856093) ^ (Math.round(b) * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+
+/** fill one design unit at (x, y, z) in a layer: an S×S×S block of pixels */
+export function dot(p, x, y, z, c) {
+  for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) for (let k = 0; k < S; k++) {
+    const [sx, sy] = project(Math.round(x * S) + i, Math.round(y * S) + j, Math.round(z * S) + k);
+    p.set(sx, sy, c);
+  }
+}
 
 /**
  * Start a room. `floor` is two colours and `pattern` how they're laid
@@ -24,40 +36,49 @@ const hash = (a, b) => { let h = (a * 73856093) ^ (b * 19349663); h = (h ^ (h >>
 export function makeRoom({ w = 44, d = 44, h = 28, floor = [WOOD_HI, WOOD], pattern = 'boards', wall = '#f3e2c4', dado = null } = {}) {
   const pix = new Pix();
   const items = [], actors = [];
-  const set = (x, y, z, c) => { const [sx, sy] = project(x, y, z); pix.set(sx, sy, c); };
+  const W = w * S, D = d * S, H = h * S;
+  const px = (x, y, z, c) => { const [sx, sy] = project(x, y, z); pix.set(sx, sy, c); };
 
-  // the floor, with a slab of thickness along the two front edges
-  for (let x = 0; x < w; x++) for (let y = 0; y < d; y++) {
+  // the floor, pixel by pixel, with a slab of thickness along the two front edges
+  const seam = darken(floor[1], 0.16);
+  for (let x = 0; x < W; x++) for (let y = 0; y < D; y++) {
     let c = floor[0];
-    if (pattern === 'boards') c = y % 4 === 3 ? darken(floor[1], 0.12) : floor[(y >> 2) % 2];
-    else if (pattern === 'check') c = floor[((x >> 2) + (y >> 2)) % 2];
-    else if (pattern === 'grass') c = hash(x, y) < 0.06 ? lighten(floor[0], 0.3) : hash(y, x) < 0.05 ? floor[1] : floor[0];
-    set(x, y, -1, c);
+    if (pattern === 'boards') { const plank = y >> 3; c = y % 8 === 7 || (x + plank * 11) % 26 === 0 ? seam : floor[plank % 2]; if (c !== seam && hash(x, y) < 0.03) c = darken(c, 0.07); }
+    else if (pattern === 'check') c = x % 8 === 0 || y % 8 === 0 ? seam : floor[((x >> 3) + (y >> 3)) % 2];
+    else if (pattern === 'grass') { const r = hash(x, y); c = r < 0.05 ? lighten(floor[0], 0.3) : r < 0.1 ? floor[1] : floor[0]; }
+    else if (hash(x, y) < 0.05) c = darken(floor[0], 0.06);
+    px(x, y, -1, c);
   }
   const edge = pattern === 'grass' ? ['#c48d59', '#956340'] : [darken(floor[1], 0.25), darken(floor[1], 0.4)];
-  for (let z = -4; z < -1; z++) { for (let x = 0; x < w; x++) set(x, d - 1, z, edge[0]); for (let y = 0; y < d; y++) set(w - 1, y, z, edge[1]); }
+  for (let z = -8; z < -1; z++) { for (let x = 0; x < W; x++) px(x, D - 1, z, edge[0]); for (let y = 0; y < D; y++) px(W - 1, y, z, edge[1]); }
 
-  // the two back walls
+  // the two back walls: skirting, a dado with its rail, then faintly striped wallpaper
   if (wall) {
     const lo = dado || darken(wall, 0.1);
-    for (let z = 0; z <= h; z++) {
-      const band = z === h ? lighten(wall, 0.5) : z === 0 ? darken(lo, 0.3) : z < 8 ? lo : z === 8 ? darken(lo, 0.18) : wall;
-      for (let y = 0; y < d; y++) set(-1, y, z, z === h ? band : darken(band, 0.1));
-      for (let x = -1; x < w; x++) set(x, -1, z, band);
+    const band = (u, z) => (z >= H ? lighten(wall, 0.55) : z < 3 ? darken(lo, 0.32) : z < 15 ? (u % 8 === 0 ? darken(lo, 0.08) : lo) : z < 17 ? darken(lo, 0.2) : z > H - 4 ? lighten(wall, 0.3) : u % 6 === 0 ? lighten(wall, 0.14) : wall);
+    for (let z = 0; z <= H + 1; z++) {
+      for (let y = 0; y < D; y++) px(-1, y, z, z >= H ? band(y, z) : darken(band(y, z), 0.1));
+      for (let x = -1; x < W; x++) px(x, -1, z, band(x, z));
     }
   }
 
   const R = {
     pix, w, d, h, actors,
-    /** paint straight onto a wall: `wallX` is the wall on the left of the screen (y runs along it), `wallY` the one on the right (x runs along it) */
-    wallX: (y, z, c) => set(-1, y, z, darken(c, 0.1)),
-    wallY: (x, z, c) => set(x, -1, z, c),
-    floor: (x, y, c) => set(x, y, -1, c),
+    /** paint a design unit onto a wall: `wallX` is the wall on the left of the screen (y runs along it), `wallY` the one on the right */
+    wallX: (y, z, c) => { for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) px(-1, Math.round(y * S) + i, Math.round(z * S) + j, darken(c, 0.1)); },
+    wallY: (x, z, c) => { for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) px(Math.round(x * S) + i, -1, Math.round(z * S) + j, c); },
+    floor: (x, y, c) => { for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) px(Math.round(x * S) + i, Math.round(y * S) + j, -1, c); },
+    /** the same, one pixel at a time, for fine detail (coordinates in pixels) */
+    fine: {
+      wallX: (y, z, c) => px(-1, y, z, darken(c, 0.1)),
+      wallY: (x, z, c) => px(x, -1, z, c),
+      floor: (x, y, c) => px(x, y, -1, c),
+    },
 
     /** add a piece of furniture: `draw(p)` draws it into its own layer, which is then outlined */
     piece(depth, draw) {
       const p = new Pix();
-      draw(p);
+      atScale(S, () => draw(p));
       p.outline();
       items.push({ depth, p });
     },
@@ -67,13 +88,17 @@ export function makeRoom({ w = 44, d = 44, h = 28, floor = [WOOD_HI, WOOD], patt
     },
     /** stand a sprite on the floor at (x, y) */
     sprite(s, x, y, z = 0, depth = x + y) {
-      const [sx, sy] = project(Math.round(x), Math.round(y), Math.round(z));
+      const big = s.fine ? s : upscale(s, S);
+      const [sx, sy] = project(Math.round(x * S), Math.round(y * S), Math.round(z * S));
       const p = new Pix();
-      for (const [px, py, c] of s.pix.each()) if (c !== 'shadow') p.set(px - s.anchor[0] + sx, py - s.anchor[1] + sy, c);
+      for (const [qx, qy, c] of big.pix.each()) if (c !== 'shadow') p.set(qx - big.anchor[0] + sx, qy - big.anchor[1] + sy, c);
       items.push({ depth, p });
     },
     /** someone or something that moves or can be talked to; drawn on top of the room */
-    actor(a) { const [sx, sy] = project(Math.round(a.x), Math.round(a.y), Math.round(a.z || 0)); actors.push({ ...a, sx, sy }); },
+    actor(a) {
+      const [sx, sy] = project(Math.round(a.x * S), Math.round(a.y * S), Math.round((a.z || 0) * S));
+      actors.push({ ...a, sprite: upscale(a.sprite, S), walk: a.walk && a.walk.map((n) => n * S), sx, sy });
+    },
 
     finish() {
       items.sort((a, b) => a.depth - b.depth);
@@ -85,56 +110,88 @@ export function makeRoom({ w = 44, d = 44, h = 28, floor = [WOOD_HI, WOOD], patt
   return R;
 }
 
-// ── things on the walls ─────────────────────────────────────────────────
+// ── things on the walls, drawn pixel by pixel ───────────────────────────
 
-const wallOf = (R, on) => (on === 'x' ? R.wallX : R.wallY);
+const fineWall = (R, on) => (on === 'x' ? R.fine.wallX : R.fine.wallY);
 
-/** a window with a view of the sky, a frame and curtains. `on` is 'x' or 'y' (which wall), `at` how far along */
+/** a window with a view of the sky, glazing bars, a sill and curtains. `on` is 'x' or 'y' (which wall), `at` how far along */
 export function window_(R, on, at, { z = 11, w = 8, h = 10, curtain = B.lords, sky = '#bfe6f2' } = {}) {
-  const W = wallOf(R, on);
-  for (let u = -1; u <= w; u++) for (let v = -1; v <= h; v++) {
-    const frame = u === -1 || u === w || v === -1 || v === h || u === Math.floor(w / 2) || v === Math.floor(h / 2);
-    W(at + u, z + v, frame ? B.paper : v > h * 0.7 && (u + v) % 5 < 2 ? '#ffffff' : sky);
+  const P = fineWall(R, on), A = at * S, Z = z * S, Wd = w * S, Hd = h * S;
+  for (let u = -2; u <= Wd + 1; u++) for (let v = -2; v <= Hd + 1; v++) {
+    const frame = u < 0 || u >= Wd || v < 0 || v >= Hd;
+    const bar = u === (Wd >> 1) || v === (Hd >> 1) || (Hd > 20 && v === Math.round(Hd * 0.75));
+    const cloud = Math.hypot((u - Wd * 0.3) * 0.6, v - Hd * 0.7) < 2.4 || Math.hypot((u - Wd * 0.7) * 0.6, v - Hd * 0.35) < 2;
+    P(A + u, Z + v, frame ? (u === -2 || v === -2 ? '#d9cdb8' : B.paper) : bar ? B.paper : cloud ? '#ffffff' : v < Hd * 0.3 ? lighten(sky, 0.25) : sky);
   }
-  if (curtain) for (let v = -2; v <= h + 1; v++) for (const u of [-3, -2, w + 1, w + 2]) W(at + u, z + v, (u + v) % 2 ? curtain : darken(curtain, 0.15));
-  for (let u = -3; u <= w + 2; u++) W(at + u, z + h + 2, WOOD_LO);
+  for (let u = -3; u <= Wd + 2; u++) for (const v of [-3, -4]) P(A + u, Z + v, v === -3 ? '#f4efe2' : '#c9bfa8'); // the sill
+  if (curtain) {
+    for (let v = -5; v <= Hd + 3; v++) for (let k = 0; k < 5; k++) for (const u of [-3 - k, Wd + 2 + k]) {
+      const fold = (k + (v > Hd * 0.3 ? 0 : 1)) % 2 ? curtain : darken(curtain, 0.16);
+      P(A + u, Z + v, v > Hd * 0.25 && v < Hd * 0.25 + 2 ? B.gold : fold);
+    }
+    for (let u = -9; u <= Wd + 8; u++) for (const v of [Hd + 4, Hd + 5]) P(A + u, Z + v, v === Hd + 5 ? WOOD : WOOD_LO);
+  }
 }
 
-/** a framed picture */
-export function picture(R, on, at, { z = 14, w = 6, h = 6, frame = B.gold, colours = ['#8fc0dd', '#7cbd57'] } = {}) {
-  const W = wallOf(R, on);
-  for (let u = -1; u <= w; u++) for (let v = -1; v <= h; v++) {
-    const edge = u === -1 || u === w || v === -1 || v === h;
-    W(at + u, z + v, edge ? frame : v < h * 0.4 ? colours[1] : colours[0]);
+/** a framed picture: a little landscape, or a portrait if `portrait` is set */
+export function picture(R, on, at, { z = 14, w = 6, h = 6, frame = B.gold, colours = ['#8fc0dd', '#7cbd57'], portrait = false } = {}) {
+  const P = fineWall(R, on), A = at * S, Z = z * S, Wd = w * S, Hd = h * S;
+  for (let u = -2; u <= Wd + 1; u++) for (let v = -2; v <= Hd + 1; v++) {
+    const outer = u === -2 || u === Wd + 1 || v === -2 || v === Hd + 1, inner = u === -1 || u === Wd || v === -1 || v === Hd;
+    let c;
+    if (outer) c = darken(frame, 0.2); else if (inner) c = frame;
+    else if (portrait) {
+      const head = Math.hypot(u - Wd / 2, v - Hd * 0.62) < Wd * 0.2, body = v < Hd * 0.42 && Math.abs(u - Wd / 2) < Wd * 0.32;
+      c = head ? '#e8c39e' : body ? colours[1] : colours[0];
+    } else {
+      const hill = v < Hd * 0.3 + Math.sin(u * 0.7) * 1.6 + 2;
+      c = hill ? colours[1] : Math.hypot(u - Wd * 0.72, v - Hd * 0.72) < 1.6 ? '#fff3b0' : colours[0];
+    }
+    P(A + u, Z + v, c);
   }
 }
 
-/** a door in a wall */
+/** a panelled door in a wall */
 export function doorway(R, on, at, { w = 7, h = 16, colour = WOOD_LO } = {}) {
-  const W = wallOf(R, on);
-  for (let u = -1; u <= w; u++) for (let v = 0; v <= h; v++) W(at + u, v, u === -1 || u === w || v === h ? WOOD_HI : (u === 1 || u === w - 2) && v > 2 && v < h - 2 ? darken(colour, 0.15) : colour);
-  W(at + (on === 'x' ? 1 : w - 2), 8, B.gold);
+  const P = fineWall(R, on), A = at * S, Wd = w * S, Hd = h * S;
+  for (let u = -2; u <= Wd + 1; u++) for (let v = 0; v <= Hd + 1; v++) {
+    const frame = u < 0 || u >= Wd || v >= Hd;
+    const panel = u > 2 && u < Wd - 3 && ((v > 3 && v < Hd * 0.45) || (v > Hd * 0.52 && v < Hd - 4));
+    const rim = panel && (u === 3 || u === Wd - 4 || v === 4 || v === Math.ceil(Hd * 0.52) + 0 || v === Hd - 5);
+    P(A + u, v, frame ? WOOD_HI : rim ? darken(colour, 0.25) : panel ? lighten(colour, 0.08) : colour);
+  }
+  for (const v of [Hd * 0.48, Hd * 0.48 + 1]) P(A + (on === 'x' ? 2 : Wd - 3), Math.round(v), B.gold);
 }
 
-/** shelves of books painted on a wall, from `from` to `to` along it */
+/** shelves of books painted on a wall, from `from` to `to` along it: every spine its own width, height and colour */
 export function wallBooks(R, on, from, to, { z0 = 2, rows = 4 } = {}) {
-  const W = wallOf(R, on);
-  const cols = [B.lords, B.teal, B.mustard, B.plum, B.sky, B.commons, B.coral, B.paper];
-  for (let u = from; u < to; u++) for (let v = z0; v < z0 + rows * 6 + 1; v++) {
-    const r = (v - z0) % 6;
-    const tall = 3 + Math.floor(hash(u, Math.floor((v - z0) / 6)) * 3);
-    W(u, v, u === from || u === to - 1 || r === 0 ? WOOD_LO : r <= tall ? cols[Math.floor(hash(u * 3, Math.floor((v - z0) / 6) * 7) * cols.length)] : darken(WOOD_LO, 0.3));
+  const P = fineWall(R, on), A = from * S, Z = z0 * S, Wd = (to - from) * S, ROW = 12;
+  for (let u = 0; u < Wd; u++) for (let v = 0; v <= rows * ROW + 1; v++) {
+    const side = u < 2 || u >= Wd - 2, board = v % ROW < 2;
+    P(A + u, Z + v, side ? WOOD : board ? (v % ROW ? WOOD_LO : WOOD) : darken(WOOD_LO, 0.38));
+  }
+  for (let r = 0; r < rows; r++) {
+    let u = 2;
+    while (u < Wd - 3) {
+      const seed = hash(from * 31 + u, r * 17 + (on === 'x' ? 5 : 9));
+      if (seed < 0.06) { u += 2; continue; } // a gap on the shelf
+      const bw = 1 + Math.floor(seed * 3), bh = 6 + Math.floor(hash(u, r + from) * 4), c = BOOKS[Math.floor(hash(u * 3, r * 7 + from) * BOOKS.length)];
+      for (let i = 0; i < bw && u + i < Wd - 2; i++) for (let k = 0; k < bh; k++) P(A + u + i, Z + r * ROW + 2 + k, i === bw - 1 && bw > 1 ? darken(c, 0.2) : k === bh - 2 && bw > 1 ? B.gold : c);
+      u += bw;
+    }
   }
 }
 
 // ── furniture ───────────────────────────────────────────────────────────
 
-/** a rug on the floor */
+/** a patterned rug on the floor */
 export function rug(R, x, y, w, d, colour = B.lords, trim = B.gold) {
-  for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) {
-    const edge = i === 0 || j === 0 || i === w - 1 || j === d - 1;
-    const inner = i === 2 || j === 2 || i === w - 3 || j === d - 3;
-    R.floor(x + i, y + j, edge ? darken(colour, 0.2) : inner ? trim : colour);
+  const Wd = w * S, Dd = d * S;
+  for (let i = 0; i < Wd; i++) for (let j = 0; j < Dd; j++) {
+    const m = Math.min(i, j, Wd - 1 - i, Dd - 1 - j);
+    const diamond = (Math.abs(i - Wd / 2) + Math.abs(j - Dd / 2)) % 12 < 1.5 && m > 6;
+    const fringe = (i === 0 || i === Wd - 1) && j % 2 === 0;
+    R.fine.floor(x * S + i, y * S + j, fringe ? B.paper : m < 2 ? darken(colour, 0.22) : m === 3 || m === 4 ? trim : diamond ? lighten(colour, 0.22) : colour);
   }
 }
 
@@ -161,17 +218,18 @@ export function table(R, x, y, w, d, { h = 6, colour = WOOD, cloth = null } = {}
 
 /** a round table with a cloth down to the floor */
 export function roundTable(R, cx, cy, r, { h = 7, colour = B.commons } = {}) {
-  const c = shades(colour);
+  const c = shades(colour), rr = r * S, top = h * S;
   R.piece(cx + cy, (p) => {
-    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
-      if (dx * dx + dy * dy > r * r + 1) continue;
-      for (let z = 0; z < h; z++) { const [sx, sy] = project(cx + dx, cy + dy, z); p.set(sx, sy, dx > dy ? c.right : c.left); }
+    const at = (dx, dy, z, col) => { const [sx, sy] = project(cx * S + dx, cy * S + dy, z); p.set(sx, sy, col); };
+    for (let dx = -rr; dx <= rr; dx++) for (let dy = -rr; dy <= rr; dy++) {
+      if (dx * dx + dy * dy > rr * rr) continue;
+      // the cloth hangs in folds
+      for (let z = 0; z < top; z++) at(dx, dy, z, (dx - dy + 400) % 6 < 3 ? (dx > dy ? c.right : c.left) : darken(dx > dy ? c.right : c.left, 0.08));
     }
-    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
-      const q = dx * dx + dy * dy;
-      if (q > r * r + 1) continue;
-      const [sx, sy] = project(cx + dx, cy + dy, h);
-      p.set(sx, sy, q > (r - 1.5) * (r - 1.5) ? B.gold : c.top);
+    for (let dx = -rr; dx <= rr; dx++) for (let dy = -rr; dy <= rr; dy++) {
+      const q = Math.hypot(dx, dy);
+      if (q > rr) continue;
+      at(dx, dy, top, q > rr - 2 ? B.gold : q > rr - 4 ? darken(c.top, 0.1) : c.top);
     }
   });
 }
@@ -204,10 +262,15 @@ export function bookcase(R, x, y, w = 10, h = 16) {
 }
 
 export function plant(R, x, y, big = false) {
-  R.box(x, y, 0, 3, 3, 3, B.coral);
+  R.box(x, y, 0, 3, 3, 3, B.coral, (f) => { for (let u = 0; u < 3; u++) f.left(u, 2, darken(B.coral, 0.15)); });
   R.piece(x + y + 3, (p) => {
-    const leaves = big ? [[1, 1, 3], [0, 1, 5], [2, 1, 6], [1, 0, 7], [1, 2, 8], [1, 1, 9], [0, 2, 4], [2, 0, 5]] : [[1, 1, 3], [0, 1, 4], [2, 1, 4], [1, 1, 5]];
-    for (const [dx, dy, z] of leaves) for (const [ox, oz, c] of [[0, 0, B.leafMid], [-1, 0, B.leaf], [1, 0, B.leafLo], [0, 1, B.leafHi]]) { const [sx, sy] = project(x + dx, y + dy, z + oz); p.set(sx + ox, sy, c); }
+    const tips = big ? [[1, 1, 11], [-1, 1, 8], [3, 1, 8], [1, -1, 9], [1, 3, 7], [0, 0, 6], [2, 2, 6]] : [[1, 1, 7], [0, 1, 5], [2, 1, 5]];
+    // each frond is a short curve of leaf pixels from the pot up to its tip
+    for (const [tx, ty, tz] of tips) for (let t = 0; t <= 1; t += 0.08) {
+      const fx = (x + 1 + (tx - 1) * t * t) * S, fy = (y + 1 + (ty - 1) * t * t) * S, fz = (3 + (tz - 3) * t) * S;
+      const [sx, sy] = project(Math.round(fx), Math.round(fy), Math.round(fz));
+      p.set(sx, sy, t > 0.8 ? B.leafHi : B.leaf); p.set(sx + 1, sy, B.leafMid); p.set(sx, sy + 1, B.leafLo);
+    }
   });
 }
 
@@ -227,9 +290,13 @@ export function stack(R, x, y, n, colour, { w = 3, d = 3, h = 1 } = {}) {
 /** someone sitting down: just head and shoulders, in a coat of the given colour */
 export function sitter(coat, i = 0) {
   const skin = SKIN[i % SKIN.length], hair = HAIR[(i * 5 + 2) % HAIR.length];
-  const pix = new Pix().stamp(['.hhh.', 'hsssh', '.sss.', 'ccccc', 'ccccc'], { h: hair, s: skin, c: coat });
-  pix.outline();
-  return { pix, anchor: [2, 4] };
+  const small = { pix: new Pix().stamp(['.hhh.', 'hsssh', '.sss.', 'ccccc', 'ccccc'], { h: hair, s: skin, c: coat }), anchor: [2, 4] };
+  const s = upscale(small, S);
+  // a face, a collar and a shaded shoulder, at the finer scale
+  s.pix.set(3, 3, B.ink); s.pix.set(6, 3, B.ink);
+  s.pix.set(4, 6, B.paper); s.pix.set(5, 6, B.paper);
+  for (let y = 6; y < 10; y++) for (const x of [8, 9]) s.pix.set(x, y, darken(coat, 0.18));
+  return { ...s, fine: true };
 }
 
 /** seat a row of people from (x, y), stepping by (dx, dy); `coat(i)` picks each one's colour */

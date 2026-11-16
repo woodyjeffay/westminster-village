@@ -178,7 +178,7 @@ export function committees() {
   roof(pix, 0, 0, H + 1, W, D, SLATE, 'gable', 1);
   // skylights along the ridge
   for (let x = 4; x < W - 2; x += 7) box(pix, x, 2.5, H + 4, 3, 3, 2, { top: B.pane, left: B.window, right: B.window });
-  return done(pix, [W / 2, D / 2], [-1, -1, W + 1, D + 1], { tag: [10, D + 5] });
+  return done(pix, [W / 2, D / 2], [-1, -1, W + 1, D + 1], { tag: [14, D + 6] });
 }
 
 // ── Whitehall ───────────────────────────────────────────────────────────

@@ -43,7 +43,7 @@ const tileUV = (tx, ty) => [tx - ty, tx + ty + 1]; // the middle of a tile
 // shared corner each (in world units; a building's drawing is twice its
 // design size, so 2 world units per design unit).
 const PALACE = uvToWorld(-2.75, 29.5);   // Big Ben's back corner, just below the bridge
-const WHITEHALL = uvToWorld(-2.5, 1);    // the far end of Downing Street, far enough up that Big Ben doesn't hide it
+const WHITEHALL = uvToWorld(-5, 1);      // the far end of Downing Street, far enough up that Big Ben doesn't hide it
 // the station's platform edge sits on a row of tiles, so the track lines up
 const RAIL_ROW = 1;
 const STATION = [-272, RAIL_ROW * T - 32];
@@ -63,7 +63,7 @@ export const PLACES = {
   'big-ben': joined(PALACE, 12, 12),
   commons: joined(PALACE, 12, 28 + 32),
   lords: joined(PALACE, 12, 92 + 30),
-  committees: { u: -19.5, v: 30, side: -1, path: false },
+  committees: { u: -17.5, v: 28, side: -1, path: false },
   'your-office': bank(55, -1, 9),
   opposition: bank(1, 1, 9),
   pressure: bank(15, 1, 10),
@@ -118,7 +118,7 @@ export const TILES = (() => {
   strip(PALACE, 28, -8, 44, 184);
   across(31.5, -1, riverU(31.5) - WALK + 0.5);
   strip(WHITEHALL, 28, -8, 44, 200);
-  across(3, -0.5, riverU(3) - WALK + 0.5);
+  across(3, -3, riverU(3) - WALK + 0.5);
   /** a path straight down the screen at u, from v0 to v1 */
   const down = (u, v0, v1) => { for (let v = Math.min(v0, v1); v <= Math.max(v0, v1); v += 0.5) for (const du of [-0.6, 0.6]) pave(...uvToWorld(u + du, v)); };
   // the Mall: from Buckingham Palace's gates across to Whitehall and the river
