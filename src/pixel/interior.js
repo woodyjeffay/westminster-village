@@ -76,15 +76,16 @@ export function makeRoom({ w = 44, d = 44, h = 28, floor = [WOOD_HI, WOOD], patt
     },
 
     /** add a piece of furniture: `draw(p)` draws it into its own layer, which is then outlined */
-    piece(depth, draw) {
+    piece(depth, draw, vol) {
       const p = new Pix();
       atScale(S, () => draw(p));
       p.outline();
-      items.push({ depth, p });
+      items.push({ depth, p, vol });
     },
     /** a plain box, with an optional `paint(faces)` for details */
     box(x, y, z, bw, bd, bh, colour, paint) {
-      R.piece(x + bw / 2 + y + bd / 2 + z * 0.01, (p) => { const f = box(p, x, y, z, bw, bd, bh, typeof colour === 'string' ? shades(colour) : colour); paint?.(f, p); });
+      R.piece(x + bw / 2 + y + bd / 2 + z * 0.01, (p) => { const f = box(p, x, y, z, bw, bd, bh, typeof colour === 'string' ? shades(colour) : colour); paint?.(f, p); },
+        { x0: x, x1: x + bw, y0: y, y1: y + bd, z0: z, z1: z + bh });
     },
     /** stand a sprite on the floor at (x, y) */
     sprite(s, x, y, z = 0, depth = x + y) {
@@ -92,7 +93,11 @@ export function makeRoom({ w = 44, d = 44, h = 28, floor = [WOOD_HI, WOOD], patt
       const [sx, sy] = project(Math.round(x * S), Math.round(y * S), Math.round(z * S));
       const p = new Pix();
       for (const [qx, qy, c] of big.pix.each()) if (c !== 'shadow') p.set(qx - big.anchor[0] + sx, qy - big.anchor[1] + sy, c);
-      items.push({ depth, p });
+      // every sprite stood in a room is a person; `seated` ones are allowed to be partly behind a desk or bench
+      // a person takes up a little column of space: a seated one is head and shoulders, someone standing is taller
+      // (`behind`: someone standing behind a desk or lectern, who may be partly hidden by it, like someone seated)
+      const r = s.fine ? 1 : 1.2, tall = s.fine ? 4 : 9;
+      items.push({ depth, p, person: s.fine || s.behind ? 'seated' : 'standing', at: [x, y, z], vol: { x0: x - r, x1: x + r, y0: y - r, y1: y + r, z0: z, z1: z + tall } });
     },
     /** someone or something that moves or can be talked to; drawn on top of the room */
     actor(a) {
@@ -101,13 +106,92 @@ export function makeRoom({ w = 44, d = 44, h = 28, floor = [WOOD_HI, WOOD], patt
     },
 
     finish() {
-      items.sort((a, b) => a.depth - b.depth);
-      for (const { p } of items) for (const [x, y, c] of p.each()) pix.set(x, y, c);
+      depthSort(items);
+      // which item ends up showing at each pixel, so we can tell what's hidden behind what
+      const owner = new Map();
+      items.forEach(({ p }, i) => { for (const [x, y, c] of p.each()) { pix.set(x, y, c); owner.set(`${x},${y}`, i); } });
       pix.outline();
-      return { pix, actors };
+      return { pix, actors, audit: () => auditRoom(items, owner, actors) };
     },
   };
   return R;
+}
+
+/**
+ * Put a room's items in drawing order, back to front. Each starts with a
+ * single depth number, which is fine for small things but goes wrong for long
+ * ones (a bench's middle is far from its end, so people sitting at the end
+ * were drawn under it). So wherever two items overlap on screen and both
+ * know the space they take up, the one that's clearly behind the other along
+ * x, y or z is drawn first; anything else keeps its depth order.
+ */
+function depthSort(items) {
+  items.sort((a, b) => a.depth - b.depth);
+  const n = items.length;
+  const box = items.map(({ p }) => p.bounds());
+  const E = 0.01;
+  const behind = (A, B) => {
+    if (A.x1 <= B.x0 + E) return 1; if (B.x1 <= A.x0 + E) return -1;
+    if (A.y1 <= B.y0 + E) return 1; if (B.y1 <= A.y0 + E) return -1;
+    if (A.z1 <= B.z0 + E) return 1; if (B.z1 <= A.z0 + E) return -1;
+    return 0;
+  };
+  const after = Array.from({ length: n }, () => []), needs = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+    const a = box[i], b = box[j];
+    if (a.x1 < b.x0 || b.x1 < a.x0 || a.y1 < b.y0 || b.y1 < a.y0) continue; // not overlapping on screen
+    const rel = items[i].vol && items[j].vol ? behind(items[i].vol, items[j].vol) : 0;
+    const [first, second] = rel === -1 ? [j, i] : [i, j];
+    after[first].push(second); needs[second]++;
+  }
+  // draw in that order, taking the earliest-by-depth item that's free to go next
+  const out = [], ready = [];
+  for (let i = 0; i < n; i++) if (!needs[i]) ready.push(i);
+  const done = new Array(n).fill(false);
+  while (out.length < n) {
+    if (!ready.length) { const k = done.indexOf(false); ready.push(k); needs[k] = 0; } // a loop: fall back to depth order
+    ready.sort((a, b) => a - b);
+    const i = ready.shift();
+    if (done[i]) continue;
+    done[i] = true; out.push(items[i]);
+    for (const j of after[i]) if (!done[j] && --needs[j] === 0) ready.push(j);
+  }
+  items.splice(0, n, ...out);
+}
+
+/**
+ * How well can everyone in a room be seen? For each person stood in it: the
+ * share of their pixels left showing. For each actor (anyone who walks about,
+ * drawn on top of the room): the share of their pixels, anywhere on their
+ * stroll, that land on furniture standing in front of them (so they'd look as
+ * if they walk through it) or on another person. Used by scripts/check-art.mjs.
+ */
+function auditRoom(items, owner, actors) {
+  const people = [];
+  items.forEach((it, i) => {
+    if (!it.person) return;
+    let total = 0, seen = 0;
+    for (const [x, y] of it.p.each()) { total++; if (owner.get(`${x},${y}`) === i) seen++; }
+    people.push({ kind: it.person, at: it.at, visible: total ? seen / total : 1, pixels: () => [...it.p.each()] });
+  });
+  const walkers = actors.map((a) => {
+    const depth = (a.x + a.y) * 1;
+    let total = 0, through = 0, onPeople = 0;
+    const [wx, wy] = a.walk || [0, 0];
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const dx = wx * t, dy = wy * t; // a stroll is a move across the screen, in pixels
+      for (const [qx, qy, c] of a.sprite.pix.each()) {
+        if (c === 'shadow') continue;
+        const k = owner.get(`${Math.round(a.sx + dx + qx - a.sprite.anchor[0])},${Math.round(a.sy + dy + qy - a.sprite.anchor[1])}`);
+        total++;
+        if (k === undefined) continue;
+        if (items[k].person) onPeople++;
+        else if (items[k].depth > depth + 0.5) through++;
+      }
+    }
+    return { name: a.name, at: [a.x, a.y], through: total ? through / total : 0, onPeople: total ? onPeople / total : 0 };
+  });
+  return { people, walkers };
 }
 
 // ── things on the walls, drawn pixel by pixel ───────────────────────────

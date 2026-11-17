@@ -166,6 +166,7 @@ function nameTag(loc, sx, sy) {
   for (let x = 2; x <= w; x++) pix.set(x, h, C.ink);
   for (let y = 2; y < h; y++) pix.set(w, y, C.ink);
   for (const [x, y] of pixels) pix.set(4 + x, 3 + y, C.ink);
+  tagRects.push([Math.round(sx - w / 2), Math.round(sy), Math.round(sx - w / 2) + w + 1, Math.round(sy) + h + 1]);
   const img = toImage(pix, 'day');
   return `<g class="label" data-loc="${loc.id}" transform="${at(sx - w / 2, sy)}" aria-hidden="true"><image x="${img.x}" y="${img.y}" width="${img.w}" height="${img.h}" href="${img.href}"/></g>`;
 }
@@ -177,7 +178,7 @@ function footprint(s, wx, wy) {
   footprints.push([wx + (x0 - ox) * 2, wy + (y0 - oy) * 2, wx + (x1 - ox) * 2, wy + (y1 - oy) * 2]);
 }
 
-function buildings(tags) {
+function buildings(pending) {
   for (const loc of LOCATIONS) {
     const draw = BUILDINGS[loc.id];
     if (!draw) continue;
@@ -185,11 +186,35 @@ function buildings(tags) {
     const [wx, wy] = placeAt(loc.id);
     const [sx, sy] = ground(wx, wy);
     footprint(s, wx, wy);
-    drawn.push({ pix: s.pix, ox: sx - s.anchor[0], oy: sy - s.anchor[1], sy });
+    drawn.push({ pix: s.pix, ox: sx - s.anchor[0], oy: sy - s.anchor[1], sy, id: loc.id });
     add(sy, `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" tabindex="0" role="button" aria-label="${loc.full || loc.name}"><g class="building-art">${sprite(s, sx, sy, '', true)}</g></g>`);
     // the sign hangs on the building's own front, so it's clear whose it is
     const [tx, ty] = s.tag || [s.anchor[0], s.pix.bounds().y1 + 3];
-    tags.push(nameTag(loc, sx + tx - s.anchor[0], sy + ty - s.anchor[1]));
+    pending.push({ loc, x: sx + tx - s.anchor[0], y: sy + ty - s.anchor[1] });
+  }
+}
+
+/** is any building other than `self` drawn at this screen point? */
+const buildingAt = (x, y, self) => drawn.some((b) => b.id !== self && b.pix.has(Math.round(x - b.ox), Math.round(y - b.oy)) && b.pix.get(Math.round(x - b.ox), Math.round(y - b.oy)) !== 'shadow');
+
+// nudges to try, nearest first, if a sign would cover another building or sign
+const TAG_NUDGES = [[0, 0], [6, 0], [-6, 0], [0, 4], [0, -4], [12, 0], [-12, 0], [6, 4], [-6, 4], [6, -4], [-6, -4], [18, 0], [-18, 0], [0, 8], [0, -8], [24, 0], [-24, 0], [12, 8], [-12, 8], [12, -8], [-12, -8]];
+
+/**
+ * Hang each building's sign where it wanted to go, or as close as possible
+ * without covering another building or another sign.
+ */
+function hangTags(pending, tags) {
+  for (const t of pending) {
+    const w = textPixels(t.loc.sign || t.loc.name).width + 8, h = 14;
+    const fits = ([dx, dy]) => {
+      const x0 = Math.round(t.x + dx - w / 2), y0 = Math.round(t.y + dy), r = [x0, y0, x0 + w + 1, y0 + h];
+      if (tagRects.some((o) => hits(r, o, 3))) return false;
+      for (let x = r[0]; x <= r[2]; x += 2) for (let y = r[1]; y <= r[3]; y += 2) if (buildingAt(x, y, t.loc.id)) return false;
+      return true;
+    };
+    const [dx, dy] = TAG_NUDGES.find(fits) || [0, 0];
+    tags.push(nameTag(t.loc, t.x + dx, t.y + dy));
   }
 }
 
@@ -197,11 +222,13 @@ function buildings(tags) {
 function fixtures() {
   const pier = SCENERY.pier();
   const [px, py] = ground(...uvToWorld(PIER.u, PIER.v), WATER);
+  drawn.push({ pix: pier.pix, ox: px - pier.anchor[0], oy: py - pier.anchor[1], sy: py, id: 'pier' });
+  placed.push({ x: px, y: py, half: 0, rect: boxOf(pier, px, py), tree: false });
   add(py, sprite(pier, px, py));
   const train = SCENERY.train();
   const [tx, ty] = ground(...TRAIN);
   footprint(train, ...TRAIN);
-  drawn.push({ pix: train.pix, ox: tx - train.anchor[0], oy: ty - train.anchor[1], sy: ty });
+  drawn.push({ pix: train.pix, ox: tx - train.anchor[0], oy: ty - train.anchor[1], sy: ty, id: 'station' });
   add(ty, `<g class="building-extra" data-loc="station">${sprite(train, tx, ty, '', true)}</g>`);
 }
 
@@ -219,20 +246,42 @@ const grassAt = (u, v) => { const [wx, wy] = uvToWorld(u, v); return kindAt(Math
 const drawn = [];
 /** is this screen point covered by a building that stands in front of it? */
 const hiddenAt = (x, y, sy) => drawn.some((b) => b.sy > sy && b.pix.has(Math.round(x - b.ox), Math.round(y - b.oy)) && b.pix.get(Math.round(x - b.ox), Math.round(y - b.oy)) !== 'shadow');
-// everything placed so far: [screen x, screen y, half-width]
+// everything placed so far: { x, y, half, rect: [x0, y0, x1, y1] on screen, tree }
 const placed = [];
+// the screen space each building's name tag covers: [x0, y0, x1, y1]
+const tagRects = [];
+const hits = (a, b, m = 0) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m && a[3] > b[1] - m;
+/** a sprite's drawn box on screen (ignoring its ground shadow), standing at (sx, sy) */
+function boxOf(s, sx, sy) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y, c] of s.pix.each()) {
+    if (c === 'shadow') continue;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  const ox = sx - s.anchor[0], oy = sy - s.anchor[1];
+  return [ox + x0, oy + y0, ox + x1 + 1, oy + y1 + 1];
+}
 
 /**
  * Stand a prop at (u, v) if there's room: not hidden behind a building, not
  * under a building's sign, and not on top of another prop. Returns whether it
  * was placed. `extra` is drawn with it (a lamp's glow).
  */
-function prop(s, u, v, extra = '') {
+function prop(s, u, v, extra = '', isTree = false, dryRun = false) {
   const [sx, sy] = standOn(u, v);
   const b = s.pix.bounds(), half = b.w / 2, top = sy - (s.anchor[1] - b.y0);
   if (hiddenAt(sx, sy - 2, sy) || hiddenAt(sx, (sy + top) / 2, sy) || hiddenAt(sx - half + 2, sy - 3, sy) || hiddenAt(sx + half - 2, sy - 3, sy)) return false;
-  if (placed.some(([x, y, w]) => Math.abs(x - sx) < half + w + 2 && Math.abs(y - sy) < 12)) return false;
-  placed.push([sx, sy, half]);
+  const rect = boxOf(s, sx, sy);
+  // never in front of (or behind) any part of a building
+  for (let x = rect[0] + 1; x < rect[2]; x += 3) for (let y = rect[1] + 1; y < rect[3]; y += 3) if (buildingAt(x, y)) return false;
+  // never under a building's name tag
+  if (tagRects.some((t) => hits(rect, t, 6))) return false;
+  // trees may stand in rows, one behind another, but nothing else may touch anything
+  if (placed.some((o) => (isTree && o.tree)
+    ? Math.abs(o.x - sx) < half + o.half + 2 && Math.abs(o.y - sy) < 12
+    : hits(rect, o.rect, 2))) return false;
+  if (dryRun) return true;
+  placed.push({ x: sx, y: sy, half, rect, tree: isTree });
   add(sy, extra + sprite(s, sx, sy));
   return true;
 }
@@ -242,7 +291,11 @@ function scenery() {
   const glow = (u, v) => { const [sx, sy] = standOn(u, v); return `<ellipse class="glow" cx="${sx}" cy="${sy - 30}" rx="40" ry="32" fill="url(#lampGlow)"/>`; };
   // lamps first, since everything else fits round them: one at each end of the bridge, then down both
   // riverside walks, leaving a gap either side of the bridge so its lamps stand on their own
-  for (const side of [-1, 1]) { const u = riverU(BRIDGE_V) + side * 3.1, v = BRIDGE_V - 1.6; prop(lamp(), u, v, glow(u, v)); }
+  // (as a matching pair: nudged along the walk together until both have room)
+  for (const dv of [-1.6, 1.6, -2.2, 2.2, -1.1, 1.1, -2.8, 2.8]) {
+    const spots = [-1, 1].map((side) => [riverU(BRIDGE_V) + side * 3.1, BRIDGE_V + dv]);
+    if (spots.every(([u, v]) => prop(lamp(), u, v, '', false, true))) { for (const [u, v] of spots) prop(lamp(), u, v, glow(u, v)); break; }
+  }
   for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 10) {
     if (Math.abs(v - BRIDGE_V) < 7) continue;
     const u = riverU(v) + side * 2.95;
@@ -260,19 +313,19 @@ function scenery() {
         const u = riverU(v) + side * dist;
         if (Math.abs(u) > U_MAX - 1 || !grassAt(u, v) || !clearOfPlaces(u, v, 40)) continue;
         if (Math.abs(v - roadV(u)) < 3) continue;
-        prop(rnd() < 0.85 ? tree() : bush(), u, v);
+        prop(rnd() < 0.85 ? tree() : bush(), u, v, '', true);
       }
     }
   }
   // Victoria Tower Gardens: a little park between the Lords and the river
   for (const [u, v] of [[-3.2, 39], [-5, 43], [-1.8, 43.5], [-7.5, 47], [-4, 48]]) {
-    if (grassAt(u, v) && clearOfPlaces(u, v, 14)) prop(tree(), u, v);
+    if (grassAt(u, v) && clearOfPlaces(u, v, 14)) prop(tree(), u, v, '', true);
   }
   // a ring of trees round the pond
   const [pu, pv] = pondUV();
   for (let a = 0; a < 6; a++) {
     const u = pu + Math.cos((a / 6) * Math.PI * 2) * 5.2, v = pv + Math.sin((a / 6) * Math.PI * 2) * 7.5;
-    if (grassAt(u, v)) prop(a % 2 ? bush() : tree(), u, v);
+    if (grassAt(u, v)) prop(a % 2 ? bush() : tree(), u, v, '', true);
   }
   // flower beds along the outer edge of the walks, wherever there's still room
   for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 8) {
@@ -291,45 +344,85 @@ function dryAt(wx, wy, m = 9) {
 }
 const onPond = (wx, wy) => kindAt(Math.floor(wx / T), Math.floor(wy / T)) === 'pond';
 
+// where each villager has been put: the box they sweep out over their whole stroll
+const crowd = [];
+
 /**
- * A stroll from a world point, given as a move across the screen, that keeps
- * to the right kind of ground the whole way: the first of a few variations
- * (shorter, or the other way) that does.
+ * Is a villager standing at screen point (sx, sy) with this box clear of
+ * everything? Not behind a building that stands in front of them (`depth` is
+ * where they're layered), not under a name tag, not touching a lamp, bench,
+ * tree or flower bed, and not bumping into another villager.
  */
-function safeWalk(wx, wy, dx, dy, ok) {
+function clearFor(box, sx, sy, depth) {
+  const r = [sx + box[0], sy + box[1], sx + box[2], sy + box[3]];
+  for (let fx = 0.15; fx < 1; fx += 0.23) for (let fy = 0.1; fy < 1.05; fy += 0.2) {
+    if (hiddenAt(r[0] + (r[2] - r[0]) * fx, r[1] + (r[3] - r[1]) * fy, depth)) return false;
+  }
+  if (tagRects.some((t) => hits(r, t, 3))) return false;
+  if (placed.some((o) => hits(r, o.rect, 2))) return false;
+  if (crowd.some((o) => hits(r, o, 3))) return false;
+  return true;
+}
+
+/** a move across the screen of (mx, my) pixels is this far in the world */
+const screenToWorld = (mx, my) => [(mx + 2 * my) / 2, (2 * my - mx) / 2];
+
+/**
+ * A stroll from a spot, given as a move across the screen, that keeps to the
+ * right ground and clear of everything the whole way: the first of a few
+ * variations (shorter, or the other way) that does.
+ */
+function safeWalk(wx, wy, sx, sy, dx, dy, ground, box) {
   for (const f of [1, 0.6, -1, -0.6, 0.3, -0.3]) {
     let clear = true;
-    for (let t = 0; t <= 1.15 && clear; t += 0.05) {
-      const mx = dx * f * t, my = dy * f * t; // a move across the screen is this far in the world
-      clear = ok(wx + (mx + 2 * my) / 2, wy + (2 * my - mx) / 2);
+    for (let t = 0.1; t <= 1.12 && clear; t += 0.1) {
+      const mx = dx * f * t, my = dy * f * t;
+      const [ex, ey] = screenToWorld(mx, my);
+      clear = ground(wx + ex, wy + ey) && clearFor(box, sx + mx, sy + my, sy);
     }
     if (clear) return [Math.round(dx * f), Math.round(dy * f)];
   }
   return [0, 0];
 }
 
+// nearby spots to try, nearest first, in steps of half a tile
+const NEARBY = (() => {
+  const out = [];
+  for (let du = -5; du <= 5; du += 0.5) for (let dv = -5; dv <= 5; dv += 0.5) out.push([du, dv]);
+  return out.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+})();
+
 function villagers() {
+  crowd.length = 0;
   for (const c of CHARACTERS) {
     const [du, dv] = c.off || [0, 0];
-    let u, v;
-    if (c.near === 'pond') { const [pu, pv] = pondUV(); u = pu + du; v = pv + dv; }
-    else { const [bu, bv] = placeUV(c.near); u = bu - PLACES[c.near].side * du; v = bv + dv; }
-    // nobody starts in the river, or with their feet over the edge: step back from the bank until there's room
-    if (c.near !== 'pond') {
-      const side = PLACES[c.near].side;
-      for (let i = 0; i < 12 && !dryAt(...uvToWorld(u, v)); i++) u += side * 0.5;
+    let u0, v0;
+    if (c.near === 'pond') { const [pu, pv] = pondUV(); u0 = pu + du; v0 = pv + dv; }
+    else { const [bu, bv] = placeUV(c.near); u0 = bu - PLACES[c.near].side * du; v0 = bv + dv; }
+    const duck = c.kind === 'duck';
+    const ground = duck ? onPond : dryAt;
+    const art0 = c.kind === 'pigeon' ? pigeon(0) : villager(c);
+    const box = boxOf(art0, 0, 0);
+    // the nearest spot to where they're meant to be that's on the right ground and clear of everything
+    let spot = null;
+    for (const [eu, ev] of NEARBY) {
+      const [wx, wy] = uvToWorld(u0 + eu, v0 + ev);
+      if (!ground(wx, wy)) continue;
+      const [sx, sy] = ground === onPond ? project(wx, wy, WATER) : project(wx, wy, LAND);
+      if (clearFor(box, sx, sy, sy)) { spot = { wx, wy, sx, sy }; break; }
     }
-    const [wx, wy] = uvToWorld(u, v);
-    const [sx, sy] = ground(wx, wy, c.kind === 'duck' ? WATER : LAND);
+    if (!spot) { console.warn(`No clear spot for ${c.id}`); continue; }
+    const { wx, wy, sx, sy } = spot;
     let art;
     if (c.kind === 'pigeon') {
       art = `<g class="peck-a">${sprite(pigeon(0), 0, 0)}</g><g class="peck-b">${sprite(pigeon(1), 0, 0)}</g>`;
-    } else art = sprite(villager(c), 0, 0);
-    // ducks stay on the pond; everyone else keeps to dry land, with a margin
-    const [dx, dy] = c.walk ? safeWalk(wx, wy, c.walk[0] * 2, c.walk[1] * 2, c.kind === 'duck' ? onPond : dryAt) : [0, 0];
+    } else art = sprite(art0, 0, 0);
+    const [dx, dy] = c.walk ? safeWalk(wx, wy, sx, sy, c.walk[0] * 2, c.walk[1] * 2, ground, box) : [0, 0];
+    // everything they pass through on their stroll is theirs
+    crowd.push([sx + box[0] + Math.min(0, dx), sy + box[1] + Math.min(0, dy), sx + box[2] + Math.max(0, dx), sy + box[3] + Math.max(0, dy)]);
     const moving = dx || dy;
     const style = moving ? `style="--dx:${dx}px;--dy:${dy}px;animation-duration:${c.dur || 20}s;animation-delay:-${Math.abs(Math.round(sx)) % 7}s"` : '';
-    const idle = c.kind === 'pigeon' ? 'hop' : c.kind === 'duck' ? 'bob' : 'breathe';
+    const idle = c.kind === 'pigeon' ? 'hop' : duck ? 'bob' : 'breathe';
     const inner = `<g class="${moving ? 'stroll' : 'still'}" ${style}><g class="sprite" data-char="${c.id}" data-kind="${c.kind}" tabindex="0" role="button" aria-label="${c.name}. Click to chat, drag to move.">` +
       `<rect x="-14" y="-34" width="28" height="38" fill="transparent"/><g class="${idle}" style="animation-delay:-${Math.round(sy) % 5 / 2}s">${art}</g></g></g>`;
     add(sy, inner, `class="char" id="char-${c.id}" data-x="${Math.round(sx)}" transform="${at(sx, sy)}"`);
@@ -388,9 +481,11 @@ function ripples() {
 function scene() {
   items.length = 0;
   const tags = [];
-  footprints.length = 0; drawn.length = 0; placed.length = 0;
-  buildings(tags);
+  footprints.length = 0; drawn.length = 0; placed.length = 0; tagRects.length = 0;
+  const pending = [];
+  buildings(pending);
   fixtures();
+  hangTags(pending, tags);
   scenery();
   villagers();
   items.sort((a, b) => a.y - b.y);
