@@ -6,7 +6,7 @@
 // for the ones every room shares).
 
 import { byId } from '../config/locations.js';
-import { membersOnly, wireMembersOnly, isMember } from '../ui/members.js';
+import { membersOnly, wireMembersOnly, isMember, startAgain } from '../ui/members.js';
 import { mountAvatarEditor } from '../ui/avatar-editor.js';
 import { billHtml, wireBill } from '../bill/ui.js';
 import { t, tList } from '../copy/index.js';
@@ -143,6 +143,18 @@ const committees = {
     <ul class="plain">${d.inquiries.map((c) => `<li>${link(c.url, `<b>${esc(c.title)}</b>`)}<br><span class="small">${esc(c.committee)}${c.since ? ` · ${t('rooms.committees.openSince', { date: c.since.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) })}` : ''}</span></li>`).join('')}</ul>`,
 };
 
+// big independent reviews: the ones being watched, and any just out
+function bigReviews({ watched, justOut }) {
+  return `${h3(t('rooms.big-ben.reviews.heading'))}<p class="small">${t('rooms.big-ben.reviews.intro')}</p>
+    ${watched.map((r) => `<div class="card review${r.out ? ' out' : ''}">
+      <p class="card-title">${esc(r.name)}</p><p class="small">${esc(r.who)} · ${esc(r.about)}</p>
+      <p class="small">${r.out
+        ? `${pill(t('rooms.big-ben.reviews.published', { date: day(r.out.date) }), 'commons')} ${link(r.out.url, esc(r.out.title))}`
+        : pill(t('rooms.big-ben.reviews.expected', { when: r.due }))}</p></div>`).join('')}
+    <p class="card-title">${t('rooms.big-ben.reviews.justOut')}</p>
+    ${justOut.length ? `<ul class="plain">${justOut.map((x) => `<li>${link(x.url, esc(x.title))} <span class="small">${ago(x.date)}</span></li>`).join('')}</ul>` : `<p class="small">${t('rooms.big-ben.reviews.nothingJustOut')}</p>`}`;
+}
+
 const bigBen = {
   html: (d, loc) => {
     const next = d.countdown;
@@ -155,6 +167,7 @@ const bigBen = {
     <table class="departures"><thead><tr><th>${t('rooms.big-ben.when')}</th><th>${t('rooms.big-ben.what')}</th><th></th></tr></thead><tbody>
       ${d.events.map((e) => `<tr><td>${day(e.when)}</td><td>${esc(e.what)}</td><td>${pill(ago(e.when))}</td></tr>`).join('')}
     </tbody></table>
+    ${d.reviews ? bigReviews(d.reviews) : ''}
     ${h3(t('rooms.big-ben.nextElection'))}
     <p>${t('rooms.big-ben.dissolves', { dissolves: `<b>${longDay(d.dissolves)}</b>`, polling: `<b>${d.latestPolling.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</b>` })}</p>
     <p class="small">${t('rooms.big-ben.addedByHand')}</p>`;
@@ -281,9 +294,7 @@ const planning = {
 const signpost = {
   html: (d, loc) => `${lede(loc)}
     ${h3(t('rooms.signpost.aGuidedWalk'))}
-    <ol class="tour">${d.tour.map(([id, line]) => `<li><a href="#/${id}">${esc(line)}</a></li>`).join('')}</ol>
-    ${h3(t('rooms.signpost.howABillBecomesLaw'))}
-    <ol class="stages">${d.stages.map(([t, s]) => `<li><b>${esc(t)}</b><br><span class="small">${esc(s)}</span></li>`).join('')}</ol>`,
+    <ol class="tour">${d.tour.map(([id, line]) => `<li><a href="#/${id}">${esc(line)}</a></li>`).join('')}</ol>`,
 };
 
 // ── your office ─────────────────────────────────────────────────────────
@@ -297,7 +308,8 @@ const following = () => {
 };
 const yourOffice = {
   html: (d, loc) => `${lede(loc)}
-    ${isMember() ? `${h3(t('members.look.heading'))}<div id="my-look"></div>` : ''}
+    ${isMember() ? `${h3(t('members.look.heading'))}<div id="my-look"></div>
+    <p><button class="link-btn" type="button" id="start-again">${t('members.startAgain.button')}</button></p>` : ''}
     ${membersOnly(billHtml(), t('members.only.proposeBill'))}
     ${h3(t('rooms.your-office.following'))}
     <div id="following"></div>
@@ -308,6 +320,7 @@ const yourOffice = {
     wireMembersOnly(el);
     const look = el.querySelector('#my-look');
     if (look) mountAvatarEditor(look, { onSaved: () => { look.insertAdjacentHTML('beforeend', `<p class="small saved-note" role="status">${t('members.look.saved')}</p>`); } });
+    el.querySelector('#start-again')?.addEventListener('click', startAgain);
     const tidyBill = wireBill(el, d);
     // things you follow, each with its latest news
     const list = el.querySelector('#following'), results = el.querySelector('#follow-results');

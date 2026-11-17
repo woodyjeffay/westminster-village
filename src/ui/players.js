@@ -13,10 +13,11 @@ import { textPixels } from '../pixel/font.js';
 import { SKIN, HAIR, SHIRT, cleanLook } from '../config/avatar.js';
 import { toScreen, fromScreen, stepAlong, waddle, SPEED } from '../pixel/walk.js';
 import { restack } from './depth.js';
+import { readingTime } from './bubble.js';
 import { esc } from './html.js';
 import { t } from '../copy/index.js';
 
-const SAY_FOR = 7000;    // how long words stay above someone's head
+const SAY_FOR = 7000;    // the least time words stay above someone's head (longer ones stay longer)
 const INK = '#2b2420', PAPER = '#fbf9f1';
 
 /**
@@ -150,7 +151,7 @@ export function createPlayers(svg, walker) {
     }
     p.bubble.el.innerHTML = `<b>${esc(p.name)}</b> ${esc(text)}`;
     clearTimeout(p.bubble.timer);
-    p.bubble.timer = setTimeout(() => { p.bubble?.el.remove(); p.bubble = null; }, SAY_FOR);
+    p.bubble.timer = setTimeout(() => { p.bubble?.el.remove(); p.bubble = null; }, readingTime(text, SAY_FOR));
     follow(p);
     run();
   }

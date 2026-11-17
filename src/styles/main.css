@@ -457,8 +457,8 @@ mark { background: #ffe8a3; padding: 0 2px; border-radius: 3px; }
 .wait { height: 10px; margin: 4px 0; background: rgba(43, 36, 32, 0.1); border-radius: 6px; overflow: hidden; }
 .wait span { display: block; height: 100%; background: var(--c-coral); border-right: 2px solid var(--ink); }
 
-.tour, .stages { padding-left: 22px; margin: 0; }
-.tour li, .stages li { padding: 3px 0; }
+.tour { padding-left: 22px; margin: 0; }
+.tour li { padding: 3px 0; }
 .tour a { color: #23506b; }
 
 .pill-btn:disabled { opacity: 0.5; cursor: default; }
@@ -858,7 +858,6 @@ button.cal-day:focus-visible { outline: 3px solid #b23a3a; outline-offset: 1px; 
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .round-btn.wide-btn.iso-box { width: auto; padding: 0 16px 4px; }
 .btn-face { position: relative; display: grid; place-items: center; }
-.account-face { display: block; width: 26px; height: 40px; image-rendering: pixelated; object-fit: contain; transform: translateY(3px); }
 .round-btn[hidden] { display: none; }
 
 /* characters on the map */
@@ -890,9 +889,9 @@ html.in-room .say-layer { display: none; }
 /* below them, when there's no room above: the tail points up */
 .say-bubble.below::after { bottom: auto; top: -12px; transform: scaleY(-1); }
 
-/* the say box and the account menu: slabs over the map */
-.say-form, .account-menu { position: absolute; font-family: var(--sans); isolation: isolate; }
+/* the say box: a slab over the map */
 .say-form {
+  position: absolute; font-family: var(--sans); isolation: isolate;
   left: 50%; bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 76px);
   transform: translateX(-50%);
   display: flex; gap: 10px; align-items: center;
@@ -900,15 +899,7 @@ html.in-room .say-layer { display: none; }
   padding: 12px 14px 14px;
 }
 .say-form input { flex: 1; min-width: 0; }
-.account-menu {
-  right: calc(max(var(--edge), env(safe-area-inset-right)) + 8px); bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 76px);
-  min-width: 220px; padding: 14px 18px 16px;
-  font-size: 15px;
-}
-.menu-body { display: grid; gap: 12px; justify-items: start; }
-.say-form[hidden], .account-menu[hidden] { display: none; }
-.account-menu p { margin: 0; }
-.account-menu a.pill-btn { text-decoration: none; }
+.say-form[hidden] { display: none; }
 
 /* text boxes: square, with a thick border */
 .say-form input, .avatar-editor input[type=text], .sticky input, .search input, .field select {

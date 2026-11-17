@@ -35,6 +35,7 @@
       "Drag to wander. Scroll or pinch to zoom.",
       "Click a building to step inside.",
       "Click a local (or a pigeon) to hear what they know.",
+      "Visit Your office to change your character or propose a bill.",
       ""
     ],
     "disclaimer": "",
@@ -434,6 +435,29 @@
       "nextElection": "The next general election",
       "dissolves": "This Parliament dissolves automatically by {dissolves} at the latest. Polling day follows 25 working days after that, so around {polling}.",
       "addedByHand": "The Budget, the King’s Speech and by-elections are added by hand as they’re announced.",
+      "reviews": {
+        "_note": "Big independent reviews the government has asked for. Which ones are watched is set in src/config/reviews.js; add the words for a new one under watch. {date} and {when} are filled in by the site.",
+        "heading": "Big reviews",
+        "intro": "Independent reviews the government has commissioned. When one lands, ministers have to answer it, and it’s often front-page news.",
+        "published": "Published {date}",
+        "expected": "Expected {when}",
+        "justOut": "Just published",
+        "nothingJustOut": "No new reviews in the last few days.",
+        "watch": {
+          "milburn": {
+            "name": "The Milburn review",
+            "who": "Alan Milburn",
+            "about": "Why almost a million young people are not in work, education or training, and what to do about it.",
+            "due": "in 2026"
+          },
+          "casey": {
+            "name": "The Casey commission on adult social care",
+            "who": "Baroness Louise Casey",
+            "about": "How to fix adult social care, on the way to a National Care Service. It reports in two parts.",
+            "due": "first part in 2026, the rest by 2028"
+          }
+        }
+      },
       "events": {
         "_note": "“board” is what the split-flap board shows: capitals, 12 letters at most.",
         "pmqs": { "what": "Prime Minister’s Questions", "board": "PMQS" },
@@ -526,18 +550,7 @@
         "cabinet": "Next door, the Cabinet runs the departments.",
         "opposition": "Across the river, the Opposition watches every move.",
         "library": "Everything said ends up in the Library."
-      },
-      "howABillBecomesLaw": "How a bill becomes law",
-      "stages": [
-        { "name": "First reading", "text": "The bill is introduced and its title read out. No debate yet." },
-        { "name": "Second reading", "text": "MPs debate the main idea of the bill and vote on whether it should carry on." },
-        { "name": "Committee", "text": "A small group goes through the bill line by line and suggests changes." },
-        { "name": "Report", "text": "Everyone gets a chance to propose more changes." },
-        { "name": "Third reading", "text": "A last look at the bill as a whole. Usually short." },
-        { "name": "Other House", "text": "The whole journey happens again in the other House." },
-        { "name": "Ping-pong", "text": "If the Houses disagree, the bill bounces between them until they agree." },
-        { "name": "Royal Assent", "text": "The King agrees and the bill becomes an Act: law." }
-      ]
+      }
     },
     "opposition": {
       "shadowCabinet": "The Shadow Cabinet",
@@ -855,12 +868,10 @@
       "placeholder": "Say something to the village…",
       "send": "Say"
     },
-    "menu": {
-      "button": "You’re {name}",
-      "signedIn": "You’re {name}",
-      "edit": "Change how I look",
-      "startAgain": "Start again with a new character",
-      "startAgainCheck": "Start again? Your character will be forgotten, and someone else could take your username."
+    "startAgain": {
+      "_note": "In Your office, under your character: forget it and start afresh.",
+      "button": "Start again with a new character",
+      "check": "Start again? Your character will be forgotten, and someone else could take your username."
     },
     "only": {
       "text": "{what} is for villagers. Make a character first: it takes a moment, and there’s no sign-up.",

@@ -89,6 +89,7 @@ Pigeons, ducks and the cat are happy wherever they land.
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
 | `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
 | `src/config/dates.js` | Big dates no API publishes (the Budget, the King's Speech, by-elections): add them by hand when announced |
+| `src/config/reviews.js` | Big independent reviews Big Ben watches for (the Milburn review, the Casey commission): add one by hand when it's commissioned, and GOV.UK says when it's out |
 | `src/auth/` | Who you are: this browser’s identity and character (`index.js`), and Supabase (`supabase.js`) |
 | `src/config/avatar.js` | The colours members can choose for their character, the default look, and the username rule |
 | `src/pixel/walk.js` | Where you can walk, and the way from A to B (always over the bridge) |
@@ -99,8 +100,8 @@ Pigeons, ducks and the cat are happy wherever they land.
 
 **Boxes come in two styles**, both pixel-drawn with a thick dark edge:
 isometric slabs (`isoFrame` in `src/ui/pixelui.js`) for anything floating
-over the map (the title, My MP, the buttons, the side panel, the say box and
-the menu), and flat cards with a hard shadow for anything inside a panel or a
+over the map (the title, My MP, the buttons, the side panel and the say
+box), and flat cards with a hard shadow for anything inside a panel or a
 room. New boxes should be one or the other.
 
 Plain JavaScript, Vite, no framework. The font (Nunito) is
@@ -145,7 +146,9 @@ There are no accounts, emails or passwords. The first time you make a
 character, your browser is given an identity of its own (a Supabase
 *anonymous sign-in*), and it remembers you from then on. Use another browser,
 or clear the site’s data, and you’d make a new character. *Start again* in
-your menu forgets you on purpose. You can change how you look in Your office.
+Your office forgets you on purpose. Your office is also where you change how
+you look: once you've made a character, there's no character button on the
+map.
 
 On the map: click the ground to walk there (over the bridge if it’s across
 the river), and press the speech-bubble button (or Enter) to say something.
@@ -215,7 +218,7 @@ version, hover, focus and click, and a path to the riverside walk.
 | Commons | What’s On (today’s business), Commons Votes (divisions, how an MP voted), Members (seats, MP search, postcode lookup) |
 | Lords | What’s On, Lords Votes, Bills (ping-pong) |
 | Committee Corridor | Committees (evidence sessions and inquiries) |
-| Big Ben | What’s On (recesses, sitting days for PMQs) and `src/config/dates.js` |
+| Big Ben | What’s On (recesses, sitting days for PMQs), `src/config/dates.js`, and GOV.UK Search (independent reports: the reviews in `src/config/reviews.js`, and any just published) |
 | Downing Street | GOV.UK Search (Number 10’s latest), Members (government posts) |
 | The Cabinet | GOV.UK Content (the Cabinet and departments), GOV.UK Search (each department’s news and open consultations) |
 | Opposition Office | Members (opposition posts, seats), Commons Votes (opposition days) |

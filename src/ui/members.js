@@ -231,15 +231,19 @@ function sayIt(text) {
 
 // ── the buttons ───────────────────────────────────────────────────────
 
-let accountBtn, sayBtn, sayForm, menu, lobbyBtn;
+// "Join in" is there until you've made a character; after that, your
+// character is changed (or forgotten) in Your office.
+let joinBtn, sayBtn, sayForm, lobbyBtn;
 function buildHud() {
   const corner = hud.querySelector('.bottom-right') || hud;
-  accountBtn = document.createElement('button');
-  accountBtn.className = 'round-btn account-btn';
-  accountBtn.type = 'button';
-  accountBtn.innerHTML = '<span class="btn-face"></span>';
-  accountBtn.addEventListener('click', () => (isMember() ? toggleMenu() : makeCharacter()));
-  corner.prepend(accountBtn);
+  joinBtn = document.createElement('button');
+  joinBtn.className = 'round-btn wide-btn join-btn';
+  joinBtn.type = 'button';
+  joinBtn.innerHTML = `<span class="btn-face">${pixelText(t('members.join.button'), { scale: 2 })}</span>`;
+  joinBtn.setAttribute('aria-label', t('members.join.label'));
+  joinBtn.title = t('members.join.label');
+  joinBtn.addEventListener('click', makeCharacter);
+  corner.prepend(joinBtn);
 
   sayBtn = document.createElement('button');
   sayBtn.className = 'round-btn say-btn';
@@ -259,7 +263,7 @@ function buildHud() {
   lobbyBtn.addEventListener('click', openLobby);
   corner.prepend(lobbyBtn);
   // the same isometric slabs as the other buttons (drawn once they're all in place)
-  requestAnimationFrame(() => { isoFrame(accountBtn, 8); isoFrame(sayBtn, 8); isoFrame(lobbyBtn, 8); });
+  requestAnimationFrame(() => { isoFrame(joinBtn, 8); isoFrame(sayBtn, 8); isoFrame(lobbyBtn, 8); });
 
   sayForm = document.createElement('form');
   sayForm.className = 'say-form';
@@ -271,14 +275,6 @@ function buildHud() {
   sayForm.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toggleSay(false); } });
   hud.appendChild(sayForm);
   isoFrame(sayForm, 12);
-
-  menu = document.createElement('div');
-  menu.className = 'account-menu';
-  menu.hidden = true;
-  menu.setAttribute('role', 'menu');
-  hud.appendChild(menu);
-  isoFrame(menu, 12);
-  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== accountBtn && !accountBtn.contains(e.target)) menu.hidden = true; });
 
   // press Enter on the map to start talking
   window.addEventListener('keydown', (e) => {
@@ -293,39 +289,18 @@ function toggleSay(open) {
   if (open) sayForm.querySelector('input').focus(); else sayBtn.focus();
 }
 
-function toggleMenu() {
-  const p = member().profile;
-  let body = menu.querySelector('.menu-body');
-  if (!body) { body = document.createElement('div'); body.className = 'menu-body'; menu.appendChild(body); }
-  body.innerHTML = `<p class="account-name">${t('members.menu.signedIn', { name: `<b>${esc(p.username)}</b>` })}</p>
-    <a role="menuitem" class="pill-btn" href="#/your-office">${t('members.menu.edit')}</a>
-    <button role="menuitem" class="link-btn" type="button" data-out>${t('members.menu.startAgain')}</button>`;
-  body.querySelector('[data-out]').addEventListener('click', async () => {
-    if (!window.confirm(t('members.menu.startAgainCheck'))) return;
-    menu.hidden = true;
-    await forgetMe();
-  });
-  body.querySelector('a').addEventListener('click', () => { menu.hidden = true; });
-  menu.hidden = !menu.hidden;
-  if (!menu.hidden) menu.querySelector('a').focus();
+/** start again: forget your character (after checking), freeing the username */
+export async function startAgain() {
+  if (!window.confirm(t('members.startAgain.check'))) return false;
+  await forgetMe();
+  return true;
 }
 
 function paintHud() {
-  const state = member();
   const on = isMember();
   sayBtn.hidden = !on;
-  if (!on) { sayForm.hidden = true; menu.hidden = true; }
-  const face = accountBtn.querySelector('.btn-face');
-  accountBtn.classList.toggle('wide-btn', !on);
-  if (on) {
-    face.innerHTML = `<img src="${portrait(state.profile.look)}" alt="" class="account-face">`;
-    accountBtn.setAttribute('aria-label', t('members.menu.button', { name: state.profile.username }));
-    accountBtn.title = state.profile.username;
-  } else {
-    face.innerHTML = pixelText(t('members.join.button'), { scale: 2 });
-    accountBtn.setAttribute('aria-label', t('members.join.label'));
-    accountBtn.title = t('members.join.label');
-  }
+  joinBtn.hidden = on || member().loading;
+  if (!on) sayForm.hidden = true;
 }
 
 /** make your character: a username and a look. Once saved, you're on the map. */

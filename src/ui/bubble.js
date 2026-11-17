@@ -2,6 +2,16 @@
 
 let el, timer, anchor, frame = 0;
 
+/**
+ * How long to leave words up: long enough to read them. A moment to notice
+ * the bubble, then about a third of a second a word (a slow, comfortable
+ * reading pace), never less than `least` ms and never more than 15 seconds.
+ */
+export function readingTime(text, least = 5200) {
+  const words = String(text).trim().split(/\s+/).filter(Boolean).length;
+  return Math.min(15000, Math.max(least, 2500 + words * 350));
+}
+
 export function initBubble(parent) {
   el = document.createElement('div');
   el.className = 'bubble';
@@ -25,7 +35,7 @@ export function showBubble(target, text) {
   el.classList.add('show');
   place();
   clearTimeout(timer);
-  timer = setTimeout(hideBubble, 5200);
+  timer = setTimeout(hideBubble, readingTime(text));
   if (!frame) frame = requestAnimationFrame(follow);
 }
 

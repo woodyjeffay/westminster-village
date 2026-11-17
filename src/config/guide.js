@@ -1,10 +1,8 @@
-// The guided walk from the signpost, and how a bill becomes law. Plain
+// The guided walk from the signpost, and the devolved parliaments. Plain
 // explanations, not data, so they live here rather than in src/data.
 // The words are in src/copy/en-GB.json, under rooms.signpost and rooms.station.
 
-import { t, tList, tGroup } from '../copy/index.js';
-
-export const STAGES = tList('rooms.signpost.stages').map((s) => [s.name, s.text]);
+import { t, tGroup } from '../copy/index.js';
 
 export const TOUR = Object.entries(tGroup('rooms.signpost.tour'));
 

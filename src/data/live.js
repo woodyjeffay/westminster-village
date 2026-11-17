@@ -4,6 +4,7 @@
 
 import { get, qs, ymd, addDays } from './api.js';
 import { KEY_DATES, PARLIAMENT_FIRST_MET } from '../config/dates.js';
+import { REVIEWS } from '../config/reviews.js';
 import { t } from '../copy/index.js';
 
 // ── small helpers ───────────────────────────────────────────────────────
@@ -15,6 +16,8 @@ const hex = (c) => (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(c || '').trim()) 
 const plainName = (s) => s.replace(/^The (Rt |Right )?Hon\.? /, '').replace(/ (MP|KC|CBE|OBE|MBE)$/g, '').replace(/ (MP|KC)$/, '').trim();
 const shorten = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1) > n * 0.5 ? s.lastIndexOf(' ', n - 1) : n - 1) + '…');
 const GOVUK = 'https://www.gov.uk';
+const searchGovuk = (params, ttl = 10) => get('govsearch', '/api/search.json' + qs({ order: '-public_timestamp', fields: 'title,description,link,public_timestamp,display_type,format,end_date', ...params }), { ttl });
+const govukItem = (r) => ({ title: r.title, text: r.description || '', date: at(r.public_timestamp), kind: r.display_type || (r.format || '').replace(/_/g, ' '), url: GOVUK + r.link, closes: r.end_date ? at(r.end_date) : null });
 
 // ── the chambers ────────────────────────────────────────────────────────
 
@@ -122,7 +125,30 @@ function workingDaysAfter(d, n) {
   return x;
 }
 
+// Big reviews: the ones being watched (src/config/reviews.js), each found on
+// GOV.UK once it's out, and any review published in the last few days.
+const REPORTS = { filter_content_store_document_type: 'independent_report' };
+const REVIEWISH = /\b(review|commission|inquiry|audit)\b/i;
+
+async function bigReviews() {
+  const watched = await Promise.all(REVIEWS.map(async (r) => {
+    const d = await searchGovuk({ ...REPORTS, q: r.q, count: 10 }, 30);
+    const since = new Date(r.since);
+    const hit = (d.results || []).find((x) => r.match.test(`${x.title} ${x.description || ''}`) && at(x.public_timestamp) >= since);
+    return {
+      name: t(`rooms.big-ben.reviews.watch.${r.id}.name`), who: t(`rooms.big-ben.reviews.watch.${r.id}.who`),
+      about: t(`rooms.big-ben.reviews.watch.${r.id}.about`), due: t(`rooms.big-ben.reviews.watch.${r.id}.due`),
+      out: hit ? govukItem(hit) : null,
+    };
+  }));
+  const week = addDays(today(), -7);
+  const latest = await searchGovuk({ ...REPORTS, count: 40 }, 30);
+  const justOut = (latest.results || []).map(govukItem).filter((x) => x.date >= week && REVIEWISH.test(x.title) && !/subsidy/i.test(x.title)).slice(0, 5);
+  return { watched, justOut };
+}
+
 async function bigBen() {
+  const reviews = bigReviews().catch(() => null); // the rest of the tower doesn't wait on GOV.UK
   const from = today();
   const non = await get('whatson', '/calendar/events/nonsitting.json' + qs({
     'queryParameters.startDate': ymd(from), 'queryParameters.endDate': ymd(addDays(from, 400)), 'queryParameters.house': 'Commons',
@@ -150,6 +176,7 @@ async function bigBen() {
   const met = new Date(PARLIAMENT_FIRST_MET + 'T00:00');
   const dissolves = new Date(met); dissolves.setFullYear(met.getFullYear() + 5);
   return {
+    reviews: await reviews,
     events: upcoming,
     countdown: upcoming.find((e) => e.big) || upcoming.find((e) => e.board === t('rooms.big-ben.events.recessBegins.board')) || upcoming[0],
     dissolves, latestPolling: workingDaysAfter(dissolves, 25),
@@ -157,9 +184,6 @@ async function bigBen() {
 }
 
 // ── Downing Street, the Cabinet and the Opposition ──────────────────────
-
-const searchGovuk = (params, ttl = 10) => get('govsearch', '/api/search.json' + qs({ order: '-public_timestamp', fields: 'title,description,link,public_timestamp,display_type,format,end_date', ...params }), { ttl });
-const govukItem = (r) => ({ title: r.title, text: r.description || '', date: at(r.public_timestamp), kind: r.display_type || (r.format || '').replace(/_/g, ' '), url: GOVUK + r.link, closes: r.end_date ? at(r.end_date) : null });
 
 async function downing() {
   const [news, posts] = await Promise.all([
