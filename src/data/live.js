@@ -9,6 +9,7 @@ import { t } from '../copy/index.js';
 
 // ── small helpers ───────────────────────────────────────────────────────
 
+const ymdLong = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const at = (s) => new Date(s);
 // colours from the API end up in style attributes, so only a plain hex colour gets through
@@ -125,31 +126,40 @@ function workingDaysAfter(d, n) {
   return x;
 }
 
-// Big reviews: the ones being watched (src/config/reviews.js), each found on
-// GOV.UK once it's out, and any review published in the last few days.
+// Big reviews (src/config/reviews.js), each looked up among GOV.UK's
+// independent reports: out (with its date and a link) or not yet. And any
+// review published in the last week, watched or not.
 const REPORTS = { filter_content_store_document_type: 'independent_report' };
 const REVIEWISH = /\b(review|commission|inquiry|audit)\b/i;
+const reviewWords = (id) => ({
+  name: t(`rooms.big-ben.reviews.watch.${id}.name`), who: t(`rooms.big-ben.reviews.watch.${id}.who`),
+  about: t(`rooms.big-ben.reviews.watch.${id}.about`), due: t(`rooms.big-ben.reviews.watch.${id}.due`),
+});
 
 async function bigReviews() {
   const watched = await Promise.all(REVIEWS.map(async (r) => {
     const d = await searchGovuk({ ...REPORTS, q: r.q, count: 10 }, 30);
     const since = new Date(r.since);
-    const hit = (d.results || []).find((x) => r.match.test(`${x.title} ${x.description || ''}`) && at(x.public_timestamp) >= since);
-    return {
-      name: t(`rooms.big-ben.reviews.watch.${r.id}.name`), who: t(`rooms.big-ben.reviews.watch.${r.id}.who`),
-      about: t(`rooms.big-ben.reviews.watch.${r.id}.about`), due: t(`rooms.big-ben.reviews.watch.${r.id}.due`),
-      out: hit ? govukItem(hit) : null,
-    };
+    const hit = (d.results || []).find((x) => {
+      const said = `${x.title} ${x.description || ''}`;
+      return r.match.test(said) && !r.skip?.test(said) && at(x.public_timestamp) >= since;
+    });
+    return { ...reviewWords(r.id), expect: new Date(r.expect), out: hit ? govukItem(hit) : null };
   }));
-  const week = addDays(today(), -7);
+  const week = addDays(today(), -7), twoMonths = addDays(today(), -60);
   const latest = await searchGovuk({ ...REPORTS, count: 40 }, 30);
-  const justOut = (latest.results || []).map(govukItem).filter((x) => x.date >= week && REVIEWISH.test(x.title) && !/subsidy/i.test(x.title)).slice(0, 5);
-  return { watched, justOut };
+  // just out: the watched ones from the last two months, by name, then anything else from the last week
+  const mine = watched.filter((r) => r.out && r.out.date >= twoMonths).map((r) => ({ ...r.out, name: r.name }));
+  const others = (latest.results || []).map(govukItem)
+    .filter((x) => x.date >= week && REVIEWISH.test(x.title) && !/subsidy/i.test(x.title) && !mine.some((m) => m.url === x.url));
+  return { waiting: watched.filter((r) => !r.out), justOut: [...mine, ...others].slice(0, 5) };
 }
+
+const UPCOMING = 10; // how many of the next big moments Big Ben lists
 
 async function bigBen() {
   const reviews = bigReviews().catch(() => null); // the rest of the tower doesn't wait on GOV.UK
-  const from = today();
+  const from = today(), now = new Date();
   const non = await get('whatson', '/calendar/events/nonsitting.json' + qs({
     'queryParameters.startDate': ymd(from), 'queryParameters.endDate': ymd(addDays(from, 400)), 'queryParameters.house': 'Commons',
   }), { ttl: 60 * 6 });
@@ -157,28 +167,36 @@ async function bigBen() {
   const inRecess = (d) => recesses.some((r) => d >= r.start && d <= addDays(r.end, 0.99));
   const off = new Set(non.map((e) => e.StartDate.slice(0, 10)));
 
-  // PMQs: noon on the next sitting Wednesday
+  // PMQs: noon on the next sitting Wednesday (what the clock counts down to, if nothing bigger is near)
   let pmqs = new Date(from);
   pmqs.setHours(12, 0, 0, 0);
   for (let i = 0; i < 120; i++) {
-    if (pmqs.getDay() === 3 && pmqs > new Date() && !inRecess(pmqs) && !off.has(ymd(pmqs))) break;
+    if (pmqs.getDay() === 3 && pmqs > now && !inRecess(pmqs) && !off.has(ymd(pmqs))) break;
     pmqs = addDays(pmqs, 1);
   }
 
-  const events = [{ what: t('rooms.big-ben.events.pmqs.what'), board: t('rooms.big-ben.events.pmqs.board'), when: pmqs }];
-  for (const r of recesses.slice(0, 3)) {
-    events.push({ what: t('rooms.big-ben.events.recessBegins.what'), board: t('rooms.big-ben.events.recessBegins.board'), when: r.start });
-    events.push({ what: t('rooms.big-ben.events.commonsReturns.what'), board: t('rooms.big-ben.events.commonsReturns.board'), when: addDays(r.end, 1) }); // the end date is the last day off
+  // what's coming up: the next recess, the big dates kept by hand, and the reviews not out yet
+  const events = [];
+  const recess = recesses.find((r) => r.start > now);
+  if (recess) events.push({ kind: 'parliament', what: t('rooms.big-ben.events.recessBegins.what'), about: t('rooms.big-ben.events.recessBegins.about', { date: ymdLong(addDays(recess.end, 1)) }), when: recess.start, fixed: true });
+  for (const k of KEY_DATES) {
+    events.push({
+      kind: 'date', what: t(`rooms.big-ben.upcoming.dates.${k.id}.what`), about: t(`rooms.big-ben.upcoming.dates.${k.id}.about`),
+      when: new Date(k.when), fixed: !!k.fixed, roughly: k.fixed ? null : t(`rooms.big-ben.upcoming.dates.${k.id}.when`), big: !!(k.big && k.fixed),
+    });
   }
-  for (const k of KEY_DATES) events.push({ ...k, when: new Date(k.when) });
-  const upcoming = events.filter((e) => e.when > new Date()).sort((a, b) => a.when - b.when);
+  const got = await reviews;
+  // a review that's late is still coming: it stays at the top until it's out
+  for (const r of got?.waiting || []) events.push({ kind: 'review', what: r.name, who: r.who, about: r.about, when: r.expect < now ? addDays(from, 1) : r.expect, fixed: false, roughly: r.due });
+  // (a rough date is kept a month past it, in case it's a little late; then someone should update src/config/dates.js)
+  const upcoming = events.filter((e) => e.when > (e.fixed ? now : addDays(now, -30))).sort((a, b) => a.when - b.when).slice(0, UPCOMING);
 
   const met = new Date(PARLIAMENT_FIRST_MET + 'T00:00');
   const dissolves = new Date(met); dissolves.setFullYear(met.getFullYear() + 5);
   return {
-    reviews: await reviews,
     events: upcoming,
-    countdown: upcoming.find((e) => e.big) || upcoming.find((e) => e.board === t('rooms.big-ben.events.recessBegins.board')) || upcoming[0],
+    justOut: got?.justOut || null,
+    countdown: events.filter((e) => e.big && e.when > now && e.when - now < 60 * 864e5).sort((a, b) => a.when - b.when)[0] || { what: t('rooms.big-ben.events.pmqs.what'), when: pmqs },
     dissolves, latestPolling: workingDaysAfter(dissolves, 25),
   };
 }
@@ -346,7 +364,16 @@ async function yourOffice() {
   return { parties: seats.value || null, searchBills, searchMPs, billStage, mpVotes };
 }
 
-const treasury = () => deptNews('hm-treasury');
+// the Treasury: its latest news, and the most recent Budget (its "in full" collection on GOV.UK)
+const BUDGET_TITLE = /^(autumn |spring )?budget \d{4}( in full)?$/i;
+async function treasury() {
+  const [news, collections] = await Promise.all([
+    searchGovuk({ filter_organisations: 'hm-treasury', filter_content_purpose_supergroup: 'news_and_communications', count: 3 }),
+    searchGovuk({ filter_organisations: 'hm-treasury', filter_content_store_document_type: 'document_collection', q: 'budget in full', count: 20 }, 60).catch(() => null),
+  ]);
+  const budget = (collections?.results || []).map(govukItem).find((x) => BUDGET_TITLE.test(x.title.trim())) || null;
+  return { news: news.results.map(govukItem), budget };
+}
 
 export const LIVE = {
   commons, lords, committees, 'big-ben': bigBen, downing, cabinet, treasury, opposition, library, quangos, 'your-office': yourOffice,

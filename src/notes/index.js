@@ -143,16 +143,19 @@ const committees = {
     <ul class="plain">${d.inquiries.map((c) => `<li>${link(c.url, `<b>${esc(c.title)}</b>`)}<br><span class="small">${esc(c.committee)}${c.since ? ` · ${t('rooms.committees.openSince', { date: c.since.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) })}` : ''}</span></li>`).join('')}</ul>`,
 };
 
-// big independent reviews: the ones being watched, and any just out
-function bigReviews({ watched, justOut }) {
-  return `${h3(t('rooms.big-ben.reviews.heading'))}<p class="small">${t('rooms.big-ben.reviews.intro')}</p>
-    ${watched.map((r) => `<div class="card review${r.out ? ' out' : ''}">
-      <p class="card-title">${esc(r.name)}</p><p class="small">${esc(r.who)} · ${esc(r.about)}</p>
-      <p class="small">${r.out
-        ? `${pill(t('rooms.big-ben.reviews.published', { date: day(r.out.date) }), 'commons')} ${link(r.out.url, esc(r.out.title))}`
-        : pill(t('rooms.big-ben.reviews.expected', { when: r.due }))}</p></div>`).join('')}
-    <p class="card-title">${t('rooms.big-ben.reviews.justOut')}</p>
-    ${justOut.length ? `<ul class="plain">${justOut.map((x) => `<li>${link(x.url, esc(x.title))} <span class="small">${ago(x.date)}</span></li>`).join('')}</ul>` : `<p class="small">${t('rooms.big-ben.reviews.nothingJustOut')}</p>`}`;
+// what's coming up, as cards: when (a date, or roughly when), what, and why it matters
+function comingUp(events, justOut) {
+  const when = (e) => (e.fixed
+    ? `${pill(day(e.when) + (e.when.getFullYear() !== new Date().getFullYear() ? ` ${e.when.getFullYear()}` : ''), 'commons')} <span class="small">${ago(e.when)}</span>`
+    : pill(t('rooms.big-ben.upcoming.expected', { when: e.roughly })));
+  return `${h3(t('rooms.big-ben.upcoming.heading'))}<p class="small">${t('rooms.big-ben.upcoming.intro')}</p>
+    ${events.map((e) => `<div class="card upcoming ${e.kind}">
+      <p class="small">${when(e)}${e.kind === 'review' ? ` ${pill(t('rooms.big-ben.upcoming.review'))}` : ''}</p>
+      <p class="card-title">${esc(e.what)}</p>
+      <p class="small">${e.who ? `${esc(e.who)} · ` : ''}${esc(e.about)}</p></div>`).join('')}
+    ${justOut ? `<p class="card-title">${t('rooms.big-ben.upcoming.justOut')}</p>
+    ${justOut.length ? `<ul class="plain">${justOut.map((x) => `<li>${x.name ? `<b>${esc(x.name)}</b>: ` : ''}${link(x.url, esc(x.title))} <span class="small">${t('rooms.big-ben.upcoming.published', { date: day(x.date) })}</span></li>`).join('')}</ul>` : `<p class="small">${t('rooms.big-ben.upcoming.nothingJustOut')}</p>`}` : ''}
+    <p class="small">${t('rooms.big-ben.upcoming.addedByHand')}</p>`;
 }
 
 const bigBen = {
@@ -163,14 +166,10 @@ const bigBen = {
       <p class="small">${t('rooms.big-ben.countingDownTo')}</p><p class="count-what">${esc(next.what)}</p>
       <div class="count-nums"><span><b data-u="d">–</b>${t('rooms.big-ben.days')}</span><span><b data-u="h">–</b>${t('rooms.big-ben.hours')}</span><span><b data-u="m">–</b>${t('rooms.big-ben.mins')}</span><span><b data-u="s">–</b>${t('rooms.big-ben.secs')}</span></div>
       <p class="small">${longDay(next.when)}</p></div>` : ''}
-    ${h3(t('rooms.big-ben.departures'))}
-    <table class="departures"><thead><tr><th>${t('rooms.big-ben.when')}</th><th>${t('rooms.big-ben.what')}</th><th></th></tr></thead><tbody>
-      ${d.events.map((e) => `<tr><td>${day(e.when)}</td><td>${esc(e.what)}</td><td>${pill(ago(e.when))}</td></tr>`).join('')}
-    </tbody></table>
-    ${d.reviews ? bigReviews(d.reviews) : ''}
+    ${comingUp(d.events, d.justOut)}
     ${h3(t('rooms.big-ben.nextElection'))}
     <p>${t('rooms.big-ben.dissolves', { dissolves: `<b>${longDay(d.dissolves)}</b>`, polling: `<b>${d.latestPolling.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</b>` })}</p>
-    <p class="small">${t('rooms.big-ben.addedByHand')}</p>`;
+`;
   },
   wire(el) {
     const box = el.querySelector('.countdown');
@@ -237,10 +236,17 @@ const opposition = {
 
 // ── the south bank ──────────────────────────────────────────────────────
 
+// a pressure group's stall: who they are, what they want, and what they've done lately
+const month = (d) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const stall = (g, big = false) => `<div class="card group${big ? ' of-the-day' : ''}" style="border-left:8px solid var(--c-${g.colour})">
+  <p class="small">${pill(g.kindName, g.colour)}${g.month ? ` ${month(g.month)}` : ''}</p>
+  <p class="card-title">${esc(g.name)}</p><p class="small">${esc(g.wants)}</p>
+  <p>${esc(g.latest)} ${link(g.url, t('rooms.pressure.readIt'))}</p></div>`;
+
 const thinktanks = {
-  html: (d, loc) => `${lede(loc)}${h3(t('rooms.pressure.freshOffTheStalls'))}
-    ${d.tanks.map((t) => `<div class="card" style="border-left:8px solid var(--c-${t.colour})"><p class="small">${esc(t.name)} · ${ago(t.when)}</p><p class="card-title">${esc(t.latest)}</p></div>`).join('')}
-    <p class="small">${t('rooms.pressure.madeUp')}</p>`,
+  html: (d, loc) => `${lede(loc)}${h3(t('rooms.pressure.ofTheDay'))}${stall(d.today, true)}
+    ${h3(t('rooms.pressure.roundTheRing'))}${d.others.map((g) => stall(g)).join('')}
+    <p class="small">${t('rooms.pressure.keptByHand', { date: t('rooms.pressure.checked') })}</p>`,
 };
 
 const library = {
@@ -386,8 +392,8 @@ const station = {
 const treasury = {
   html: (d, loc) => `${lede(loc)}${h3(t('rooms.treasury.latest'))}
     ${d.news.map((a) => `<div class="card"><p class="small">${ago(a.date)}</p><p class="card-title">${link(a.url, esc(a.title))}</p></div>`).join('')}
-    ${d.consultations.length ? h3(t('rooms.treasury.haveYourSay')) + d.consultations.map((c) => `<p>${link(c.url, esc(c.title))}${c.closes ? ` <span class="small">${t('rooms.treasury.closes', { date: day(c.closes) })}</span>` : ''}</p>`).join('') : ''}
-    ${h3(t('rooms.treasury.theBudget'))}<p>${t('rooms.treasury.aboutTheBudget')}</p>`,
+    ${h3(t('rooms.treasury.theBudget'))}<p>${t('rooms.treasury.aboutTheBudget')}</p>
+    ${d.budget ? `<div class="card"><p class="small">${t('rooms.treasury.latestBudget', { date: longDay(d.budget.date) })}</p><p class="card-title">${link(d.budget.url, esc(d.budget.title))}</p></div>` : ''}`,
 };
 
 const palace = {

@@ -68,8 +68,6 @@ const ALL = [
   {
     id: 'big-ben', sign: t('locations.big-ben.sign'), name: t('locations.big-ben.name'),
     panel: 'bigBen', accent: 'gold',
-    does: t('locations.big-ben.does'),
-    links: [['commons', t('locations.big-ben.links.commons')], ['palace', t('locations.big-ben.links.palace')]],
     blurb: t('locations.big-ben.blurb'),
   },
   {

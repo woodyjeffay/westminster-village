@@ -7,9 +7,10 @@ doorway into live UK parliamentary and government data.
 art. Clicking a building steps inside it: a cosy isometric room with its own
 address (`#/commons`, `#/downing`…), an explanation of what the place does and
 how it works with the others, and live data from UK Parliament and GOV.UK
-where there's an open feed. Pressure Groups and the Planning Office have no
-feed yet and show made-up **sample data** with a stamp saying so. Still to
-come: proposing a bill of your own and watching it go through.
+where there's an open feed. Pressure Groups has no shared feed, so its
+stalls (real groups, and what each has done lately) are kept by hand. The
+Planning Office has no feed yet and shows made-up **sample data** with a
+stamp saying so.
 
 ## Run it
 
@@ -87,9 +88,10 @@ Pigeons, ducks and the cat are happy wherever they land.
 | `src/pixel/interiors.js` | One cosy isometric room per building, and who's in it |
 | `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers (`dragsprites.js`) and their walk home (`homing.js`), keeping everyone in depth order (`depth.js`), escaping text for the page (`html.js`), `room.js` (stepping inside) |
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
-| `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
-| `src/config/dates.js` | Big dates no API publishes (the Budget, the King's Speech, by-elections): add them by hand when announced |
-| `src/config/reviews.js` | Big independent reviews Big Ben watches for (the Milburn review, the Casey commission): add one by hand when it's commissioned, and GOV.UK says when it's out |
+| `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the Planning Office |
+| `src/config/dates.js` | Big moments no API publishes (summits, decisions, elections, the Spending Review), each with how sure its date is: Big Ben lists the next ten. Add them by hand when announced |
+| `src/config/reviews.js` | Big independent reviews Big Ben watches for (Milburn, Timms, Casey): add one by hand when it's commissioned, and GOV.UK says when it's out |
+| `src/config/pressure.js` | The ten pressure groups round the ring, and a link to what each has done lately: update by hand |
 | `src/auth/` | Who you are: this browser’s identity and character (`index.js`), and Supabase (`supabase.js`) |
 | `src/config/avatar.js` | The colours members can choose for their character, the default look, and the username rule |
 | `src/pixel/walk.js` | Where you can walk, and the way from A to B (always over the bridge) |
@@ -224,6 +226,8 @@ version, hover, focus and click, and a path to the riverside walk.
 | Opposition Office | Members (opposition posts, seats), Commons Votes (opposition days) |
 | The Library | Hansard (search) |
 | Quango Quarter | GOV.UK Content and Search (the bodies listed in `BODIES` in `src/data/live.js`) |
+| Treasury | GOV.UK Search (its latest news, and the most recent Budget's collection) |
+| Pressure Groups | Kept by hand in `src/config/pressure.js` (no shared feed) |
 | Your office | Commons Votes, Bills, Members (party seats for the simulated votes); your bill and what you follow are kept in your browser |
 | My MP note | Members (postcode lookup) |
 

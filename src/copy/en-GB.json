@@ -212,12 +212,7 @@
     "big-ben": {
       "name": "Big Ben",
       "sign": "BIG BEN",
-      "blurb": "The village clock. Its face counts down to the next big moment in the parliamentary year.",
-      "does": "The clock tower of the Palace. Parliament runs to a timetable: sittings, recesses, Prime Minister’s Questions every Wednesday and, at least every five years, a general election.",
-      "links": {
-        "commons": "keeps to this timetable",
-        "palace": "the King opens each new session of Parliament"
-      }
+      "blurb": "The village clock. Its face counts down to the next big moment in the parliamentary year."
     },
     "downing": {
       "name": "Downing Street",
@@ -267,7 +262,7 @@
     "quangos": {
       "name": "Quango Quarter",
       "sign": "QUANGOS",
-      "blurb": "Oddly sized huts for the arm’s-length bodies: at arm’s length, but never far away.",
+      "blurb": "Arm’s-length bodies, never far away.",
       "does": "Public bodies that do a job for the government without being run by ministers day to day, such as regulators and watchdogs. Keeping them at arm’s length is meant to keep them independent.",
       "links": {
         "cabinet": "each one is sponsored by a department",
@@ -397,10 +392,9 @@
     },
     "treasury": {
       "latest": "Latest from the Treasury",
-      "haveYourSay": "Have your say",
-      "closes": "closes {date}",
       "theBudget": "The Budget",
-      "aboutTheBudget": "Once or twice a year the Chancellor stands up in the Commons with a red box and announces the government’s plans for tax and spending. MPs then vote on them."
+      "aboutTheBudget": "Once or twice a year the Chancellor stands up in the Commons with a red box and announces the government’s plans for tax and spending. MPs then vote on them.",
+      "latestBudget": "The latest Budget, {date}"
     },
     "palace": {
       "actor": { "name": "A royal corgi", "lines": ["Woof. (That’s Royal Assent, in corgi.)", "Woof. The King signs. I supervise.", "Woof. No bill has been refused since 1708. I checked."] },
@@ -429,20 +423,32 @@
       "hours": "hours",
       "mins": "mins",
       "secs": "secs",
-      "departures": "Departures",
-      "when": "When",
-      "what": "What",
       "nextElection": "The next general election",
       "dissolves": "This Parliament dissolves automatically by {dissolves} at the latest. Polling day follows 25 working days after that, so around {polling}.",
-      "addedByHand": "The Budget, the King’s Speech and by-elections are added by hand as they’re announced.",
-      "reviews": {
-        "_note": "Big independent reviews the government has asked for. Which ones are watched is set in src/config/reviews.js; add the words for a new one under watch. {date} and {when} are filled in by the site.",
-        "heading": "Big reviews",
-        "intro": "Independent reviews the government has commissioned. When one lands, ministers have to answer it, and it’s often front-page news.",
-        "published": "Published {date}",
+      "upcoming": {
+        "_note": "What’s coming up: the next ten big moments. The dates are in src/config/dates.js; the words for each are under dates. `when` is only for a date that isn’t fixed yet. {date} and {when} are filled in by the site.",
+        "heading": "Coming up",
+        "intro": "The next big moments for Parliament and the government: summits, decisions, elections, and the reviews ministers will have to answer.",
         "expected": "Expected {when}",
-        "justOut": "Just published",
-        "nothingJustOut": "No new reviews in the last few days.",
+        "review": "Review",
+        "justOut": "Just out",
+        "published": "Published {date}",
+        "nothingJustOut": "No big reviews out in the last few days.",
+        "addedByHand": "Summits, decisions and reviews are added by hand as they’re announced; the Commons’ recesses come straight from Parliament.",
+        "dates": {
+          "cop31": { "what": "COP31 climate summit ends", "about": "Two weeks of UN climate talks in Antalya, Türkiye, close. Ministers report back on what the UK signed up to." },
+          "g20Miami": { "what": "G20 summit in Miami", "about": "Leaders of the world’s biggest economies meet in Florida, 14 to 15 December. Afterwards the UK takes over the G20 for 2027." },
+          "rates": { "what": "Interest rate decision", "about": "The Bank of England’s Monetary Policy Committee announces the base rate at noon: it moves mortgages, savings and the government’s own borrowing costs." },
+          "welfareResponse": { "what": "The government answers Milburn and Timms", "about": "The Budget promised a response to both welfare reviews (young people out of work, and disability benefits), with a white paper and a bill to follow in 2027.", "when": "before Christmas" },
+          "rosebank": { "what": "Decision on the Rosebank oilfield", "about": "Whether to approve the UK’s largest untapped North Sea oilfield, retaken after a court quashed the first approval. Cabinet is said to be split.", "when": "by the end of the year" },
+          "tenYearPlan": { "what": "The Ten-Year Plan", "about": "The Prime Minister’s plan for government, with a white paper on Rewiring the State: how power and money move out of Whitehall.", "when": "around the new year" },
+          "localElections": { "what": "Local elections", "about": "Thursday 6 May 2027: councils across England, all of Scotland’s and all of Wales’s, plus several mayors. The government’s first big test at the ballot box." },
+          "spendingReview": { "what": "The Spending Review", "about": "Every department’s budget for the years ahead. Economists expect it to be tough: the Budget left the hard choices for it.", "when": "in 2027" },
+          "g20Manchester": { "what": "G20 summit in Manchester", "about": "The UK hosts the world’s leaders at Manchester Central, 27 to 28 November 2027." }
+        }
+      },
+      "reviews": {
+        "_note": "Big independent reviews the government has asked for, shown among what’s coming up until they’re out. Which ones are watched is set in src/config/reviews.js; add the words for a new one under watch.",
         "watch": {
           "milburn": {
             "name": "The Milburn review",
@@ -450,19 +456,24 @@
             "about": "Why almost a million young people are not in work, education or training, and what to do about it.",
             "due": "in 2026"
           },
+          "timms": {
+            "name": "The Timms review of PIP",
+            "who": "Sir Stephen Timms",
+            "about": "How the assessment for Personal Independence Payment, the main disability benefit, should work.",
+            "due": "late this autumn"
+          },
           "casey": {
             "name": "The Casey commission on adult social care",
             "who": "Baroness Louise Casey",
-            "about": "How to fix adult social care, on the way to a National Care Service. It reports in two parts.",
-            "due": "first part in 2026, the rest by 2028"
+            "about": "How to fix adult social care, on the way to a National Care Service. It reports in two parts: the first this year, the rest by 2028.",
+            "due": "by the end of the year"
           }
         }
       },
       "events": {
-        "_note": "“board” is what the split-flap board shows: capitals, 12 letters at most.",
-        "pmqs": { "what": "Prime Minister’s Questions", "board": "PMQS" },
-        "recessBegins": { "what": "Commons recess begins", "board": "RECESS" },
-        "commonsReturns": { "what": "Commons returns", "board": "HOUSE BACK" }
+        "_note": "What Big Ben works out for itself from Parliament’s calendar. {date} is filled in by the site.",
+        "pmqs": { "what": "Prime Minister’s Questions" },
+        "recessBegins": { "what": "The Commons breaks up", "about": "MPs leave Westminster for the recess. The House is back on {date}." }
       }
     },
     "downing": {
@@ -484,15 +495,25 @@
     },
     "pressure": {
       "actor": { "name": "A pigeon", "lines": ["Coo. Unions, charities, think tanks: all after the same crumbs.", "Coo. They can’t make laws. They can make a lot of noise."] },
-      "freshOffTheStalls": "Fresh off the stalls",
-      "madeUp": "Pressure groups don’t share one open feed, so these stalls hold made-up pamphlets for now. Real think tanks, unions and campaign groups will each get a stall.",
-      "sampleStalls": [
-        { "name": "The Lantern Institute", "latest": "Lighting the way: a plan for street lamps" },
-        { "name": "Centre for Quiet Policy", "latest": "Fewer meetings, better decisions" },
-        { "name": "The Hedgehog Foundation", "latest": "Small, prickly and overlooked: rural services" },
-        { "name": "Bridge and Tunnel Forum", "latest": "Crossing points: why rivers divide towns" },
-        { "name": "The Kettle Group", "latest": "What people talk about over tea: polling report" }
-      ]
+      "ofTheDay": "Pressure group of the day",
+      "roundTheRing": "Round the ring",
+      "readIt": "Read it",
+      "keptByHand": "These groups don’t share one open feed, so the stalls are stocked by hand: what each has published or done lately, checked {date}.",
+      "checked": "17 November 2026",
+      "kinds": { "thinkTank": "Think tank", "union": "Trade union", "charity": "Charity", "campaign": "Campaign", "industry": "Industry body" },
+      "groups": {
+        "_note": "One entry per stall. The links and dates are in src/config/pressure.js. `wants` is what they push for; `latest` is what they’ve published or done lately.",
+        "resolution": { "name": "Resolution Foundation", "wants": "Better living standards for people on low and middle incomes.", "latest": "“Spread thin”, its verdict on the Autumn Budget: help with the cost of living spread thinly, and a Budget notable more for inaction than radicalism." },
+        "ifs": { "name": "Institute for Fiscal Studies", "wants": "Straight answers on tax and public spending, for whoever’s in power.", "latest": "Its first look at the Budget: next year’s Spending Review “looks very tough” for many departments, squeezed by higher inflation." },
+        "ifg": { "name": "Institute for Government", "wants": "Government that works better, whichever party runs it.", "latest": "An explainer on Jackdaw and Rosebank, the two North Sea fields waiting on ministers’ decisions, and why the rules changed." },
+        "jrf": { "name": "Joseph Rowntree Foundation", "wants": "An end to poverty in the UK.", "latest": "UK Poverty 2026: child poverty and very deep poverty at record levels, with little change expected before 2029 without more action." },
+        "tuc": { "name": "Trades Union Congress", "wants": "Better pay, rights and safety at work, for the unions’ five-and-a-half million members.", "latest": "At its 2026 Congress: new limits on bosses watching workers with AI, and on “dynamic pricing”, now the Employment Rights Act is law." },
+        "careAlliance": { "name": "Care and Support Alliance", "wants": "Social care that’s there for older and disabled people, and their carers. Led by Age UK, Carers UK and Mencap.", "latest": "Wrote to Baroness Casey with what the first report of her social care commission should say." },
+        "asylumMatters": { "name": "Asylum Matters and Praxis", "wants": "Fair treatment for people seeking asylum and migrants in the UK.", "latest": "Research finding nearly half of charity workers have been threatened or harassed; over 300 organisations have written to the Prime Minister." },
+        "stopRosebank": { "name": "Stop Rosebank", "wants": "No new oil and gas fields in the North Sea.", "latest": "Pressing ministers to reject the Rosebank oilfield before the decision due by the end of the year; 75 Labour MPs are reported to have written against it." },
+        "climateJustice": { "name": "Climate Justice Coalition", "wants": "Climate action that’s fair to the people and countries hit hardest.", "latest": "A day of action across Britain on 14 November, as world leaders met at COP31 in Antalya." },
+        "oeuk": { "name": "Offshore Energies UK", "wants": "A future for the North Sea’s oil, gas and offshore energy industry.", "latest": "Argues the UK needs more projects like Rosebank if it’s serious about energy made at home." }
+      }
     },
     "library": {
       "actor": { "name": "The librarian", "lines": ["Shh. Every word ever said in Parliament is in here.", "Hansard is the official record. It goes back centuries."] },
