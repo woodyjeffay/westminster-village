@@ -107,6 +107,13 @@ export function initRoom(parent, { back }) {
 export const roomOpen = () => current;
 
 /** open the room for `loc`, irising out from `from` = {x, y} in screen pixels */
+/** draw the room you're in again (when you log in or out, say, so members-only parts appear) */
+export function refreshRoom(byId) {
+  if (!current || el.hidden) return;
+  tidy?.(); tidy = null;
+  load(byId[current], ++visit);
+}
+
 export function enterRoom(loc, from) {
   const o = from || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   el.style.setProperty('--ox', `${Math.round(o.x)}px`);

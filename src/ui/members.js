@@ -1,0 +1,227 @@
+// Members on the map: the log-in button, your character and everyone
+// else's, walking where you click, and saying things.
+//
+// Without logging in you can still wander the map and go inside; members can
+// also propose bills and search (see `membersOnly` below), have a character,
+// and see each other.
+
+import { initMembers, onMember, isMember, member, logOut, joinVillage, available } from '../auth/index.js';
+import { createPlayers } from './players.js';
+import { openLogin, setUpProfile } from './login.js';
+import { portrait } from './avatar-editor.js';
+import { makeWalker } from '../pixel/walk.js';
+import { buildingFootprints } from '../pixel/map.js';
+import { uvToWorld, riverU, BRIDGE_V } from '../pixel/world.js';
+import { SAY_MAX } from '../config/avatar.js';
+import { t } from '../copy/index.js';
+import { closePanel, isOpen } from './panel.js';
+import { isoFrame, pixelText } from './pixelui.js';
+
+const SPOT = 'wv:me:at';
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const store = {
+  get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+const okPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+
+let players, walker, village = null, panzoom, hud;
+let lastSaid = 0;
+
+/** where you appear: where you last stood, or somewhere along Westminster Bridge (nobody else stands there) */
+function startSpot() {
+  const saved = store.get(SPOT);
+  if (okPoint(saved) && walker.free(...saved)) return saved;
+  const here = uvToWorld(riverU(BRIDGE_V) + (Math.random() - 0.5) * 3, BRIDGE_V + (Math.random() - 0.5) * 1.2);
+  return walker.nearest(...here) || here;
+}
+
+/** slide the map so your character is in view */
+function lookAt(p) {
+  const r = p.el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
+  if (!r.width) return;
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  if (cx > 80 && cx < W - 80 && cy > 140 && cy < H - 120) return;
+  panzoom.panBy(W / 2 - cx, H / 2 - cy, !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+export function initVillageMembers(svg, pz, hudEl) {
+  panzoom = pz; hud = hudEl;
+  walker = makeWalker(buildingFootprints());
+  players = createPlayers(svg, walker);
+  buildHud();
+  onMember(changed);
+  initMembers();
+}
+
+let joinedAs = null;
+async function changed(state) {
+  paintHud();
+  if (state.loading) return;
+  const id = state.session?.user?.id;
+  // signed in but no profile yet: you've just followed the sign-up link
+  if (state.session && !state.profile) { leave(); setUpProfile(); return; }
+  if (!isMember()) { leave(); return; }
+  const p = state.profile;
+  if (joinedAs === id) { players.restyle(id, p); village?.look(p.username, p.look); return; }
+  if (isOpen() && document.querySelector('#panel[data-panel="login"]')) closePanel();
+  leave();
+  joinedAs = id;
+  const at = startSpot();
+  lookAt(players.add(id, { username: p.username, look: p.look, at }, true));
+  try {
+    village = await joinVillage({ id, username: p.username, look: p.look, at, to: null }, { update: others, say: heard });
+  } catch (e) {
+    console.error('Couldn’t join the shared map', e);
+    village = null;
+  }
+}
+
+function leave() {
+  village?.leave();
+  village = null;
+  joinedAs = null;
+  players?.clear();
+}
+
+/** everyone on the map now, from the shared channel */
+function others(list) {
+  const me = member().session?.user?.id;
+  const here = new Set();
+  for (const o of list) {
+    if (!o?.id || o.id === me || typeof o.username !== 'string') continue;
+    here.add(o.id);
+    let p = players.get(o.id);
+    const at = okPoint(o.at) ? o.at : startSpot();
+    if (!p) p = players.add(o.id, { username: o.username.slice(0, 16), look: o.look, at });
+    else if (p.name !== o.username || JSON.stringify(p.look) !== JSON.stringify(o.look)) players.restyle(o.id, { username: o.username.slice(0, 16), look: o.look });
+    // a new move: walk there from wherever we last saw them
+    if (okPoint(o.to) && o.t && o.t !== p.lastMove) { p.lastMove = o.t; players.walk(o.id, o.to); }
+  }
+  for (const p of players.all()) if (!p.mine && !here.has(p.id)) players.remove(p.id);
+}
+
+function heard(id, text) {
+  if (typeof text !== 'string') return;
+  players.say(id, text.slice(0, SAY_MAX));
+}
+
+/** you clicked the ground at this point on the screen: walk there */
+export function walkHere(clientX, clientY) {
+  if (!isMember()) return false;
+  const me = players.get(member().session.user.id);
+  if (!me) return false;
+  const to = players.groundAt(...panzoom.toMap(clientX, clientY));
+  const path = players.walk(me.id, to);
+  if (!path.length) return true;
+  const dest = path[path.length - 1];
+  village?.move(me.at, dest);
+  me.onArrive = () => store.set(SPOT, me.at.map((n) => Math.round(n)));
+  return true;
+}
+
+function sayIt(text) {
+  const clean = text.replace(/\s+/g, ' ').trim().slice(0, SAY_MAX);
+  if (!clean || !isMember()) return;
+  if (Date.now() - lastSaid < 1500) return; // a moment between messages
+  lastSaid = Date.now();
+  players.say(member().session.user.id, clean);
+  village?.say(clean);
+}
+
+// ── the buttons ───────────────────────────────────────────────────────
+
+let accountBtn, sayBtn, sayForm, menu;
+function buildHud() {
+  const corner = hud.querySelector('.bottom-right') || hud;
+  accountBtn = document.createElement('button');
+  accountBtn.className = 'round-btn account-btn';
+  accountBtn.type = 'button';
+  accountBtn.innerHTML = '<span class="btn-face"></span>';
+  accountBtn.addEventListener('click', () => (isMember() ? toggleMenu() : openLogin()));
+  corner.prepend(accountBtn);
+
+  sayBtn = document.createElement('button');
+  sayBtn.className = 'round-btn say-btn';
+  sayBtn.type = 'button';
+  sayBtn.innerHTML = `<svg class="px-icon" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M5 7h22v14H14l-6 5v-5H5z" fill="#fbf9f1"/><path d="M10 12.5h12M10 16.5h8" stroke-linecap="round"/></svg>`;
+  sayBtn.setAttribute('aria-label', t('members.say.button'));
+  sayBtn.title = t('members.say.button');
+  sayBtn.addEventListener('click', () => toggleSay(true));
+  corner.prepend(sayBtn);
+  // the same isometric slabs as the other buttons (drawn once both are in place)
+  requestAnimationFrame(() => { isoFrame(accountBtn, 8); isoFrame(sayBtn, 8); });
+
+  sayForm = document.createElement('form');
+  sayForm.className = 'say-form';
+  sayForm.hidden = true;
+  sayForm.innerHTML = `<label class="visually-hidden" for="say-input">${t('members.say.label')}</label>
+    <input id="say-input" type="text" maxlength="${SAY_MAX}" autocomplete="off" placeholder="${esc(t('members.say.placeholder'))}">
+    <button class="pill-btn" type="submit">${t('members.say.send')}</button>`;
+  sayForm.addEventListener('submit', (e) => { e.preventDefault(); sayIt(sayForm.querySelector('input').value); sayForm.querySelector('input').value = ''; toggleSay(false); });
+  sayForm.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toggleSay(false); } });
+  hud.appendChild(sayForm);
+
+  menu = document.createElement('div');
+  menu.className = 'account-menu';
+  menu.hidden = true;
+  menu.setAttribute('role', 'menu');
+  hud.appendChild(menu);
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== accountBtn && !accountBtn.contains(e.target)) menu.hidden = true; });
+
+  // press Enter on the map to start talking
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !isMember() || !sayForm.hidden || e.target.closest?.('input, textarea, button, [role=button], [role=dialog], a')) return;
+    if (document.documentElement.classList.contains('in-room')) return;
+    e.preventDefault(); toggleSay(true);
+  });
+}
+
+function toggleSay(open) {
+  sayForm.hidden = !open;
+  if (open) sayForm.querySelector('input').focus(); else sayBtn.focus();
+}
+
+function toggleMenu() {
+  const p = member().profile;
+  menu.innerHTML = `<p class="account-name">${t('members.menu.signedIn', { name: `<b>${esc(p.username)}</b>` })}</p>
+    <a role="menuitem" class="pill-btn" href="#/your-office">${t('members.menu.edit')}</a>
+    <button role="menuitem" class="link-btn" type="button" data-out>${t('members.menu.logOut')}</button>`;
+  menu.querySelector('[data-out]').addEventListener('click', async () => { menu.hidden = true; await logOut(); });
+  menu.querySelector('a').addEventListener('click', () => { menu.hidden = true; });
+  menu.hidden = !menu.hidden;
+  if (!menu.hidden) menu.querySelector('a').focus();
+}
+
+function paintHud() {
+  const state = member();
+  const on = isMember();
+  sayBtn.hidden = !on;
+  if (!on) { sayForm.hidden = true; menu.hidden = true; }
+  accountBtn.hidden = !available() && !state.session;
+  const face = accountBtn.querySelector('.btn-face');
+  accountBtn.classList.toggle('wide-btn', !on);
+  if (on) {
+    face.innerHTML = `<img src="${portrait(state.profile.look)}" alt="" class="account-face">`;
+    accountBtn.setAttribute('aria-label', t('members.menu.button', { name: state.profile.username }));
+    accountBtn.title = state.profile.username;
+  } else {
+    face.innerHTML = pixelText(t('members.login.button'), { scale: 2 });
+    accountBtn.setAttribute('aria-label', t('members.login.button'));
+    accountBtn.title = t('members.login.button');
+  }
+}
+
+/**
+ * Wrap a members-only feature: members get `html`, everyone else a note
+ * asking them to log in (which opens the log-in panel).
+ */
+export function membersOnly(html, what) {
+  if (isMember()) return html;
+  return `<div class="members-only"><p>${t('members.only.text', { what })}</p><button class="pill-btn" type="button" data-login>${t('members.only.button')}</button></div>`;
+}
+/** wire up any members-only notes inside `el` */
+export function wireMembersOnly(el) {
+  el.querySelectorAll('[data-login]').forEach((b) => b.addEventListener('click', () => openLogin()));
+}
+export { isMember, onMember };

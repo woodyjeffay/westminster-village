@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@fontsource/nunito": "^5.0.0",
-    "@fontsource/patrick-hand": "^5.0.0"
+    "@fontsource/patrick-hand": "^5.0.0",
+    "@supabase/supabase-js": "^2.119.0"
   }
 }

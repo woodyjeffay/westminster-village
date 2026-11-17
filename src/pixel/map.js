@@ -172,8 +172,10 @@ function nameTag(loc, sx, sy) {
   return `<g class="label" data-loc="${loc.id}" transform="${at(sx - w / 2, sy)}" aria-hidden="true"><image x="${img.x}" y="${img.y}" width="${img.w}" height="${img.h}" href="${img.href}"/></g>`;
 }
 
-// the ground each building covers, in world units, so trees keep clear of them
+// the ground each building covers, in world units, so trees keep clear of them (and walkers walk round them)
 const footprints = [];
+/** a copy of every building's footprint ([x0, y0, x1, y1] in world units), once the map is drawn */
+export const buildingFootprints = () => footprints.map((f) => [...f]);
 function footprint(s, wx, wy) {
   const [x0, y0, x1, y1] = s.foot, [ox, oy] = s.o;
   footprints.push([wx + (x0 - ox) * 2, wy + (y0 - oy) * 2, wx + (x1 - ox) * 2, wy + (y1 - oy) * 2]);

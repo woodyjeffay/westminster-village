@@ -822,5 +822,105 @@
     "whitePaper": "A white paper called {name}",
     "billPaper": "{title}, {version}",
     "actPaper": "{act}, stamped with the Royal Assent"
+  },
+  "members": {
+    "_note": "Logging in, your character, and talking on the map. {email}, {name}, {code} and {what} are filled in by the site; keep them.",
+    "login": {
+      "button": "Log in",
+      "title": "Join the village",
+      "intro": "Members can propose bills, search Hansard and the MPs, and walk the map with their own character. Pop in your email: if you’re new we’ll send you a link to sign up, and if you’ve been here before we’ll send you a code.",
+      "email": "Your email",
+      "send": "Send",
+      "badEmail": "That doesn’t look like an email address.",
+      "privacy": "We only use your email to log you in. Your username and character are seen by other members on the map; your email never is.",
+      "unavailable": "Logging in isn’t switched on for this copy of the village yet."
+    },
+    "code": {
+      "intro": "We’ve emailed a six-digit code to {email}. Type it in below.",
+      "label": "Your code",
+      "submit": "Log in",
+      "wrong": "That code isn’t right, or it has run out. Check the email, or ask for a new one.",
+      "again": "Use a different email, or send a new code"
+    },
+    "link": {
+      "intro": "Welcome! We’ve emailed a link to {email}. Click it to finish signing up: it’ll bring you back here to choose a username and design your character.",
+      "wrongAddress": "Wrong address?",
+      "gotCode": "Got a code instead of a link?"
+    },
+    "setup": {
+      "title": "Make your character",
+      "intro": "Choose a username and how you look. Other members will see you on the map.",
+      "username": "Username",
+      "usernameHint": "3 to 16 letters, numbers or hyphens. It’s shown in capitals under your character.",
+      "usernameShape": "Usernames are 3 to 16 letters, numbers or hyphens, starting and ending with a letter or number.",
+      "usernameTaken": "Someone already has that username. Try another.",
+      "save": "Join the village",
+      "done": "Welcome to the village, {name}!",
+      "next": "Click anywhere on the ground to walk there. Press the speech-bubble button (or Enter) to say something. You can change how you look in Your office.",
+      "explore": "Start exploring"
+    },
+    "look": {
+      "skin": "Skin",
+      "hair": "Hair",
+      "shirt": "T-shirt",
+      "save": "Save my look",
+      "saved": "Saved. That’s you!",
+      "reset": "Back to the default",
+      "previewAlt": "How your character looks",
+      "heading": "Your character"
+    },
+    "colours": {
+      "pale": "Pale",
+      "fair": "Fair",
+      "golden": "Golden",
+      "tan": "Tan",
+      "brown": "Brown",
+      "deep": "Deep brown",
+      "dark": "Dark",
+      "auburn": "Auburn",
+      "ginger": "Ginger",
+      "blond": "Blond",
+      "grey": "Grey",
+      "pink": "Pink",
+      "blue": "Blue",
+      "green": "Green",
+      "navy": "Navy",
+      "red": "Red",
+      "yellow": "Yellow",
+      "purple": "Purple",
+      "teal": "Teal",
+      "orange": "Orange",
+      "white": "White"
+    },
+    "say": {
+      "button": "Say something",
+      "label": "What do you want to say?",
+      "placeholder": "Say something to the village…",
+      "send": "Say"
+    },
+    "menu": {
+      "button": "You’re logged in as {name}",
+      "signedIn": "Logged in as {name}",
+      "edit": "Change how I look",
+      "logOut": "Log out"
+    },
+    "only": {
+      "text": "{what} is for members. It’s free: just log in with your email.",
+      "button": "Log in or join",
+      "proposeBill": "Proposing a bill",
+      "hansard": "Searching Hansard",
+      "mpSearch": "Searching for MPs",
+      "follow": "Following bills and MPs"
+    },
+    "demo": {
+      "title": "Trying it out:",
+      "code": "this copy of the village isn’t connected to a real email service, so here’s your code: {code}",
+      "link": "This copy isn’t connected to a real email service. Click here to pretend you clicked the link in your email."
+    },
+    "errors": {
+      "send": "We couldn’t send that email just now. Try again in a moment.",
+      "tooSoon": "You asked for one a moment ago. Wait a minute, then try again.",
+      "save": "We couldn’t save that just now. Try again in a moment."
+    }
   }
 }

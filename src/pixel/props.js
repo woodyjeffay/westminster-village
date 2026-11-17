@@ -83,7 +83,9 @@ export function boat(kind = 'bill', flag = B.commons) {
  * carry: 'box' (a red box), 'folder', 'bow' (a doorkeeper's bow tie)
  */
 export function person(o = {}) {
-  const coat = o.coat || B.sky, skin = SKIN[o.skin] || SKIN.a, hair = HAIR[o.hair] || HAIR.a;
+  // skin and hair are a key (a, b…) or, for members' characters, a colour
+  const hex = (c) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : null);
+  const coat = o.coat || B.sky, skin = SKIN[o.skin] || hex(o.skin) || SKIN.a, hair = HAIR[o.hair] || hex(o.hair) || HAIR.a;
   const rows = [
     '..hhh..',
     '.hhhhh.',

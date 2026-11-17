@@ -6,6 +6,8 @@
 // for the ones every room shares).
 
 import { byId } from '../config/locations.js';
+import { membersOnly, wireMembersOnly, isMember } from '../ui/members.js';
+import { mountAvatarEditor } from '../ui/avatar-editor.js';
 import { billHtml, wireBill } from '../bill/ui.js';
 import { t, tList } from '../copy/index.js';
 
@@ -84,14 +86,16 @@ const commons = {
     ${h3(t('rooms.everyRoom.recentVotes'))}
     ${d.divisions.length ? '' : oops()}${d.divisions.map((v) => `<div class="card"><p class="card-title">${link(votesUrl(v.id), esc(v.title))}</p><p class="small">${day(v.date)} · ${v.passed ? pill(t('rooms.everyRoom.passed'), 'commons') : pill(t('rooms.everyRoom.notPassed'), 'lords')}</p>${voteBar(v.ayes, v.noes)}</div>`).join('')}
     ${h3(t('rooms.commons.howDidMyMpVote'))}
-    ${store.raw('wv:postcode') ? `<button class="pill-btn" id="mp-mine" type="button">${t('rooms.commons.myMp', { postcode: esc(store.raw('wv:postcode')) })}</button><p class="small or">${t('rooms.commons.orSearchByName')}</p>` : ''}
+    ${membersOnly(`${store.raw('wv:postcode') ? `<button class="pill-btn" id="mp-mine" type="button">${t('rooms.commons.myMp', { postcode: esc(store.raw('wv:postcode')) })}</button><p class="small or">${t('rooms.commons.orSearchByName')}</p>` : ''}
     <label class="field"><span>${t('rooms.commons.mpsName')}</span><input id="mp-q" type="search" autocomplete="off" placeholder="${t('rooms.commons.mpsNamePlaceholder')}"></label>
-    <div id="mp-results"></div><div id="mp-votes" aria-live="polite"></div>
+    <div id="mp-results"></div><div id="mp-votes" aria-live="polite"></div>`, t('members.only.mpSearch'))}
     ${h3(t('rooms.commons.theSeats'))}
     ${hemicycle(d.parties)}
     <ul class="legend">${d.parties.slice(0, 7).map((p) => `<li><i style="background:${esc(p.colour)}"></i>${esc(p.name)} <b>${p.seats}</b></li>`).join('')}
     ${d.parties.length > 7 ? `<li><i style="background:#ccc"></i>${t('rooms.commons.others')} <b>${d.parties.slice(7).reduce((a, p) => a + p.seats, 0)}</b></li>` : ''}</ul>`,
   wire(el, d) {
+    wireMembersOnly(el);
+    if (!isMember()) return;
     const results = el.querySelector('#mp-results'), out = el.querySelector('#mp-votes');
     const show = async (mp) => {
       results.innerHTML = '';
@@ -239,9 +243,11 @@ const thinktanks = {
 const library = {
   html: (d, loc) => `${lede(loc)}
     ${h3(t('rooms.library.searchHansard'))}
-    <form id="hansard-form" class="search"><input id="hansard-q" type="search" placeholder="${t('rooms.library.searchPlaceholder')}" autocomplete="off" aria-label="${t('aria.wordToSearchFor')}"><button class="pill-btn" type="submit">${t('rooms.library.search')}</button></form>
-    <div id="hansard-out" aria-live="polite"></div>`,
+    ${membersOnly(`<form id="hansard-form" class="search"><input id="hansard-q" type="search" placeholder="${t('rooms.library.searchPlaceholder')}" autocomplete="off" aria-label="${t('aria.wordToSearchFor')}"><button class="pill-btn" type="submit">${t('rooms.library.search')}</button></form>
+    <div id="hansard-out" aria-live="polite"></div>`, t('members.only.hansard'))}`,
   wire(el, d) {
+    wireMembersOnly(el);
+    if (!isMember()) return;
     const out = el.querySelector('#hansard-out');
     el.querySelector('#hansard-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -291,7 +297,8 @@ const signpost = {
 const FOLLOW = 'wv:following', STREAK = 'wv:streak';
 const yourOffice = {
   html: (d, loc) => `${lede(loc)}
-    ${billHtml()}
+    ${isMember() ? `${h3(t('members.look.heading'))}<div id="my-look"></div>` : ''}
+    ${membersOnly(billHtml(), t('members.only.proposeBill'))}
     ${d.dotd ? `${h3(t('rooms.your-office.divisionOfTheDay'))}
     <div class="card" id="dotd"><p class="card-title">${esc(d.dotd.title)}</p><p class="small">${t('rooms.your-office.mostRecentVote', { date: day(d.dotd.date) })}</p>
       <p class="small">${t('rooms.your-office.makeYourGuess')}</p>
@@ -299,10 +306,13 @@ const yourOffice = {
       <div id="dotd-out" aria-live="polite"></div></div>` : ''}
     ${h3(t('rooms.your-office.following'))}
     <div id="following"></div>
-    <p class="small">${t('rooms.your-office.addABillOrMp')}</p>
+    ${membersOnly(`<p class="small">${t('rooms.your-office.addABillOrMp')}</p>
     <label class="field"><span>${t('rooms.your-office.findABillOrMp')}</span><input id="follow-q" type="search" autocomplete="off" placeholder="${t('rooms.your-office.findPlaceholder')}"></label>
-    <div id="follow-results"></div>`,
+    <div id="follow-results"></div>`, t('members.only.follow'))}`,
   wire(el, d) {
+    wireMembersOnly(el);
+    const look = el.querySelector('#my-look');
+    if (look) mountAvatarEditor(look, { onSaved: () => { look.insertAdjacentHTML('beforeend', `<p class="small saved-note" role="status">${t('members.look.saved')}</p>`); } });
     const tidyBill = wireBill(el, d);
     // the division of the day
     const out = el.querySelector('#dotd-out');
@@ -349,7 +359,7 @@ const yourOffice = {
       const f = store.get(FOLLOW, []); f.splice(Number(b.dataset.drop), 1); store.set(FOLLOW, f); render();
     });
     let found = [];
-    el.querySelector('#follow-q').addEventListener('input', debounce(async (e) => {
+    el.querySelector('#follow-q')?.addEventListener('input', debounce(async (e) => {
       const q = e.target.value;
       if (q.trim().length < 2) { results.innerHTML = ''; return; }
       results.innerHTML = busy(t('rooms.everyRoom.looking'));
@@ -359,7 +369,7 @@ const yourOffice = {
         results.innerHTML = found.length ? `<ul class="picks">${found.map((x, i) => `<li><button type="button" data-i="${i}">${pill(x.type === 'bill' ? t('rooms.your-office.bill') : t('rooms.your-office.mp'))} ${esc(x.label)} <span class="small">${esc(x.note || '')}</span></button></li>`).join('')}</ul>` : `<p class="small">${t('rooms.your-office.nothingByThatName')}</p>`;
       } catch { results.innerHTML = oops(); }
     }));
-    results.addEventListener('click', (e) => {
+    results?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-i]');
       if (!b) return;
       const x = found[b.dataset.i], f = store.get(FOLLOW, []);

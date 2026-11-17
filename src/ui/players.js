@@ -1,0 +1,171 @@
+// Members on the map: your own character, and everyone else who's logged in.
+// Each is a little person with their username on a tag below them. Click the
+// ground and you waddle there (over the bridge if it's across the river);
+// others see you go, and you see them. What anyone says floats above their
+// head for a while.
+
+import { person } from '../pixel/props.js';
+import { Pix, dayNight, upscale } from '../pixel/kit.js';
+import { textPixels } from '../pixel/font.js';
+import { SKIN, HAIR, SHIRT, cleanLook } from '../config/avatar.js';
+import { toScreen, fromScreen } from '../pixel/walk.js';
+
+const SPEED = 46;        // world units a second: a gentle waddle
+const SAY_FOR = 7000;    // how long words stay above someone's head
+const INK = '#2b2420', PAPER = '#fbf9f1';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** a member's character, as SVG, standing at (0, 0) */
+function figure(look) {
+  const l = cleanLook(look);
+  const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair] }), 2);
+  return `<g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g>`;
+}
+
+/** a small pixel tag with their username, hanging just below their feet */
+function tag(name, mine) {
+  const { pixels, width } = textPixels(String(name).toUpperCase());
+  const pix = new Pix(), w = width + 6, h = 11;
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
+    const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1;
+    if (edge && (x === 0 || x === w - 1) && (y === 0 || y === h - 1)) continue;
+    pix.set(x, y, edge ? INK : mine ? '#ffe39a' : PAPER);
+  }
+  for (const [x, y] of pixels) pix.set(3 + x, 2 + y, INK);
+  return `<g class="player-tag" transform="translate(${-Math.round(w / 2)} 6)">${dayNight(pix)}</g>`;
+}
+
+export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
+  const things = svg.querySelector('#things');
+  // name tags float above everything, so a building or bench in front never hides who someone is
+  const tags = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  tags.id = 'player-tags';
+  svg.querySelector('#labels').after(tags);
+  const layer = document.createElement('div');
+  layer.className = 'say-layer';
+  layer.setAttribute('aria-live', 'polite');
+  svg.parentElement.appendChild(layer);
+  const players = new Map(); // id → { el, at:[wx,wy], path:[], name, look, mine, bubble, sortY }
+  let frame = 0;
+
+  function place(p) {
+    const [sx, sy] = toScreen(...p.at);
+    p.el.setAttribute('transform', `translate(${Math.round(sx)} ${Math.round(sy)})`);
+    p.tag.setAttribute('transform', `translate(${Math.round(sx)} ${Math.round(sy)})`);
+    // keep them in the right place among the buildings, so they can walk behind things
+    const y = Math.round(sy);
+    if (y !== p.sortY) {
+      p.sortY = y;
+      p.el.dataset.y = y;
+      const next = [...things.children].find((c) => c !== p.el && Number(c.dataset.y) > y);
+      if (p.el.nextSibling !== next) things.insertBefore(p.el, next || null);
+    }
+  }
+
+  function draw(p) {
+    p.el.innerHTML = `<g class="player-art${p.facing < 0 ? ' left' : ''}">${figure(p.look)}</g>` +
+      `<rect class="hit" x="-12" y="-30" width="24" height="34" fill="transparent"/>`;
+    p.tag.innerHTML = tag(p.name, p.mine);
+  }
+
+  function add(id, { username, look, at }, mine = false) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', `player${mine ? ' me' : ''}`);
+    el.dataset.player = id;
+    el.setAttribute('aria-label', `${username}${mine ? ' (you)' : ''}`);
+    const tagEl = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    tagEl.setAttribute('class', `player-tag-holder${mine ? ' me' : ''}`);
+    tagEl.setAttribute('aria-hidden', 'true');
+    tags.appendChild(tagEl);
+    const p = { id, el, tag: tagEl, at: [...at], path: [], name: username, look, mine, facing: 1, sortY: null };
+    players.set(id, p);
+    draw(p);
+    things.appendChild(el);
+    place(p);
+    return p;
+  }
+
+  function remove(id) {
+    const p = players.get(id);
+    if (!p) return;
+    p.el.remove(); p.tag.remove(); p.bubble?.el.remove();
+    players.delete(id);
+  }
+
+  function walk(id, to) {
+    const p = players.get(id);
+    if (!p) return [];
+    p.path = walker.route(p.at, to);
+    if (p.path.length) p.el.classList.add('walking');
+    if (!frame) frame = requestAnimationFrame(tick);
+    return p.path;
+  }
+
+  let last = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    let moving = false;
+    for (const p of players.values()) {
+      if (!p.path.length) continue;
+      moving = true;
+      let step = SPEED * dt;
+      while (step > 0 && p.path.length) {
+        const [tx, ty] = p.path[0];
+        const dx = tx - p.at[0], dy = ty - p.at[1], d = Math.hypot(dx, dy);
+        // facing: left or right on screen (screen x is world x − world y)
+        const face = dx - dy < -0.5 ? -1 : dx - dy > 0.5 ? 1 : p.facing;
+        if (face !== p.facing) { p.facing = face; p.el.querySelector('.player-art')?.classList.toggle('left', face < 0); }
+        if (d <= step) { p.at = [tx, ty]; p.path.shift(); step -= d; }
+        else { p.at = [p.at[0] + (dx / d) * step, p.at[1] + (dy / d) * step]; step = 0; }
+      }
+      place(p);
+      if (!p.path.length) { p.el.classList.remove('walking'); p.onArrive?.(); }
+    }
+    for (const p of players.values()) if (p.bubble) follow(p);
+    frame = moving || [...players.values()].some((p) => p.bubble) ? requestAnimationFrame(tick) : 0;
+  }
+
+  // ── words above heads ─────────────────────────────────────────────────
+  function follow(p) {
+    const r = p.el.querySelector('.player-art')?.getBoundingClientRect();
+    const host = layer.getBoundingClientRect();
+    if (!r || !r.width) return;
+    const b = p.bubble.el;
+    b.style.transform = `translate(${Math.round(r.left + r.width / 2 - host.left - b.offsetWidth / 2)}px, ${Math.round(r.top - host.top - b.offsetHeight - 8)}px)`;
+  }
+
+  function say(id, text) {
+    const p = players.get(id);
+    if (!p || !text) return;
+    if (!p.bubble) {
+      const el = document.createElement('div');
+      el.className = 'say-bubble';
+      layer.appendChild(el);
+      p.bubble = { el };
+    }
+    p.bubble.el.innerHTML = `<b>${esc(p.name)}</b> ${esc(text)}`;
+    clearTimeout(p.bubble.timer);
+    p.bubble.timer = setTimeout(() => { p.bubble?.el.remove(); p.bubble = null; }, SAY_FOR);
+    follow(p);
+    onBubbleOpen?.(p);
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  return {
+    add, remove, walk, say,
+    get: (id) => players.get(id),
+    all: () => [...players.values()],
+    restyle(id, { username, look }) {
+      const p = players.get(id);
+      if (!p) return;
+      p.name = username; p.look = look;
+      p.el.setAttribute('aria-label', `${username}${p.mine ? ' (you)' : ''}`);
+      draw(p);
+    },
+    /** the ground point under a point on the map (in map units) */
+    groundAt: (mx, my) => fromScreen(mx, my),
+    clear() { for (const id of [...players.keys()]) remove(id); },
+  };
+}
