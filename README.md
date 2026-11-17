@@ -87,11 +87,11 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
 | `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
 | `src/config/dates.js` | Big dates no API publishes (the Budget, the King's Speech, by-elections): add them by hand when announced |
-| `src/auth/` | Members: who’s logged in and their profile (`index.js`), Supabase (`supabase.js`) and the in-browser stand-in (`demo.js`) |
+| `src/auth/` | Who you are: this browser’s identity and character (`index.js`), and Supabase (`supabase.js`) |
 | `src/config/avatar.js` | The colours members can choose for their character, the default look, and the username rule |
 | `src/pixel/walk.js` | Where you can walk, and the way from A to B (always over the bridge) |
-| `src/ui/members.js`, `players.js`, `login.js`, `avatar-editor.js` | The log-in button and screens, the character designer, members on the map, and talking |
-| `supabase/` | The database setup and the two email templates |
+| `src/ui/members.js`, `players.js`, `avatar-editor.js` | The Join in button, the character designer, everyone on the map, and talking |
+| `supabase/` | The database setup, and a clean-up for old identities |
 | `scripts/check-art.mjs` | `npm run check:art`: is anyone in a room hidden behind furniture, or walking through it? |
 | `api/` | The allowlist of APIs, and the production proxy |
 
@@ -125,56 +125,56 @@ it, and the Act with the Royal Assent stamp), and how any vote split. Once a
 bill is under way, the villagers on the map talk about it. Only the name is
 yours: no legislation is generated, and nothing leaves your browser.
 
-## Members: logging in, characters and the shared map
+## Characters and the shared map
 
-Anyone can wander the map and go inside. **Members** can also propose a bill,
-search Hansard, search for MPs and follow bills, and they get a character of
-their own on the map: click the ground to walk there (over the bridge if it’s
-across the river), press the speech-bubble button (or Enter) to say
-something, and see every other member who’s logged in.
+Anyone can wander the map and go inside. Make a **character** (a username,
+and a choice of skin, hair and t-shirt colour; the default is pale skin, dark
+hair and a dark blue t-shirt) and you also appear on the map with your
+username under you, see everyone else who’s here, and can talk to them. You
+can also then propose a bill, search Hansard, search for MPs and follow bills.
 
-How logging in works: you enter your email. If you’re new, you’re emailed a
-**link** to finish signing up, which brings you back to choose a username and
-design your character (skin, hair and t-shirt colour; if you don’t choose,
-you’re pale with dark hair and a dark blue t-shirt). After that, logging in
-emails you a **six-digit code** to type in. You can change how you look in
-Your office.
+There are no accounts, emails or passwords. The first time you make a
+character, your browser is given an identity of its own (a Supabase
+*anonymous sign-in*), and it remembers you from then on. Use another browser,
+or clear the site’s data, and you’d make a new character. *Start again* in
+your menu forgets you on purpose. You can change how you look in Your office.
 
-The backend is [Supabase](https://supabase.com) (accounts, profiles, and
-Realtime for who’s where and what they say), and the emails go out through
-[Brevo](https://www.brevo.com) as Supabase’s email sender.
+On the map: click the ground to walk there (over the bridge if it’s across
+the river), and press the speech-bubble button (or Enter) to say something.
+What you say floats above your head for a few seconds; it isn’t stored
+anywhere.
+
+How it works:
+
+- **Who you are:** a Supabase anonymous identity, kept by your browser.
+- **Your character:** a row in the `profiles` table, so usernames are unique
+  across everyone. Row-level security lets everyone read characters but only
+  change their own. It’s also kept in your browser.
+- **Who’s here, where they are, what they say:** Supabase Realtime on one
+  private channel, `village`: *presence* for who’s here and where they’re
+  walking, *broadcast* for what they say. Only browsers with an identity can
+  join it.
+- If Supabase can’t be reached, your character still works in your own
+  browser; you just can’t see anyone else, and the site says so.
 
 ### Setting it up
 
-1. **Supabase project.** Create one, then in *SQL Editor* run
-   `supabase/migrations/0001_members.sql`. That makes the `profiles` table
-   (with row-level security: members can read everyone’s username and look,
-   and change only their own) and lets only signed-in members use the shared
-   map channel. Under *Realtime → Settings*, turn off *Allow public access*.
-2. **Keys.** The project URL and publishable (anon) key are in `.env`,
-   which is committed, so the dev server and every build use them. They’re
-   meant to be public; what they can do is limited by the row-level security.
-   To point a copy at another project, put its two values in `.env.local`
-   (see `.env.example`), which overrides `.env` and isn’t committed.
-3. **Brevo as the sender.** In Brevo, verify the address you’ll send from and
-   create an SMTP key (*SMTP & API*). In Supabase, *Authentication → Emails →
-   SMTP Settings*: turn on custom SMTP with host `smtp-relay.brevo.com`, port
-   `587`, your Brevo SMTP login as the username and the SMTP key as the
-   password. Then raise the email rate limit under *Authentication → Rate
-   Limits* (the default is tiny without custom SMTP).
-4. **The two emails.** In *Authentication → Emails → Templates*, paste
-   `supabase/templates/confirm-signup.html` into **Confirm signup** (the
-   link for new members) and `supabase/templates/magic-link.html` into
-   **Magic Link** (the code for returning members). The subject lines are in
-   a comment at the top of each file.
-5. **Redirects.** In *Authentication → URL Configuration*, set the *Site URL*
-   to your live address and add `http://localhost:5173` to the redirect URLs.
+1. **Supabase project.** The project URL and publishable key are in `.env`,
+   which is committed (they’re public by design; what they can do is limited
+   by the row-level security). To use another project, put its two values in
+   `.env.local` (see `.env.example`).
+2. **Database.** In *SQL Editor*, run `supabase/migrations/0001_members.sql`
+   once. It makes the `profiles` table and the rules for the map channel.
+3. **Anonymous sign-ins.** In *Authentication → Sign In / Providers*, turn on
+   **Allow anonymous sign-ins**. That’s what gives each browser its identity.
+   Supabase limits how many a single connection can make per hour
+   (*Authentication → Rate Limits*), which keeps spam down.
+4. **Realtime.** Leave *Allow public access* off (*Realtime → Settings*): the
+   map uses a private channel.
 
-Without the two keys, `npm run dev` uses a stand-in that runs entirely in your
-browser (`src/auth/demo.js`): nothing is emailed, the code or sign-up link is
-shown on screen instead, and each browser tab can be a different member, so
-you can try two people on the map at once. A production build without the
-keys simply has logging in switched off.
+Anonymous identities pile up in *Authentication → Users* over time. To clear
+out ones that haven’t been back for a few months (and their characters), run
+`supabase/cleanup.sql` now and then.
 
 ## Add a new building
 

@@ -1,20 +1,20 @@
-// Members on the map: the log-in button, your character and everyone
-// else's, walking where you click, and saying things.
+// Members on the map: your character and everyone else's, walking where you
+// click, and saying things. There's no logging in: you make a character
+// (a username and a look) and this browser remembers you.
 //
-// Without logging in you can still wander the map and go inside; members can
-// also propose bills and search (see `membersOnly` below), have a character,
-// and see each other.
+// Anyone can wander the map and go inside. Once you've made a character you
+// can also propose bills and search (see `membersOnly` below), and you see,
+// and are seen by, everyone else who's here.
 
-import { initMembers, onMember, isMember, member, logOut, joinVillage, available } from '../auth/index.js';
+import { initMembers, onMember, isMember, member, forgetMe, joinVillage } from '../auth/index.js';
 import { createPlayers } from './players.js';
-import { openLogin, setUpProfile } from './login.js';
-import { portrait } from './avatar-editor.js';
+import { portrait, mountAvatarEditor } from './avatar-editor.js';
 import { makeWalker } from '../pixel/walk.js';
 import { buildingFootprints } from '../pixel/map.js';
 import { uvToWorld, riverU, BRIDGE_V } from '../pixel/world.js';
 import { SAY_MAX } from '../config/avatar.js';
 import { t } from '../copy/index.js';
-import { closePanel, isOpen } from './panel.js';
+import { openPanel, closePanel } from './panel.js';
 import { isoFrame, pixelText } from './pixelui.js';
 
 const SPOT = 'wv:me:at';
@@ -58,13 +58,9 @@ let joinedAs = null;
 async function changed(state) {
   paintHud();
   if (state.loading) return;
-  const id = state.session?.user?.id;
-  // signed in but no profile yet: you've just followed the sign-up link
-  if (state.session && !state.profile) { leave(); setUpProfile(); return; }
   if (!isMember()) { leave(); return; }
-  const p = state.profile;
+  const id = state.id, p = state.profile;
   if (joinedAs === id) { players.restyle(id, p); village?.look(p.username, p.look); return; }
-  if (isOpen() && document.querySelector('#panel[data-panel="login"]')) closePanel();
   leave();
   joinedAs = id;
   const at = startSpot();
@@ -86,7 +82,7 @@ function leave() {
 
 /** everyone on the map now, from the shared channel */
 function others(list) {
-  const me = member().session?.user?.id;
+  const me = member().id;
   const here = new Set();
   for (const o of list) {
     if (!o?.id || o.id === me || typeof o.username !== 'string') continue;
@@ -109,7 +105,7 @@ function heard(id, text) {
 /** you clicked the ground at this point on the screen: walk there */
 export function walkHere(clientX, clientY) {
   if (!isMember()) return false;
-  const me = players.get(member().session.user.id);
+  const me = players.get(member().id);
   if (!me) return false;
   const to = players.groundAt(...panzoom.toMap(clientX, clientY));
   const path = players.walk(me.id, to);
@@ -125,7 +121,7 @@ function sayIt(text) {
   if (!clean || !isMember()) return;
   if (Date.now() - lastSaid < 1500) return; // a moment between messages
   lastSaid = Date.now();
-  players.say(member().session.user.id, clean);
+  players.say(member().id, clean);
   village?.say(clean);
 }
 
@@ -138,7 +134,7 @@ function buildHud() {
   accountBtn.className = 'round-btn account-btn';
   accountBtn.type = 'button';
   accountBtn.innerHTML = '<span class="btn-face"></span>';
-  accountBtn.addEventListener('click', () => (isMember() ? toggleMenu() : openLogin()));
+  accountBtn.addEventListener('click', () => (isMember() ? toggleMenu() : makeCharacter()));
   corner.prepend(accountBtn);
 
   sayBtn = document.createElement('button');
@@ -186,8 +182,12 @@ function toggleMenu() {
   const p = member().profile;
   menu.innerHTML = `<p class="account-name">${t('members.menu.signedIn', { name: `<b>${esc(p.username)}</b>` })}</p>
     <a role="menuitem" class="pill-btn" href="#/your-office">${t('members.menu.edit')}</a>
-    <button role="menuitem" class="link-btn" type="button" data-out>${t('members.menu.logOut')}</button>`;
-  menu.querySelector('[data-out]').addEventListener('click', async () => { menu.hidden = true; await logOut(); });
+    <button role="menuitem" class="link-btn" type="button" data-out>${t('members.menu.startAgain')}</button>`;
+  menu.querySelector('[data-out]').addEventListener('click', async () => {
+    if (!window.confirm(t('members.menu.startAgainCheck'))) return;
+    menu.hidden = true;
+    await forgetMe();
+  });
   menu.querySelector('a').addEventListener('click', () => { menu.hidden = true; });
   menu.hidden = !menu.hidden;
   if (!menu.hidden) menu.querySelector('a').focus();
@@ -198,7 +198,6 @@ function paintHud() {
   const on = isMember();
   sayBtn.hidden = !on;
   if (!on) { sayForm.hidden = true; menu.hidden = true; }
-  accountBtn.hidden = !available() && !state.session;
   const face = accountBtn.querySelector('.btn-face');
   accountBtn.classList.toggle('wide-btn', !on);
   if (on) {
@@ -206,22 +205,36 @@ function paintHud() {
     accountBtn.setAttribute('aria-label', t('members.menu.button', { name: state.profile.username }));
     accountBtn.title = state.profile.username;
   } else {
-    face.innerHTML = pixelText(t('members.login.button'), { scale: 2 });
-    accountBtn.setAttribute('aria-label', t('members.login.button'));
-    accountBtn.title = t('members.login.button');
+    face.innerHTML = pixelText(t('members.join.button'), { scale: 2 });
+    accountBtn.setAttribute('aria-label', t('members.join.label'));
+    accountBtn.title = t('members.join.label');
   }
 }
 
+/** make your character: a username and a look. Once saved, you're on the map. */
+export function makeCharacter() {
+  const body = openPanel({ title: t('members.setup.title'), accent: 'coral', id: 'setup', html: `<p>${t('members.setup.intro')}</p><div class="editor-host"></div>` });
+  mountAvatarEditor(body.querySelector('.editor-host'), {
+    setup: true,
+    onSaved: (p) => {
+      body.innerHTML = `<p class="lede">${t('members.setup.done', { name: `<b>${esc(p.username)}</b>` })}</p><p>${t('members.setup.next')}</p>` +
+        (member().online ? '' : `<p class="small">${t('members.setup.offline')}</p>`) +
+        `<button class="pill-btn" type="button" data-close>${t('members.setup.explore')}</button>`;
+      body.querySelector('[data-close]').addEventListener('click', closePanel);
+    },
+  });
+}
+
 /**
- * Wrap a members-only feature: members get `html`, everyone else a note
- * asking them to log in (which opens the log-in panel).
+ * Wrap a members-only feature: if you've made a character you get `html`;
+ * otherwise a note asking you to make one first (which opens the designer).
  */
 export function membersOnly(html, what) {
   if (isMember()) return html;
-  return `<div class="members-only"><p>${t('members.only.text', { what })}</p><button class="pill-btn" type="button" data-login>${t('members.only.button')}</button></div>`;
+  return `<div class="members-only"><p>${t('members.only.text', { what })}</p><button class="pill-btn" type="button" data-join>${t('members.only.button')}</button></div>`;
 }
 /** wire up any members-only notes inside `el` */
 export function wireMembersOnly(el) {
-  el.querySelectorAll('[data-login]').forEach((b) => b.addEventListener('click', () => openLogin()));
+  el.querySelectorAll('[data-join]').forEach((b) => b.addEventListener('click', () => makeCharacter()));
 }
 export { isMember, onMember };

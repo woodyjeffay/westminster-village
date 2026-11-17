@@ -824,32 +824,14 @@
     "actPaper": "{act}, stamped with the Royal Assent"
   },
   "members": {
-    "_note": "Logging in, your character, and talking on the map. {email}, {name}, {code} and {what} are filled in by the site; keep them.",
-    "login": {
-      "button": "Log in",
-      "title": "Join the village",
-      "intro": "Members can propose bills, search Hansard and the MPs, and walk the map with their own character. Pop in your email: if you’re new we’ll send you a link to sign up, and if you’ve been here before we’ll send you a code.",
-      "email": "Your email",
-      "send": "Send",
-      "badEmail": "That doesn’t look like an email address.",
-      "privacy": "We only use your email to log you in. Your username and character are seen by other members on the map; your email never is.",
-      "unavailable": "Logging in isn’t switched on for this copy of the village yet."
-    },
-    "code": {
-      "intro": "We’ve emailed a six-digit code to {email}. Type it in below.",
-      "label": "Your code",
-      "submit": "Log in",
-      "wrong": "That code isn’t right, or it has run out. Check the email, or ask for a new one.",
-      "again": "Use a different email, or send a new code"
-    },
-    "link": {
-      "intro": "Welcome! We’ve emailed a link to {email}. Click it to finish signing up: it’ll bring you back here to choose a username and design your character.",
-      "wrongAddress": "Wrong address?",
-      "gotCode": "Got a code instead of a link?"
+    "_note": "Making your character, and talking on the map. {name} and {what} are filled in by the site; keep them.",
+    "join": {
+      "button": "Join in",
+      "label": "Make your character and join in"
     },
     "setup": {
       "title": "Make your character",
-      "intro": "Choose a username and how you look. Other members will see you on the map.",
+      "intro": "Choose a username and how you look. Everyone else on the map will see you, and you’ll see them. There’s no account and no email: this browser remembers you.",
       "username": "Username",
       "usernameHint": "3 to 16 letters, numbers or hyphens. It’s shown in capitals under your character.",
       "usernameShape": "Usernames are 3 to 16 letters, numbers or hyphens, starting and ending with a letter or number.",
@@ -857,6 +839,7 @@
       "save": "Join the village",
       "done": "Welcome to the village, {name}!",
       "next": "Click anywhere on the ground to walk there. Press the speech-bubble button (or Enter) to say something. You can change how you look in Your office.",
+      "offline": "The shared map can’t be reached just now, so for the moment only you can see your character.",
       "explore": "Start exploring"
     },
     "look": {
@@ -899,30 +882,22 @@
       "send": "Say"
     },
     "menu": {
-      "button": "You’re logged in as {name}",
-      "signedIn": "Logged in as {name}",
+      "button": "You’re {name}",
+      "signedIn": "You’re {name}",
       "edit": "Change how I look",
-      "logOut": "Log out"
+      "startAgain": "Start again with a new character",
+      "startAgainCheck": "Start again? Your character will be forgotten, and someone else could take your username."
     },
     "only": {
-      "text": "{what} is for members. It’s free: just log in with your email.",
-      "button": "Log in or join",
+      "text": "{what} is for villagers. Make a character first: it takes a moment, and there’s no sign-up.",
+      "button": "Make my character",
       "proposeBill": "Proposing a bill",
       "hansard": "Searching Hansard",
       "mpSearch": "Searching for MPs",
       "follow": "Following bills and MPs"
     },
-    "demo": {
-      "title": "Trying it out:",
-      "code": "this copy of the village isn’t connected to a real email service, so here’s your code: {code}",
-      "link": "This copy isn’t connected to a real email service. Click here to pretend you clicked the link in your email."
-    },
     "errors": {
-      "send": "We couldn’t send that email just now. Try again in a moment.",
-      "tooSoon": "You asked for one a moment ago. Wait a minute, then try again.",
-      "save": "We couldn’t save that just now. Try again in a moment.",
-      "badAddress": "That email address can’t be used. Check it, or try another.",
-      "notAuthorised": "We can’t email that address yet: the village’s email service is still being set up."
+      "save": "We couldn’t save that just now. Try again in a moment."
     }
   }
 }

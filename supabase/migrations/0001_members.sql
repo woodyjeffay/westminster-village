@@ -1,9 +1,12 @@
--- The Westminster Village: members, their characters, and the shared map.
+-- The Westminster Village: characters, and the shared map.
 -- Run this once in your Supabase project (SQL Editor → New query → paste → Run).
+-- There are no accounts: each browser signs in anonymously (turn on
+-- Authentication → Sign In / Providers → Allow anonymous sign-ins), and
+-- that identity is what `auth.uid()` means below.
 
 -- ── profiles ─────────────────────────────────────────────────────────────
--- One row per member: the username shown under their character, and how
--- their character looks. Looks are stored as keys from src/config/avatar.js.
+-- One row per browser that has made a character: the username shown under
+-- it, and how it looks. Looks are stored as keys from src/config/avatar.js.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
@@ -29,7 +32,7 @@ create trigger profiles_touch before update on public.profiles for each row exec
 
 alter table public.profiles enable row level security;
 
--- members can see each other's username and look (that's what's on the map); visitors can't
+-- everyone with an identity can see each other's username and look (that's what's on the map)
 drop policy if exists "members can read profiles" on public.profiles;
 create policy "members can read profiles" on public.profiles
   for select to authenticated using (true);

@@ -1,65 +1,97 @@
-// Who's logged in, and their profile. The rest of the app asks this module,
-// never Supabase directly.
+// Who you are in the village. There are no accounts: your browser gets an
+// identity of its own the first time you make a character, and keeps it.
+// Your username and look are saved to Supabase (so usernames are unique
+// across everyone, and others can see you) and kept in this browser too.
 //
-// The backend is Supabase when VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-// are set (see .env.example). Without them, the dev server uses a stand-in
-// that runs in your browser (src/auth/demo.js), and a production build simply
-// has logging in switched off.
+// If Supabase can't be reached, your character still works here, in this
+// browser; you just can't see anyone else, or be seen.
 
-import { cleanLook } from '../config/avatar.js';
+import { cleanLook, USERNAME } from '../config/avatar.js';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const LOCAL = 'wv:me';
 
 let backend = null;
 const ready = (async () => {
   if (URL_ && KEY) backend = (await import('./supabase.js')).supabaseBackend(URL_, KEY);
-  else if (import.meta.env.DEV) backend = (await import('./demo.js')).demoBackend();
 })();
 
-const state = { session: null, profile: null, loading: true };
+const state = { id: null, profile: null, online: false, loading: true };
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn(state));
 
-/** call `fn(state)` now and whenever someone logs in or out, or their profile changes */
+const readLocal = () => {
+  try {
+    const p = JSON.parse(localStorage.getItem(LOCAL));
+    return p && typeof p.id === 'string' && USERNAME.test(p.username || '') ? { ...p, look: cleanLook(p.look) } : (p?.id ? { id: p.id } : null);
+  } catch { return null; }
+};
+const writeLocal = (p) => { try { p ? localStorage.setItem(LOCAL, JSON.stringify(p)) : localStorage.removeItem(LOCAL); } catch {} };
+const localId = () => readLocal()?.id || (crypto.randomUUID ? crypto.randomUUID() : `local-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+
+/** call `fn(state)` now and whenever your character changes */
 export function onMember(fn) { listeners.add(fn); fn(state); return () => listeners.delete(fn); }
 export const member = () => state;
-/** logged in, with a profile: allowed into members-only features */
-export const isMember = () => !!(state.session && state.profile);
-export const available = () => !!backend;
-export const usingDemo = () => backend?.name === 'demo';
+/** you've made a character: members' features are open to you */
+export const isMember = () => !!state.profile;
 
-async function load(session) {
-  state.session = session;
-  state.profile = null;
-  if (session) {
+/** find out who this browser is (without making an identity if it hasn't one yet) */
+export async function initMembers() {
+  await ready;
+  const saved = readLocal();
+  state.id = saved?.id || null;
+  state.profile = saved?.username ? saved : null;
+  if (backend && state.profile) {
+    // someone who's been here before: pick up their identity, and their character as Supabase has it
     try {
-      const p = await backend.profile(session.user.id);
-      state.profile = p ? { ...p, look: cleanLook(p) } : null;
-    } catch (e) { console.error('Couldn’t load your profile', e); }
+      state.id = await backend.identity();
+      const p = await backend.profile(state.id);
+      if (p) state.profile = { ...p, look: cleanLook(p) };
+      else state.profile = await backend.saveProfile({ id: state.id, username: state.profile.username, ...state.profile.look }).then((q) => ({ ...q, look: cleanLook(q) }));
+      writeLocal({ id: state.id, username: state.profile.username, look: state.profile.look });
+      state.online = true;
+    } catch (e) { console.warn('The village’s shared map can’t be reached just now', e); state.online = false; }
   }
   state.loading = false;
   emit();
 }
 
-export async function initMembers() {
-  await ready;
-  if (!backend) { state.loading = false; emit(); return; }
-  backend.onChange((s) => { if ((s?.user?.id || null) !== (state.session?.user?.id || null)) load(s); });
-  await load(await backend.session());
+/** is this username free? (if we can't ask, assume so: the save will say if not) */
+export async function usernameFree(name) {
+  if (!backend) return true;
+  try { await backend.identity(); return await backend.usernameFree(name); } catch { return true; }
 }
 
-export const startLogin = (email) => backend.start(email.trim().toLowerCase());
-export const verifyCode = (email, code) => backend.verifyCode(email.trim().toLowerCase(), code.replace(/\s/g, ''));
-export async function logOut() { await backend.signOut(); await load(null); }
-export const usernameFree = (name) => backend.usernameFree(name);
-
-/** save your username and look; returns the saved profile */
+/** save your username and look (making this browser's identity if it's the first time) */
 export async function saveProfile({ username, look }) {
-  const p = await backend.saveProfile({ id: state.session.user.id, username, ...cleanLook(look) });
-  state.profile = { ...p, look: cleanLook(p) };
+  const clean = cleanLook(look);
+  let profile = { username, look: clean };
+  if (backend) {
+    try {
+      const id = await backend.identity();
+      const p = await backend.saveProfile({ id, username, ...clean });
+      state.id = id; state.online = true;
+      profile = { ...p, look: cleanLook(p) };
+    } catch (e) {
+      if (/unique|duplicate/i.test(e.message || '')) throw e; // the username's taken: say so
+      console.warn('Saved your character in this browser only', e);
+      state.online = false;
+    }
+  }
+  state.id ||= localId();
+  state.profile = { ...profile, id: state.id };
+  writeLocal({ id: state.id, username: state.profile.username, look: state.profile.look });
   emit();
   return state.profile;
 }
 
-/** join the shared map (see backend.join) */
-export const joinVillage = (me, handlers) => backend.join(me, handlers);
+/** start again: forget this browser's character and identity */
+export async function forgetMe() {
+  try { await backend?.forget(); } catch {}
+  writeLocal(null);
+  state.id = null; state.profile = null; state.online = false;
+  emit();
+}
+
+/** join the shared map (see backend.join); null if there's no one to share it with */
+export const joinVillage = (me, handlers) => (backend && state.online ? backend.join(me, handlers) : Promise.resolve(null));

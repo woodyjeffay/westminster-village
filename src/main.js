@@ -32,7 +32,7 @@ initHud(document.getElementById('hud'));
 // members: logging in, your character, and everyone else's
 initVillageMembers(svg, panzoom, document.getElementById('hud'));
 let wasMember = null;
-onMember((m) => { const now = !!(m.session && m.profile); if (wasMember !== null && now !== wasMember) refreshRoom(byId); wasMember = now; });
+onMember((m) => { const now = !!m.profile; if (wasMember !== null && now !== wasMember) refreshRoom(byId); wasMember = now; });
 initPanel(app);
 initBubble(app);
 initRoom(app, { back: goBack });
