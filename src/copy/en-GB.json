@@ -536,12 +536,15 @@
       ]
     },
     "opposition": {
-      "actor": { "name": "A shadow minister", "lines": ["Our job is to ask the awkward questions.", "Every minister has a shadow. I’m one of them.", "Opposition days are when we choose the debate."] },
       "shadowCabinet": "The Shadow Cabinet",
       "oppositionDayVotes": "Opposition day votes",
       "otherParties": "The other parties"
     },
     "your-office": {
+      "you": {
+        "_note": "What your character says when you click them in Your office. {name} is your username.",
+        "lines": ["That’s you, {name}. Make yourself at home.", "Propose a bill from your desk, and follow it all the way to Royal Assent.", "Fancy a new look? Change it under Your character."]
+      },
       "actor": { "name": "Your cat", "lines": ["Mrow. Propose a bill. I’ll sit on it.", "Purr. This is the comfiest office in Westminster."] },
       "divisionOfTheDay": "The Division of the day",
       "mostRecentVote": "The most recent Commons vote, {date}",

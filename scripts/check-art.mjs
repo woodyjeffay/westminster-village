@@ -14,7 +14,8 @@ let problems = 0;
 const pc = (n) => `${Math.round(n * 100)}%`;
 
 for (const [id, build] of Object.entries(INTERIORS)) {
-  const room = build(undefined);
+  // Your office has your character in it, if you've made one: check it with a sample one
+  const room = build(undefined, { me: { username: 'SAMPLE', look: {} } });
   if (!room.audit) continue;
   const { people, walkers } = room.audit();
   const out = [];
@@ -25,6 +26,7 @@ for (const [id, build] of Object.entries(INTERIORS)) {
   for (const w of walkers) {
     if (w.through > THROUGH) out.push(`  ${w.name} at (${w.at.join(', ')}) walks through furniture: ${pc(w.through)} of their pixels`);
     if (w.onPeople > ON_PEOPLE) out.push(`  ${w.name} at (${w.at.join(', ')}) walks over people: ${pc(w.onPeople)} of their pixels`);
+    if (w.name && w.bumps?.length) out.push(`  ${w.name} at (${w.at.join(', ')}) bumps into ${w.bumps.join(', ')}`);
   }
   if (out.length) { console.log(`${id}:`); console.log(out.join('\n')); problems += out.length; }
 }

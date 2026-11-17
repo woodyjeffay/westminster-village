@@ -5,10 +5,11 @@
 //
 // Points are in world units (see world.js); `toScreen`/`fromScreen` convert.
 
-import { T, LAND, TILES, kindAt } from './world.js';
+import { T, LAND, TILES, kindAt, BRIDGE_V, riverU, uvToWorld } from './world.js';
 import { project } from './kit.js';
 
 const DECK = LAND + 7, STEP = LAND + 3; // the bridge's deck, and the steps up to it
+const BRIDGE_REACH = 3.4; // from the middle of the river to the foot of the bridge's steps, along it (in u)
 const tileOf = (wx, wy) => [Math.floor(wx / T), Math.floor(wy / T)];
 const centre = (tx, ty) => [tx * T + T / 2, ty * T + T / 2];
 const key = (tx, ty) => `${tx},${ty}`;
@@ -92,8 +93,23 @@ export function makeWalker(footprints) {
     const tiles = [];
     for (let k2 = gk; k2; k2 = came.get(k2)) tiles.unshift(k2.split(',').map(Number));
     const pts = [from, ...tiles.slice(1, -1).map(([x, y]) => centre(x, y)), end];
-    // straighten it out wherever there's a clear line
-    const out = [pts[0]];
+    // Crossing the river: up the steps, straight over the middle of the bridge
+    // and down the other side, rather than whatever corner the shortest way cuts.
+    const onBridge = pts.map(([x, y]) => kindAt(...tileOf(x, y)) === 'bridge');
+    const first = onBridge.indexOf(true), last = onBridge.lastIndexOf(true);
+    if (first > 0 && last < pts.length - 1) {
+      const ends = [-1, 1].map((side) => uvToWorld(riverU(BRIDGE_V) + side * BRIDGE_REACH, BRIDGE_V));
+      // which end of the bridge do we get on at? the one nearer where we come from
+      const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const [on, off] = d(ends[0], pts[first - 1]) < d(ends[1], pts[first - 1]) ? ends : [ends[1], ends[0]];
+      return [...straighten([from, ...pts.slice(1, first), on]), off, ...straighten([off, ...pts.slice(last + 1)])];
+    }
+    return straighten(pts);
+  }
+
+  /** the same route with corners cut wherever there's a clear straight line (the first point is dropped) */
+  function straighten(pts) {
+    const out = [];
     let i = 0;
     while (i < pts.length - 1) {
       let j = pts.length - 1;
@@ -101,7 +117,7 @@ export function makeWalker(footprints) {
       out.push(pts[j]);
       i = j;
     }
-    return out.slice(1);
+    return out;
   }
 
   return { route, free: (wx, wy) => free(...tileOf(wx, wy)), nearest: (wx, wy) => { const t = nearestFree(...tileOf(wx, wy)); return t && centre(...t); } };

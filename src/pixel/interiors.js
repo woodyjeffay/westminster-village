@@ -5,6 +5,7 @@
 
 import { Pix, darken, box, shades } from './kit.js';
 import { t, tList } from '../copy/index.js';
+import { SKIN, HAIR, SHIRT, cleanLook } from '../config/avatar.js';
 import { makeRoom, dot, B, WOOD, WOOD_LO, window_, picture, doorway, wallBooks, rug, fireplace, table, roundTable, chair, armchair, desk, bookcase, plant, lamp, stack, sitter, seatRow } from './interior.js';
 import { person, cat, pigeon } from './props.js';
 
@@ -285,8 +286,7 @@ function opposition() {
   for (const x of [16, 21, 26]) R.box(x, 21, 4, 3, 2, 0.5, B.paper);
   // a desk with a kettle on the go
   desk(R, 4, 34); R.box(6, 35, 6, 2, 2, 3, '#9a97a8'); R.box(10, 35, 6, 2, 2, 2, B.paper);
-  armchair(R, 34, 4, B.sky); plant(R, 2, 2, true); lamp(R, 40, 12);
-  R.actor({ sprite: person({ coat: '#52659a', hair: 'd', skin: 'c', carry: 'folder' }), x: 6, y: 18, walk: [-6, 6], dur: 18, name: t('rooms.opposition.actor.name'), lines: tList('rooms.opposition.actor.lines') });
+  armchair(R, 34, 4, B.sky); plant(R, 2, 2, true); lamp(R, 28, 3);
   return R.finish();
 }
 
@@ -404,7 +404,8 @@ function station() {
   return R.finish();
 }
 
-function yourOffice() {
+/** `me`: your character, if you've made one; you're in your own office */
+function yourOffice(data, { me } = {}) {
   const R = makeRoom({ w: 40, d: 40, wall: '#f3d9d2', dado: '#e0b8ae' });
   window_(R, 'x', 22, { curtain: B.coral });
   // a pinboard of the things you follow
@@ -421,6 +422,10 @@ function yourOffice() {
   lamp(R, 4, 34); plant(R, 34, 3, true); plant(R, 2, 26);
   // a cat asleep on the rug... no, wide awake
   R.actor({ sprite: cat(), x: 30, y: 16, walk: [6, 2], dur: 14, name: t('rooms.your-office.actor.name'), lines: tList('rooms.your-office.actor.lines') });
+  if (me) {
+    const look = cleanLook(me.look);
+    R.actor({ sprite: person({ coat: SHIRT[look.shirt], skin: SKIN[look.skin], hair: HAIR[look.hair] }), x: 12, y: 30, walk: [6, -3], dur: 16, name: me.username, lines: tList('rooms.your-office.you.lines').map((l) => l.replace('{name}', me.username)) });
+  }
   return R.finish();
 }
 

@@ -10,7 +10,7 @@ import { mountMap, homeView, ROAM } from './pixel/map.js';
 import { createPanZoom } from './ui/panzoom.js';
 import { initTime, startClock } from './ui/daynight.js';
 import { initPanel, closePanel } from './ui/panel.js';
-import { initRoom, enterRoom, leaveRoom, roomOpen, refreshRoom } from './ui/room.js';
+import { initRoom, enterRoom, leaveRoom, roomOpen, refreshRoom, redrawRoomArt } from './ui/room.js';
 import { initBubble, showBubble, hideBubble } from './ui/bubble.js';
 import { initHud } from './ui/hud.js';
 import { initSpriteDrag } from './ui/dragsprites.js';
@@ -32,7 +32,13 @@ initHud(document.getElementById('hud'));
 // members: logging in, your character, and everyone else's
 initVillageMembers(svg, panzoom, document.getElementById('hud'));
 let wasMember = null;
-onMember((m) => { const now = !!m.profile; if (wasMember !== null && now !== wasMember) refreshRoom(byId); wasMember = now; });
+let lastLook = '';
+onMember((m) => {
+  const now = !!m.profile, look = JSON.stringify(m.profile ? [m.profile.username, m.profile.look] : null);
+  if (wasMember !== null && now !== wasMember) refreshRoom(byId); // members-only parts appear or go
+  else if (look !== lastLook) redrawRoomArt(); // your character changed: Your office shows the new you
+  wasMember = now; lastLook = look;
+});
 initPanel(app);
 initBubble(app);
 initRoom(app, { back: goBack });

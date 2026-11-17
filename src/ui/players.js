@@ -1,6 +1,8 @@
 // Characters on the map: yours, and everyone else's who's here. Each is a
-// little person with their username on a tag over their head; the tag is
-// part of them, so whatever hides them (a building they walk behind) hides it. Click the
+// little person with their username on a tag at their feet. The tag is part
+// of them, so whatever hides them (a building they walk behind) hides it too,
+// and being at their feet it never covers anyone else: anything further down
+// the screen is drawn after it, on top. Click the
 // ground and you waddle there (over the bridge if it's across the river);
 // others see you go, and you see them. What anyone says floats above their
 // head for a while.
@@ -21,12 +23,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 function figure(look) {
   const l = cleanLook(look);
   const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair] }), 2);
-  return `<g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g>`;
+  // the waddle animates the outer group; the inner one keeps the sprite's offset
+  // (a CSS transform on an SVG element would replace its transform attribute)
+  return `<g class="waddle"><g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g></g>`;
 }
 
-const HEAD = 30; // how far above their feet the top of their head is, in map pixels
-
-/** a small pixel tag with their username, just above their head */
+/** a small pixel tag with their username, just below their feet */
 function tag(name, mine) {
   const { pixels, width } = textPixels(String(name).toUpperCase());
   const pix = new Pix(), w = width + 6, h = 11;
@@ -36,7 +38,7 @@ function tag(name, mine) {
     pix.set(x, y, edge ? INK : mine ? '#ffe39a' : PAPER);
   }
   for (const [x, y] of pixels) pix.set(3 + x, 2 + y, INK);
-  return `<g class="player-tag" transform="translate(${-Math.round(w / 2)} ${-HEAD - h - 3})">${dayNight(pix)}</g>`;
+  return `<g class="player-tag" transform="translate(${-Math.round(w / 2)} 3)">${dayNight(pix)}</g>`;
 }
 
 export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
@@ -136,7 +138,7 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
 
   // ── words above heads ─────────────────────────────────────────────────
   function follow(p) {
-    const r = p.el.querySelector('.player-tag')?.getBoundingClientRect();
+    const r = p.el.querySelector('.player-art')?.getBoundingClientRect();
     const host = layer.getBoundingClientRect();
     if (!r || !r.width) return;
     const b = p.bubble.el;

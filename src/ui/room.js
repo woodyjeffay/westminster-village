@@ -11,9 +11,11 @@ import { showBubble, hideBubble } from './bubble.js';
 import { NOTES } from '../notes/index.js';
 import { roomData } from '../data/index.js';
 import { t } from '../copy/index.js';
+import { member } from '../auth/index.js';
 
 let el, stage, titleEl, tabEl, notesEl, current = null, onBack = () => {}, tidy = null, visit = 0;
 let cast = [];           // whoever's in the room that you can talk to
+let shown = {};          // the data the room was last drawn with
 const said = {};
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -21,7 +23,7 @@ const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 function art(id, data = {}) {
   const draw = INTERIORS[id];
   if (!draw) return '';
-  const room = draw(data);
+  const room = draw(data, { me: member().profile });
   const img = toImage(room.pix, 'day');
   cast = room.actors;
   let s = `<image x="${img.x}" y="${img.y}" width="${img.w}" height="${img.h}" href="${img.href}"/>`;
@@ -55,6 +57,7 @@ function load(loc, mine) {
   notesEl.innerHTML = `<p class="small loading">${t('rooms.everyRoom.fetchingThePapers')}</p>`;
   roomData(loc.id).then(({ data, source, at }) => {
     if (mine !== visit) return; // they've already gone somewhere else
+    shown = data;
     stage.innerHTML = art(loc.id, data);
     const notes = NOTES[loc.id];
     notesEl.innerHTML = (source === 'sample' ? `<p class="sample-stamp">${t('rooms.everyRoom.sampleData')}</p>` : '') +
@@ -107,6 +110,11 @@ export function initRoom(parent, { back }) {
 export const roomOpen = () => current;
 
 /** open the room for `loc`, irising out from `from` = {x, y} in screen pixels */
+/** redraw just the picture of the room you're in (when your character changes, say) */
+export function redrawRoomArt() {
+  if (current && !el.hidden) stage.innerHTML = art(current, shown);
+}
+
 /** draw the room you're in again (when you log in or out, say, so members-only parts appear) */
 export function refreshRoom(byId) {
   if (!current || el.hidden) return;
@@ -124,6 +132,7 @@ export function enterRoom(loc, from) {
     el.querySelector('.room-name').innerHTML = pixelText(loc.full || loc.name, { scale: 2 });
     tabEl.style.background = `var(--c-${loc.accent || 'gold'})`;
     el.dataset.room = loc.id;
+    shown = {};
     stage.innerHTML = art(loc.id); // the room straight away; its details fill in when the data arrives
     el.scrollTop = 0;
     notesEl.scrollTop = 0;

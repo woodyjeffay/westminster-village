@@ -191,6 +191,15 @@ function auditRoom(items, owner, actors) {
     }
     return { name: a.name, at: [a.x, a.y], through: total ? through / total : 0, onPeople: total ? onPeople / total : 0 };
   });
+  // walkers mustn't bump into each other: compare the boxes they sweep out on their strolls
+  const sweep = actors.map((a) => {
+    const b = a.sprite.pix.bounds(), [wx, wy] = a.walk || [0, 0];
+    const x0 = a.sx + b.x0 - a.sprite.anchor[0], y0 = a.sy + b.y0 - a.sprite.anchor[1];
+    return [x0 + Math.min(0, wx), y0 + Math.min(0, wy), x0 + b.w + Math.max(0, wx), y0 + b.h + Math.max(0, wy)];
+  });
+  walkers.forEach((w, i) => {
+    w.bumps = actors.filter((_, j) => j !== i && actors[j].lines && sweep[i][0] < sweep[j][2] && sweep[i][2] > sweep[j][0] && sweep[i][1] < sweep[j][3] && sweep[i][3] > sweep[j][1]).map((o) => o.name);
+  });
   return { people, walkers };
 }
 
