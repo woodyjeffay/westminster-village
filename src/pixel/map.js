@@ -26,6 +26,7 @@ const big = (fn) => {
 const tree = big(props.tree), pigeon = big(props.pigeon), lamp = big(props.lamp), bush = big(props.bush);
 const flowers = big(props.flowers), bench = big(props.bench), boat = big(props.boat), villager = big(props.villager);
 import { textPixels } from './font.js';
+import { t } from '../copy/index.js';
 import { T, LAND, WATER, U_MAX, V_MIN, V_MAX, BRIDGE_V, WALK, roadV, TILES, PLACES, PIER, TRAIN, placeAt, placeUV, riverU, uvToWorld, isWet, kindAt, riverLine, pondUV } from './world.js';
 
 const px = (u) => u * 16, py = (v) => v * 8; // u/v to screen pixels
@@ -330,7 +331,7 @@ function villagers() {
     const moving = dx || dy;
     const style = moving ? `style="--dx:${dx}px;--dy:${dy}px;animation-duration:${c.dur || 20}s;animation-delay:-${Math.abs(Math.round(sx)) % 7}s"` : '';
     const idle = c.kind === 'pigeon' ? 'hop' : c.kind === 'duck' ? 'bob' : 'breathe';
-    const inner = `<g class="${moving ? 'stroll' : 'still'}" ${style}><g class="sprite" data-char="${c.id}" data-kind="${c.kind}" tabindex="0" role="button" aria-label="${c.name}. Click to chat, drag to move.">` +
+    const inner = `<g class="${moving ? 'stroll' : 'still'}" ${style}><g class="sprite" data-char="${c.id}" data-kind="${c.kind}" tabindex="0" role="button" aria-label="${t('aria.villager', { name: c.name })}">` +
       `<rect x="-14" y="-34" width="28" height="38" fill="transparent"/><g class="${idle}" style="animation-delay:-${Math.round(sy) % 5 / 2}s">${art}</g></g></g>`;
     add(sy, inner, `class="char" id="char-${c.id}" data-x="${Math.round(sx)}" transform="${at(sx, sy)}"`);
   }
@@ -425,7 +426,7 @@ function moorBoats(svg) {
 
 export function mountMap(holder) {
   holder.innerHTML =
-    `<svg id="map" class="pixel-map" xmlns="http://www.w3.org/2000/svg" viewBox="${ROAM.x} ${ROAM.y} ${ROAM.w} ${ROAM.h}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Pixel-art map of the Westminster Village. Each building is a button.">` +
+    `<svg id="map" class="pixel-map" xmlns="http://www.w3.org/2000/svg" viewBox="${ROAM.x} ${ROAM.y} ${ROAM.w} ${ROAM.h}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="${t('aria.map')}">` +
     `${DEFS}<g id="world">${scene()}</g></svg>`;
   const svg = holder.querySelector('svg');
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) moorBoats(svg);
