@@ -67,7 +67,10 @@ export function isoFrame(el, depth = 12) {
   const draw = () => {
     const W = el.offsetWidth, H = el.offsetHeight, d = depth, h = depth / 2;
     if (!W || !H) return;
-    svg.style.top = `${-h}px`;
+    // an absolutely placed child starts inside the element's border, so step back over it:
+    // the slab must line up with the element's outer edge, where its contents are centred
+    svg.style.left = `${-el.clientLeft}px`;
+    svg.style.top = `${-h - el.clientTop}px`;
     svg.setAttribute('width', W + d);
     svg.setAttribute('height', H + h);
     svg.setAttribute('viewBox', `0 ${-h} ${W + d} ${H + h}`);
