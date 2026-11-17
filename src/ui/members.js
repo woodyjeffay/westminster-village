@@ -10,7 +10,7 @@ import { initMembers, onMember, isMember, member, forgetMe, joinVillage } from '
 import { createPlayers } from './players.js';
 import { portrait, mountAvatarEditor } from './avatar-editor.js';
 import { makeWalker } from '../pixel/walk.js';
-import { buildingFootprints } from '../pixel/map.js';
+import { buildingFootprints, standsOnBuilding } from '../pixel/map.js';
 import { uvToWorld, riverU, BRIDGE_V } from '../pixel/world.js';
 import { SAY_MAX, USERNAME, cleanLook } from '../config/avatar.js';
 import { t } from '../copy/index.js';
@@ -53,7 +53,7 @@ function lookAt(p) {
 
 export function initVillageMembers(svg, pz, hudEl) {
   panzoom = pz; hud = hudEl;
-  walker = makeWalker(buildingFootprints());
+  walker = makeWalker(buildingFootprints(), { avoid: standsOnBuilding });
   players = createPlayers(svg, walker);
   buildHud();
   onMember(changed);

@@ -196,6 +196,23 @@ function buildings(pending) {
   }
 }
 
+/**
+ * Would someone standing at this world point look as if they were on a
+ * building rather than beside it? True if their feet are inside a building's
+ * footprint (or right up against it), or land on the wall of a building
+ * standing behind them.
+ */
+function onBuilding(wx, wy, m = 4) {
+  if (footprints.some(([x0, y0, x1, y1]) => wx > x0 - m && wx < x1 + m && wy > y0 - m && wy < y1 + m)) return true;
+  const [sx, sy] = project(wx, wy, LAND);
+  return drawn.some((b) => b.sy <= sy && [[0, -1], [-3, -1], [3, -1], [0, -4]].some(([dx, dy]) => {
+    const c = b.pix.get(Math.round(sx + dx - b.ox), Math.round(sy + dy - b.oy));
+    return c && c !== 'shadow';
+  }));
+}
+/** the same, for the rest of the village (once the map is drawn) */
+export const standsOnBuilding = (wx, wy) => onBuilding(wx, wy);
+
 /** is any building other than `self` drawn at this screen point? */
 const buildingAt = (x, y, self) => drawn.some((b) => b.id !== self && b.pix.has(Math.round(x - b.ox), Math.round(y - b.oy)) && b.pix.get(Math.round(x - b.ox), Math.round(y - b.oy)) !== 'shadow');
 
@@ -402,7 +419,8 @@ function villagers() {
     if (c.near === 'pond') { const [pu, pv] = pondUV(); u0 = pu + du; v0 = pv + dv; }
     else { const [bu, bv] = placeUV(c.near); u0 = bu - PLACES[c.near].side * du; v0 = bv + dv; }
     const duck = c.kind === 'duck';
-    const ground = duck ? onPond : dryAt;
+    // ducks stay on the pond; everyone else keeps to dry land, and off the buildings
+    const ground = duck ? onPond : (wx, wy) => dryAt(wx, wy) && !onBuilding(wx, wy);
     const art0 = c.kind === 'pigeon' ? pigeon(0) : villager(c);
     const box = boxOf(art0, 0, 0);
     // the nearest spot to where they're meant to be that's on the right ground and clear of everything

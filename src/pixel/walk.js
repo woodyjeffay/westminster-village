@@ -25,15 +25,19 @@ export const toScreen = (wx, wy) => project(wx, wy, heightAt(wx, wy));
 /** the ground point under a screen point (assuming ground level) */
 export const fromScreen = (sx, sy) => [(sx + 2 * (sy + LAND)) / 2, (2 * (sy + LAND) - sx) / 2];
 
-/** `footprints`: the world rectangles buildings stand on ([x0, y0, x1, y1]) */
-export function makeWalker(footprints) {
+/**
+ * `footprints`: the world rectangles buildings stand on ([x0, y0, x1, y1]).
+ * `avoid(wx, wy)`: anywhere else not to stand (somewhere you'd look as if
+ * you were up a wall, say).
+ */
+export function makeWalker(footprints, { avoid = () => false } = {}) {
   const blocked = new Set();
   for (const [k, kind] of TILES) {
     const [tx, ty] = k.split(',').map(Number);
     const ok = kind === 'grass' || kind === 'path' || kind === 'bridge';
     const [cx, cy] = centre(tx, ty);
     const built = footprints.some(([x0, y0, x1, y1]) => cx > x0 - 2 && cx < x1 + 2 && cy > y0 - 2 && cy < y1 + 2);
-    if (!ok || built) blocked.add(k);
+    if (!ok || built || avoid(cx, cy)) blocked.add(k);
   }
   const free = (tx, ty) => TILES.has(key(tx, ty)) && !blocked.has(key(tx, ty));
 
@@ -69,7 +73,7 @@ export function makeWalker(footprints) {
   function route(from, to) {
     const start = nearestFree(...tileOf(...from)), goal = nearestFree(...tileOf(...to));
     if (!start || !goal) return [];
-    const end = free(...tileOf(...to)) ? to : centre(...goal);
+    const end = free(...tileOf(...to)) && !avoid(...to) ? to : centre(...goal); // never stop on a wall
     // A* over tiles, eight ways, without cutting corners
     const gk = key(...goal), open = new Map([[key(...start), start]]);
     const g = new Map([[key(...start), 0]]), came = new Map();
