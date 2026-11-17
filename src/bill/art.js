@@ -4,10 +4,10 @@
 
 import { textPixels } from '../pixel/font.js';
 import { t } from '../copy/index.js';
+import { esc } from '../ui/html.js';
 
 const INK = '#2a2433', GREY = '#c9c4d2', FAINT = '#e6e2ec';
 const W = 160, H = 212;
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const widthOf = (text, s = 1) => textPixels(text).width * s;
 /** a line of pixel text with its top-left at (x, y) */

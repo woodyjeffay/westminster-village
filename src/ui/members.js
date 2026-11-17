@@ -9,22 +9,26 @@
 import { initMembers, onMember, isMember, member, forgetMe, joinVillage } from '../auth/index.js';
 import { createPlayers } from './players.js';
 import { portrait, mountAvatarEditor } from './avatar-editor.js';
-import { makeWalker } from '../pixel/walk.js';
-import { buildingFootprints, standsOnBuilding } from '../pixel/map.js';
 import { uvToWorld, riverU, BRIDGE_V } from '../pixel/world.js';
 import { SAY_MAX, USERNAME, cleanLook } from '../config/avatar.js';
 import { t } from '../copy/index.js';
 import { openPanel, closePanel } from './panel.js';
 import { isoFrame, pixelText, pixelIcon } from './pixelui.js';
+import { showBubble } from './bubble.js';
+import { esc } from './html.js';
 
 const SPOT = 'wv:me:at';
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const store = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 const okPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
-const MAX_OTHERS = 60;        // more than this and the map gets crowded (and slow): draw the first 60
+// How many can be on the shared map at once. Whoever joined first stays; if
+// you'd be one too many you're told the village is full, can carry on looking
+// round on your own, and are let in when there's room (checked now and then).
+// It keeps the map uncrowded, and the load on Supabase Realtime small.
+export const MAX_IN_VILLAGE = 30;
+const FULL_RETRY = 45000;     // ms between looks to see if there's room yet (plus a little at random, so everyone waiting doesn't knock at once)
 const SAY_GAP = 1000;         // a message a second, at most, from anyone
 /** a point someone else sent us, made safe: somewhere real you can stand, or null */
 const placeFrom = (p) => (okPoint(p) && Math.abs(p[0]) < 5000 && Math.abs(p[1]) < 5000 ? (walker.free(...p) ? p : walker.nearest(...p)) : null);
@@ -32,6 +36,7 @@ const placeFrom = (p) => (okPoint(p) && Math.abs(p[0]) < 5000 && Math.abs(p[1]) 
 const cleanSay = (text) => (typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SAY_MAX) : '');
 
 let players, walker, village = null, panzoom, hud;
+let full = false, told = false; // the village is full; you've been told so
 let lastSaid = 0;
 
 /** where you appear: where you last stood, or somewhere along Westminster Bridge (nobody else stands there) */
@@ -56,9 +61,8 @@ function lookAt(p) {
   panzoom.panBy(W / 2 - cx, H / 2 - cy, !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-export function initVillageMembers(svg, pz, hudEl) {
-  panzoom = pz; hud = hudEl;
-  walker = makeWalker(buildingFootprints(), { avoid: standsOnBuilding });
+export function initVillageMembers(svg, pz, w, hudEl) {
+  panzoom = pz; hud = hudEl; walker = w;
   players = createPlayers(svg, walker);
   buildHud();
   onMember(changed);
@@ -81,50 +85,77 @@ async function changed(state) {
 
 // Joining the shared map can fail now and then (Supabase is busy, or the
 // connection drops), so keep trying, waiting a little longer each time.
-let retry = 0;
+// Each try has a number; anything that arrives for an earlier one is ignored.
+let retry = 0, tries = 0;
 async function connect(id, attempt) {
   clearTimeout(retry);
   if (joinedAs !== id) return; // they've started again, or gone
-  const me = players.get(id), p = member().profile;
+  const me = players.get(id), p = member().profile, ticket = ++tries;
   try {
-    const v = await joinVillage({ id, username: p.username, look: p.look, at: me.at, to: null }, { update: others, say: heard, lost: () => reconnect(id) });
-    if (joinedAs !== id) { v?.leave(); return; }
+    const v = await joinVillage({ id, username: p.username, look: p.look, at: me.at, to: null }, { update: (list) => others(id, ticket, list), say: heard, lost: () => reconnect(id, ticket) });
+    if (joinedAs !== id || ticket !== tries) { v?.leave(); return; } // gone, or already stepped out (the village was full)
     village = v;
   } catch (e) {
     if (attempt === 0) console.warn('Couldn’t join the shared map yet; trying again', e);
     retry = setTimeout(() => connect(id, attempt + 1), Math.min(60000, 2000 * 2 ** attempt));
   }
 }
-function reconnect(id) {
-  if (joinedAs !== id) return;
+/** drop out of the shared map, and come back after `wait` ms */
+function stepOut(id, wait) {
+  tries++;
   village?.leave();
   village = null;
   for (const o of players.all()) if (!o.mine) players.remove(o.id);
-  retry = setTimeout(() => connect(id, 1), 2000);
+  clearTimeout(retry);
+  retry = setTimeout(() => connect(id, 1), wait);
+}
+function reconnect(id, ticket) {
+  if (joinedAs === id && ticket === tries) stepOut(id, 2000);
 }
 
 function leave() {
   clearTimeout(retry);
+  tries++;
   village?.leave();
   village = null;
   joinedAs = null;
+  full = told = false;
   players?.clear();
   paintLobby();
 }
 
+/** a visitor on the shared channel, if well formed (anyone can send anything on a public key, so trust nothing) */
+const visitor = (o) => typeof o?.id === 'string' && o.id.length <= 64 && typeof o.username === 'string' && USERNAME.test(o.username);
+/** the order people came in: by when they joined, then by id (so everyone agrees, even if two join at once) */
+const since = (o) => (Number.isFinite(o.since) && o.since > 0 ? o.since : Infinity);
+const firstCome = (a, b) => since(a) - since(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
 /** everyone on the map now, from the shared channel */
-function others(list) {
-  const me = member().id;
+function others(myId, ticket, list) {
+  if (joinedAs !== myId || ticket !== tries) return;
+  // one entry each, the first MAX_IN_VILLAGE to arrive
+  const seen = new Set();
+  const everyone = list.filter((o) => visitor(o) && !seen.has(o.id) && seen.add(o.id)).sort(firstCome);
+  const people = everyone.slice(0, MAX_IN_VILLAGE);
+  // (until your own arrival has come back round, you can't tell where you are in the queue)
+  full = seen.has(myId) && !people.some((o) => o.id === myId);
+  if (full) {
+    // one too many: step out, so as not to crowd the others, and look again later
+    stepOut(myId, FULL_RETRY + Math.random() * 15000);
+    const me = players.get(myId);
+    if (!told && me) { told = true; showBubble(me.el.querySelector('.player-art'), t('members.lobby.full', { max: MAX_IN_VILLAGE })); }
+    paintLobby();
+    return;
+  }
+  told = false;
   const here = new Set();
-  for (const o of list) {
-    // only well-formed visitors: anyone can send anything on a public key, so trust nothing
-    if (typeof o?.id !== 'string' || o.id.length > 64 || o.id === me || typeof o.username !== 'string' || !USERNAME.test(o.username)) continue;
-    if (!here.has(o.id) && here.size >= MAX_OTHERS) continue;
+  for (const o of people) {
+    if (o.id === myId) continue;
     here.add(o.id);
     const look = cleanLook(o.look);
     let p = players.get(o.id);
     if (!p) p = players.add(o.id, { username: o.username, look, at: placeFrom(o.at) || startSpot() });
-    else if (p.name !== o.username || JSON.stringify(p.look) !== JSON.stringify(look)) players.restyle(o.id, { username: o.username, look });
+    else if (p.name !== o.username || p.look.skin !== look.skin || p.look.hair !== look.hair || p.look.shirt !== look.shirt) players.restyle(o.id, { username: o.username, look });
     // a new move: walk there from wherever we last saw them
     const to = placeFrom(o.to);
     if (to && Number.isFinite(o.t) && o.t !== p.lastMove) { p.lastMove = o.t; players.walk(o.id, to); }
@@ -156,7 +187,7 @@ function paintLobby() {
   const people = players.all().sort((a, b) => (b.mine - a.mine) || a.name.localeCompare(b.name));
   lobbyBody.innerHTML = `
     <p class="lede">${others ? t('members.lobby.count', { count: people.length }) : t('members.lobby.alone')}</p>
-    ${village ? '' : `<p class="small">${t('members.setup.offline')}</p>`}
+    ${full ? `<p class="small">${t('members.lobby.full', { max: MAX_IN_VILLAGE })}</p>` : village ? '' : `<p class="small">${t('members.setup.offline')}</p>`}
     <ul class="lobby-list">${people.map((p) => `<li><button type="button" data-who="${esc(p.id)}">
       <img src="${portrait(p.look)}" alt=""><b>${esc(p.name)}</b>${p.mine ? ` <span class="small">${t('members.lobby.you')}</span>` : ''}</button></li>`).join('')}</ul>
     <p class="small">${t('members.lobby.tapToFind')}</p>`;

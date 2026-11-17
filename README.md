@@ -65,6 +65,9 @@ the scale of everything else.
 `/sprites.html` (on the dev server) is a sprite sheet for trying out new art.
 
 Villagers can be clicked (they talk) or dragged and dropped somewhere else.
+The people among them stay put for 20 seconds, then walk home on their own,
+round the buildings and over the bridge if they need to (`src/ui/homing.js`).
+Pigeons, ducks and the cat are happy wherever they land.
 
 ## How it’s put together
 
@@ -82,7 +85,7 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `src/pixel/map.js` | Assembles the map (one `<g id="loc-…">` per building) |
 | `src/pixel/interior.js` | The room kit: floor, walls, windows, furniture, seated people |
 | `src/pixel/interiors.js` | One cosy isometric room per building, and who's in it |
-| `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers, `room.js` (stepping inside) |
+| `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers (`dragsprites.js`) and their walk home (`homing.js`), keeping everyone in depth order (`depth.js`), escaping text for the page (`html.js`), `room.js` (stepping inside) |
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
 | `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
 | `src/config/dates.js` | Big dates no API publishes (the Budget, the King's Speech, by-elections): add them by hand when announced |
@@ -159,6 +162,12 @@ How it works:
   private channel, `village`: *presence* for who’s here and where they’re
   walking, *broadcast* for what they say. Only browsers with an identity can
   join it.
+- **At most 30 at once** (`MAX_IN_VILLAGE` in `src/ui/members.js`). Everyone
+  on the channel carries the time they joined; the first 30 share the map.
+  Anyone after that is told the village is full, leaves the channel (so they
+  add no load), can still look round on their own, and tries again every
+  minute or so. Each browser also sends no more than five Realtime messages a
+  second, and where you're walking at most a few times a second.
 - If Supabase can’t be reached, your character still works in your own
   browser; you just can’t see anyone else, and the site says so.
 
@@ -229,8 +238,14 @@ whatever arrived.
 - `vercel.json` sends a strict Content Security Policy and other security
   headers. `npm run build && npm run preview` serves the build with the same
   headers, so they can be checked locally.
-- Everything from an API is escaped before it reaches the page; colours must
-  be plain hex. Anything read back from browser storage is checked first.
+- Everything from an API, another member or browser storage is escaped
+  (`esc` in `src/ui/html.js`) before it reaches the page; links must be plain
+  `https://` addresses (`safeUrl`), colours plain hex, and ids whole numbers.
+  Anything read back from browser storage is checked first.
+- The limit of 30 on the shared map is kept by each browser, which is enough
+  to stop ordinary crowds overloading Realtime but not someone determined to
+  misbehave: the hard ceiling is Supabase's own limit on Realtime connections
+  for the project's plan.
 
 ## Licence and attribution
 

@@ -6,7 +6,8 @@ import './styles/main.css';
 import { paletteCss } from './config/palette.js';
 import { byId } from './config/locations.js';
 import { CHARACTERS, DROP_LINES, SPLASH_LINES } from './config/characters.js';
-import { mountMap, homeView, ROAM } from './pixel/map.js';
+import { mountMap, homeView, ROAM, buildingFootprints, standsOnBuilding } from './pixel/map.js';
+import { makeWalker } from './pixel/walk.js';
 import { createPanZoom } from './ui/panzoom.js';
 import { initTime, startClock } from './ui/daynight.js';
 import { initPanel, closePanel } from './ui/panel.js';
@@ -27,11 +28,13 @@ initTime();
 const app = document.getElementById('app');
 const svg = mountMap(document.getElementById('map-holder'));
 const panzoom = createPanZoom(svg, { world: ROAM, minW: 140, startView: homeView });
+// the way round the village on foot, for members' characters and villagers going home
+const walker = makeWalker(buildingFootprints(), { avoid: standsOnBuilding });
 startClock(svg);
 
 initHud(document.getElementById('hud'));
 // members: logging in, your character, and everyone else's
-initVillageMembers(svg, panzoom, document.getElementById('hud'));
+initVillageMembers(svg, panzoom, walker, document.getElementById('hud'));
 let wasMember = null;
 let lastLook = '';
 onMember((m) => {
@@ -143,7 +146,7 @@ function activate(target, e) {
 }
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-const carry = initSpriteDrag(svg, panzoom, {
+const carry = initSpriteDrag(svg, panzoom, walker, {
   calm: () => calm.matches,
   onDrop: (el) => showBubble(el, pick(DROP_LINES[el.dataset.kind] || DROP_LINES.default)),
   onSplash: (el) => showBubble(el, SPLASH_LINES[el.dataset.kind] || SPLASH_LINES.default),
@@ -155,7 +158,5 @@ svg.addEventListener('keydown', (e) => {
     if (e.target.closest('[data-loc], [data-char]')) { e.preventDefault(); activate(e.target); }
   }
 });
-panzoom.onChange(() => {});
-
-// handy for later phases and for poking about in the console
-window.village = { openLocation, panzoom };
+// handy for poking about in the console while developing
+if (import.meta.env.DEV) window.village = { openLocation, panzoom, walker };

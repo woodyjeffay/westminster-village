@@ -8,6 +8,8 @@ import { createClient } from '@supabase/supabase-js';
 export function supabaseBackend(url, key) {
   const sb = createClient(url, key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'wv-identity' },
+    // a ceiling on how much any one browser can send over Realtime, whatever it's asked to do
+    realtime: { params: { eventsPerSecond: 5 } },
   });
 
   return {
@@ -45,13 +47,15 @@ export function supabaseBackend(url, key) {
     /**
      * Join the shared map. `me` is { id, username, look, at, to }.
      * handlers: { update(people), say(id, text), lost() } (`lost`: the connection broke after joining).
+     * Everyone's entry carries `since`, when they joined, so the village can
+     * tell who came first when it's full.
      * Returns { move(at, to), look(username, look), say(text), leave() }.
      */
     async join(me, { update, say, lost }) {
       const ch = sb.channel('village', { config: { private: true, presence: { key: me.id } } });
       const people = () => Object.values(ch.presenceState()).map((list) => list[list.length - 1]);
       ch.on('presence', { event: 'sync' }, () => update(people()))
-        .on('broadcast', { event: 'say' }, ({ payload }) => say(payload.id, payload.text));
+        .on('broadcast', { event: 'say' }, ({ payload }) => say(payload?.id, payload?.text));
       let joined = false, left = false;
       try {
         await new Promise((resolve, reject) => ch.subscribe((status, err) => {
@@ -62,13 +66,19 @@ export function supabaseBackend(url, key) {
           }
         }));
       } catch (e) { left = true; sb.removeChannel(ch); throw e; }
-      let state = { ...me };
+      let state = { ...me, since: Date.now() };
       await ch.track(state);
+      // where you are is sent at most a few times a second, however fast you click: the latest wins
+      let pending = 0, sentAt = 0;
+      const send = () => { pending = 0; sentAt = Date.now(); if (!left) ch.track(state); };
       return {
-        move: (at, to) => { state = { ...state, at, to, t: Date.now() }; return ch.track(state); },
+        move: (at, to) => {
+          state = { ...state, at, to, t: Date.now() };
+          if (!pending) pending = setTimeout(send, Math.max(0, sentAt + 300 - Date.now()));
+        },
         look: (username, look) => { state = { ...state, username, look }; return ch.track(state); },
         say: (text) => ch.send({ type: 'broadcast', event: 'say', payload: { id: me.id, text } }),
-        leave: () => { left = true; return sb.removeChannel(ch); },
+        leave: () => { left = true; clearTimeout(pending); return sb.removeChannel(ch); },
       };
     },
   };

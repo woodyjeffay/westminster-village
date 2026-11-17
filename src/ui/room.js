@@ -61,7 +61,7 @@ function load(loc, mine) {
     stage.innerHTML = art(loc.id, data);
     const notes = NOTES[loc.id];
     notesEl.innerHTML = (source === 'sample' ? `<p class="sample-stamp">${t('rooms.everyRoom.sampleData')}</p>` : '') +
-      notes.html(data, loc) + SOURCES[source](at);
+      (notes ? notes.html(data, loc) : `<p class="lede">${loc.blurb}</p>`) + SOURCES[source](at);
     tidy = notes?.wire?.(notesEl, data) || null;
   }).catch(() => {
     if (mine !== visit) return;
@@ -109,7 +109,6 @@ export function initRoom(parent, { back }) {
 
 export const roomOpen = () => current;
 
-/** open the room for `loc`, irising out from `from` = {x, y} in screen pixels */
 /** redraw just the picture of the room you're in (when your character changes, say) */
 export function redrawRoomArt() {
   if (current && !el.hidden) stage.innerHTML = art(current, shown);
@@ -122,6 +121,7 @@ export function refreshRoom(byId) {
   load(byId[current], ++visit);
 }
 
+/** open the room for `loc`, irising out from `from` = {x, y} in screen pixels */
 export function enterRoom(loc, from) {
   const o = from || { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   el.style.setProperty('--ox', `${Math.round(o.x)}px`);

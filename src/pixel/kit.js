@@ -12,17 +12,27 @@ export const SHADOW = 'shadow';
 // outline pixels are marked, not just coloured, so a sprite can be scaled up and outlined afresh
 export const OUT = 'outline';
 
+// Each pixel is kept under one number made from its x and y (much quicker
+// than a "x,y" string: drawing the village sets and reads millions of them).
+// Coordinates must be whole numbers within ±32768.
+const SPAN = 65536, MID = 32768;
+const cell = (x, y) => (y + MID) * SPAN + (x + MID);
+
 export class Pix {
   constructor() { this.px = new Map(); }
-  set(x, y, c) { this.px.set(`${x},${y}`, c); }
-  get(x, y) { return this.px.get(`${x},${y}`); }
-  has(x, y) { return this.px.has(`${x},${y}`); }
+  set(x, y, c) { this.px.set(cell(x, y), c); }
+  get(x, y) { return this.px.get(cell(x, y)); }
+  has(x, y) { return this.px.has(cell(x, y)); }
   /** set only where nothing's been drawn yet */
-  under(x, y, c) { if (!this.has(x, y)) this.set(x, y, c); }
-  *each() { for (const [k, c] of this.px) { const [x, y] = k.split(',').map(Number); yield [x, y, c]; } }
+  under(x, y, c) { const k = cell(x, y); if (!this.px.has(k)) this.px.set(k, c); }
+  /** every pixel drawn, as [x, y, colour], in the order first drawn */
+  *each() { for (const [k, c] of this.px) yield [(k % SPAN) - MID, Math.floor(k / SPAN) - MID, c]; }
   bounds() {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const [x, y] of this.each()) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    for (const k of this.px.keys()) {
+      const x = (k % SPAN) - MID, y = Math.floor(k / SPAN) - MID;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
     return { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 };
   }
 
@@ -182,10 +192,14 @@ export function toImage(pix, mode = 'day') {
     cache.set(c, v);
     return v;
   };
-  for (const [x, y, c] of pix.each()) {
-    const i = ((y - b.y0) * b.w + (x - b.x0)) * 4;
-    const [r, g, bl, a] = rgba(c);
-    img.data[i] = r; img.data[i + 1] = g; img.data[i + 2] = bl; img.data[i + 3] = a;
+  const data = img.data;
+  const paint = (i, [r, g, bl, a]) => { data[i] = r; data[i + 1] = g; data[i + 2] = bl; data[i + 3] = a; };
+  if (pix instanceof Raster) {
+    // a dense grid covers exactly its bounds, so its cells are already in the image's order
+    const pal = pix.pal.map((c) => (c ? rgba(c) : null));
+    for (let i = 0; i < pix.cells.length; i++) { const v = pal[pix.cells[i]]; if (v) paint(i * 4, v); }
+  } else {
+    for (const [x, y, c] of pix.each()) paint(((y - b.y0) * b.w + (x - b.x0)) * 4, rgba(c));
   }
   ctx.putImageData(img, 0, 0);
   return { href: canvas.toDataURL('image/png'), x: b.x0, y: b.y0, w: b.w, h: b.h };

@@ -2,15 +2,15 @@
 // and little pixel icons for the buttons. Both are crisp inline SVG.
 
 import { textPixels, GLYPH_H } from '../pixel/font.js';
+import { esc } from './html.js';
 
 const INK = '#2a2433';
-const attr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** a line of text in the pixel font (capitals), `scale` screen pixels per font pixel */
 export function pixelText(text, { scale = 3, colour = INK, label = text } = {}) {
   const { pixels, width } = textPixels(text);
   const rects = pixels.map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1"/>`).join('');
-  return `<svg class="px-text" viewBox="0 0 ${width} ${GLYPH_H}" width="${width * scale}" height="${GLYPH_H * scale}" fill="${colour}" shape-rendering="crispEdges" role="img" aria-label="${attr(label)}">${rects}</svg>`;
+  return `<svg class="px-text" viewBox="0 0 ${width} ${GLYPH_H}" width="${width * scale}" height="${GLYPH_H * scale}" fill="${colour}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}">${rects}</svg>`;
 }
 
 // k = ink, y = gold

@@ -11,16 +11,13 @@ import { person } from '../pixel/props.js';
 import { Pix, dayNight, upscale } from '../pixel/kit.js';
 import { textPixels } from '../pixel/font.js';
 import { SKIN, HAIR, SHIRT, cleanLook } from '../config/avatar.js';
-import { toScreen, fromScreen } from '../pixel/walk.js';
+import { toScreen, fromScreen, stepAlong, waddle, SPEED } from '../pixel/walk.js';
+import { restack } from './depth.js';
+import { esc } from './html.js';
+import { t } from '../copy/index.js';
 
-const SPEED = 46;        // world units a second: a gentle waddle
-const STRIDE = 8.3;      // world units walked per waddle, one way and back (about a third of a second)
-const ROCK = 6;          // how far they rock from side to side, in degrees
-const TURN = 0.5;        // how much of each step must head across the screen before you turn to face that way
 const SAY_FOR = 7000;    // how long words stay above someone's head
 const INK = '#2b2420', PAPER = '#fbf9f1';
-
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
  * A member's character, as SVG, standing at (0, 0). The outer group is the
@@ -33,16 +30,6 @@ function figure(look) {
   const l = cleanLook(look);
   const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair] }), 2);
   return `<g class="waddle"><g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g></g>`;
-}
-
-/** rock someone's waddle to match how far they've walked; `still` eases them back upright */
-function waddle(p, still) {
-  const target = still ? 0 : ROCK * Math.sin((p.walked / STRIDE) * Math.PI);
-  p.rock = still ? (p.rock || 0) * 0.6 : target;
-  if (Math.abs(p.rock) < 0.2) p.rock = 0;
-  const lift = Math.abs(p.rock) / ROCK; // a little bob at each end of the rock
-  p.el.querySelector('.waddle')?.setAttribute('transform', p.rock ? `translate(0 ${(-lift).toFixed(2)}) rotate(${p.rock.toFixed(2)})` : '');
-  return p.rock !== 0;
 }
 
 /** a small pixel tag with their username, just below their feet */
@@ -58,40 +45,19 @@ function tag(name, mine) {
   return `<g class="player-tag" transform="translate(${-Math.round(w / 2)} 3)">${dayNight(pix)}</g>`;
 }
 
-export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
+export function createPlayers(svg, walker) {
   const things = svg.querySelector('#things');
   const layer = document.createElement('div');
   layer.className = 'say-layer';
   layer.setAttribute('aria-live', 'polite');
   svg.parentElement.appendChild(layer);
-  const players = new Map(); // id → { el, at:[wx,wy], path:[], name, look, mine, bubble, sortY }
+  const players = new Map(); // id → { el, at:[wx,wy], path:[], name, look, mine, facing, walked, rock, bubble }
   let frame = 0;
-
-  // Everything on the map is kept in order, back to front, by how far down it
-  // stands (data-y), so the first thing further down than y is found by halving.
-  function firstBelow(y, self) {
-    const list = things.children;
-    let lo = 0, hi = list.length;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (Number(list[mid].dataset.y) > y) hi = mid; else lo = mid + 1;
-    }
-    let next = list[lo] || null;
-    if (next === self) next = next.nextElementSibling;
-    return next;
-  }
 
   function place(p) {
     const [sx, sy] = toScreen(...p.at);
     p.el.setAttribute('transform', `translate(${Math.round(sx)} ${Math.round(sy)})`);
-    // keep them in the right place among the buildings, so they can walk behind things
-    const y = Math.round(sy);
-    if (y !== p.sortY) {
-      p.sortY = y;
-      p.el.dataset.y = y;
-      const next = firstBelow(y, p.el);
-      if (p.el.nextSibling !== next) things.insertBefore(p.el, next || null);
-    }
+    restack(things, p.el, sy); // in the right place among the buildings, so they can walk behind things
   }
 
   function draw(p) {
@@ -99,15 +65,16 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
       `<rect class="hit" x="-12" y="-30" width="24" height="34" fill="transparent"/>`;
   }
 
+  const label = (p) => p.el.setAttribute('aria-label', p.mine ? `${p.name} ${t('members.lobby.you')}` : p.name);
+
   function add(id, { username, look, at }, mine = false) {
     const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     el.setAttribute('class', `player${mine ? ' me' : ''}`);
     el.dataset.player = id;
-    el.setAttribute('aria-label', `${username}${mine ? ' (you)' : ''}`);
-    const p = { id, el, at: [...at], path: [], name: username, look, mine, facing: 1, sortY: null };
+    const p = { id, el, at: [...at], path: [], name: username, look, mine, facing: 1, walked: 0, rock: 0 };
     players.set(id, p);
+    label(p);
     draw(p);
-    things.appendChild(el);
     place(p);
     return p;
   }
@@ -115,48 +82,43 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
   function remove(id) {
     const p = players.get(id);
     if (!p) return;
-    p.el.remove(); p.bubble?.el.remove();
+    p.el.remove();
+    if (p.bubble) { clearTimeout(p.bubble.timer); p.bubble.el.remove(); }
     players.delete(id);
   }
+
+  const run = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(tick); } };
 
   function walk(id, to) {
     const p = players.get(id);
     if (!p) return [];
     p.path = walker.route(p.at, to);
-    if (p.path.length) p.el.classList.add('walking');
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (p.path.length) run();
     return p.path;
   }
 
-  let last = performance.now();
+  const rock = (p, still) => {
+    const tr = waddle(p, still);
+    p.el.querySelector('.waddle')?.setAttribute('transform', tr);
+    return p.rock !== 0;
+  };
+
+  let last = 0;
   function tick(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    let moving = false;
+    let busy = false;
     for (const p of players.values()) {
-      if (!p.path.length) continue;
-      moving = true;
-      let step = SPEED * dt;
-      p.walked = (p.walked || 0) + step;
-      while (step > 0 && p.path.length) {
-        const [tx, ty] = p.path[0];
-        const dx = tx - p.at[0], dy = ty - p.at[1], d = Math.hypot(dx, dy);
-        // facing: left or right on screen (screen x is world x − world y); only turn
-        // when clearly heading the other way, so walking straight up or down doesn't flicker
-        const across = (dx - dy) / (d || 1);
-        const face = across < -TURN ? -1 : across > TURN ? 1 : p.facing;
-        if (face !== p.facing) { p.facing = face; p.el.querySelector('.player-art')?.classList.toggle('left', face < 0); }
-        if (d <= step) { p.at = [tx, ty]; p.path.shift(); step -= d; }
-        else { p.at = [p.at[0] + (dx / d) * step, p.at[1] + (dy / d) * step]; step = 0; }
-      }
-      place(p);
-      waddle(p, false);
-      if (!p.path.length) { p.el.classList.remove('walking'); p.walked = 0; p.onArrive?.(); }
+      if (p.path.length) {
+        busy = true;
+        if (stepAlong(p, SPEED * dt)) p.el.querySelector('.player-art')?.classList.toggle('left', p.facing < 0);
+        place(p);
+        rock(p, false);
+        if (!p.path.length) { p.walked = 0; p.onArrive?.(); }
+      } else if (p.rock && rock(p, true)) busy = true; // just stopped: settling back upright
+      if (p.bubble) { busy = true; follow(p); }
     }
-    // anyone who's just stopped settles back upright
-    for (const p of players.values()) if (!p.path.length && p.rock && waddle(p, true)) moving = true;
-    for (const p of players.values()) if (p.bubble) follow(p);
-    frame = moving || [...players.values()].some((p) => p.bubble) ? requestAnimationFrame(tick) : 0;
+    frame = busy ? requestAnimationFrame(tick) : 0;
   }
 
   // ── words above heads ─────────────────────────────────────────────────
@@ -190,8 +152,7 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
     clearTimeout(p.bubble.timer);
     p.bubble.timer = setTimeout(() => { p.bubble?.el.remove(); p.bubble = null; }, SAY_FOR);
     follow(p);
-    onBubbleOpen?.(p);
-    if (!frame) frame = requestAnimationFrame(tick);
+    run();
   }
 
   return {
@@ -202,7 +163,7 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
       const p = players.get(id);
       if (!p) return;
       p.name = username; p.look = look;
-      p.el.setAttribute('aria-label', `${username}${p.mine ? ' (you)' : ''}`);
+      label(p);
       draw(p);
     },
     /** the ground point under a point on the map (in map units) */

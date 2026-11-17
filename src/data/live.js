@@ -39,20 +39,20 @@ async function nextSitting(house) {
 
 async function parties(house) {
   const d = await get('members', `/api/Parties/StateOfTheParties/${house}/${ymd(new Date())}`, { ttl: 60 });
-  return d.items.map(({ value: v }) => ({ name: v.party.name, short: v.party.abbreviation, seats: v.total, colour: hex(v.party.backgroundColour) }))
+  return d.items.map(({ value: v }) => ({ name: v.party.name, short: v.party.abbreviation, seats: Number(v.total) || 0, colour: hex(v.party.backgroundColour) }))
     .sort((a, b) => b.seats - a.seats);
 }
 
 async function commonsDivisions(take = 6, searchTerm) {
   const d = await get('commonsvotes', '/data/divisions.json/search' + qs({ 'queryParameters.take': take, 'queryParameters.searchTerm': searchTerm }), { ttl: 10 });
-  return d.map((x) => ({ id: x.DivisionId, title: x.Title, date: at(x.Date), ayes: Number(x.AyeCount) || 0, noes: Number(x.NoCount) || 0, passed: Number(x.AyeCount) > Number(x.NoCount) }));
+  return d.map((x) => ({ id: Number(x.DivisionId) || 0, title: x.Title, date: at(x.Date), ayes: Number(x.AyeCount) || 0, noes: Number(x.NoCount) || 0, passed: Number(x.AyeCount) > Number(x.NoCount) }));
 }
 
 /** MPs whose name matches */
 export async function searchMPs(name) {
   if (name.trim().length < 2) return [];
   const d = await get('members', '/api/Members/Search' + qs({ Name: name.trim(), House: 1, IsCurrentMember: true, take: 8 }), { ttl: 60 });
-  return d.items.map(({ value: m }) => ({ id: m.id, name: m.nameDisplayAs, seat: m.latestHouseMembership?.membershipFrom, party: m.latestParty?.name, colour: hex(m.latestParty?.backgroundColour) }));
+  return d.items.map(({ value: m }) => ({ id: Number(m.id) || 0, name: m.nameDisplayAs, seat: m.latestHouseMembership?.membershipFrom, party: m.latestParty?.name, colour: hex(m.latestParty?.backgroundColour) }));
 }
 
 /** how an MP voted in their most recent divisions */
@@ -67,7 +67,7 @@ export async function mpForPostcode(postcode) {
   const c = d.items?.[0]?.value;
   const m = c?.currentRepresentation?.member?.value;
   if (!m) return null;
-  return { id: m.id, name: m.nameDisplayAs, seat: c.name, party: m.latestParty?.name, colour: hex(m.latestParty?.backgroundColour) };
+  return { id: Number(m.id) || 0, name: m.nameDisplayAs, seat: c.name, party: m.latestParty?.name, colour: hex(m.latestParty?.backgroundColour) };
 }
 
 async function commons() {
@@ -87,7 +87,7 @@ async function lords() {
   const divisions = divs.map((x) => ({ title: x.title, date: at(x.date), contents: Number(x.authoritativeContentCount) || 0, notContents: Number(x.authoritativeNotContentCount) || 0, govWin: x.isGovernmentWin }));
   const pingPong = (bills.items || [])
     .filter((b) => /consideration of .*amendments/i.test(b.currentStage?.description || ''))
-    .map((b) => ({ id: b.billId, title: b.shortTitle, with: b.currentStage.house, stage: b.currentStage.description, url: `https://bills.parliament.uk/bills/${b.billId}` }));
+    .map((b) => ({ id: Number(b.billId) || 0, title: b.shortTitle, with: b.currentStage.house, stage: b.currentStage.description, url: `https://bills.parliament.uk/bills/${Number(b.billId) || 0}` }));
   return { sitting, divisions, pingPong };
 }
 
@@ -102,13 +102,13 @@ async function committees() {
       committee: e.committees.map((c) => c.name).join(' and '),
       room: e.location || '',
       topics: e.committeeBusinesses.map((b) => b.title),
-      url: e.committees[0] ? `https://committees.parliament.uk/committee/${e.committees[0].id}` : null,
+      url: e.committees[0] ? `https://committees.parliament.uk/committee/${Number(e.committees[0].id) || 0}` : null,
     }));
   const seen = new Set(), inquiries = [];
   for (const e of d.items) for (const b of e.committeeBusinesses || []) {
     if (!b.type?.isInquiry || seen.has(b.id)) continue;
     seen.add(b.id);
-    inquiries.push({ title: b.title, committee: e.committees.map((c) => c.name).join(' and '), since: b.openDate ? at(b.openDate) : null, url: `https://committees.parliament.uk/work/${b.id}` });
+    inquiries.push({ title: b.title, committee: e.committees.map((c) => c.name).join(' and '), since: b.openDate ? at(b.openDate) : null, url: `https://committees.parliament.uk/work/${Number(b.id) || 0}` });
   }
   return { sessions: sessions.slice(0, 8), inquiries: inquiries.slice(0, 10) };
 }
@@ -172,8 +172,27 @@ async function downing() {
   return { statements, sign: shorten(statements[0]?.title.replace(/:.*$/, '') || 'Statement', 24), reshuffle };
 }
 
+/** the ministers page cut down to what the Cabinet room uses (the whole answer is a few megabytes) */
+const ministersOnly = (d) => {
+  const person = (m) => ({ title: m.title, content_id: m.content_id, base_path: m.base_path });
+  const links = d?.links || {};
+  return {
+    links: {
+      ordered_ministerial_departments: (links.ordered_ministerial_departments || []).map((x) => ({
+        title: x.title, base_path: x.base_path, links: { ordered_ministers: (x.links?.ordered_ministers || []).map(person) },
+      })),
+      ordered_cabinet_ministers: (links.ordered_cabinet_ministers || []).map((m) => ({
+        ...person(m),
+        links: { role_appointments: (m.links?.role_appointments || []).filter((r) => r.details?.current).map((r) => ({
+          details: { current: true }, links: { role: (r.links?.role || []).map((role) => ({ title: role.title, details: { seniority: role.details?.seniority } })) },
+        })) },
+      })),
+    },
+  };
+};
+
 async function cabinet() {
-  const d = await get('govcontent', '/api/content/government/ministers', { ttl: 60 });
+  const d = await get('govcontent', '/api/content/government/ministers', { ttl: 60, keepOnly: ministersOnly });
   const depts = d.links.ordered_ministerial_departments || [];
   const deptOf = (id) => depts.find((x) => (x.links?.ordered_ministers || []).some((m) => m.content_id === id));
   const list = (d.links.ordered_cabinet_ministers || []).map((m) => {
@@ -287,7 +306,7 @@ async function quangos() {
 export async function searchBills(term) {
   if (term.trim().length < 2) return [];
   const d = await get('bills', '/api/v1/Bills' + qs({ SearchTerm: term.trim(), SortOrder: 'DateUpdatedDescending', take: 8 }), { ttl: 30 });
-  return d.items.map((b) => ({ id: b.billId, title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? t('rooms.your-office.act') : ''), house: b.currentHouse }));
+  return d.items.map((b) => ({ id: Number(b.billId) || 0, title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? t('rooms.your-office.act') : ''), house: b.currentHouse }));
 }
 
 /** a bill's current stage, for the things you follow */

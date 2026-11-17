@@ -29,7 +29,8 @@ export function initPanel(parent) {
   bodyEl = el.querySelector('.panel-body');
   tabEl = el.querySelector('.panel-tab');
   el.querySelector('#panel-close').addEventListener('click', closePanel);
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) closePanel(); });
+  // Escape closes the panel (and only the panel: a room behind it stays open)
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen() && !e.defaultPrevented) { e.preventDefault(); closePanel(); } });
 }
 
 export const isOpen = () => el.classList.contains('open');

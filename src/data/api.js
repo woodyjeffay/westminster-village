@@ -33,9 +33,11 @@ function keep(key, value, ttl) {
 
 /**
  * GET a JSON resource from one of the APIs.
- * `ttl` is how long to trust the answer, in minutes.
+ * `ttl` is how long to trust the answer, in minutes. `keepOnly`, if given,
+ * cuts the answer down to what's needed before it's kept (some answers are
+ * megabytes, of which a room uses a few fields).
  */
-export async function get(name, path, { ttl = 5, timeout = 12000 } = {}) {
+export async function get(name, path, { ttl = 5, timeout = 12000, keepOnly = (v) => v } = {}) {
   const url = urlFor(name, path);
   const hit = remember(url);
   if (hit) return hit.value;
@@ -44,7 +46,7 @@ export async function get(name, path, { ttl = 5, timeout = 12000 } = {}) {
   try {
     const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
     if (!r.ok) throw new Error(`${name} answered ${r.status}`);
-    const value = await r.json();
+    const value = keepOnly(await r.json());
     keep(url, value, ttl * MINUTES);
     return value;
   } finally {

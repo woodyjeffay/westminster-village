@@ -6,8 +6,8 @@ import { loadBill, proposeBill, withdrawBill, reach, journey, cleanTitle } from 
 import { whitePaper, billPaper, actPaper } from './art.js';
 import { pixelText } from '../ui/pixelui.js';
 import { t, tList, tGroup } from '../copy/index.js';
+import { esc } from '../ui/html.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const longDay = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const shortDay = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const HOUSE = tGroup('bill.houses');

@@ -6,16 +6,16 @@ import { openPanel } from './panel.js';
 import { mpForPostcode } from '../data/index.js';
 import { pixelText, pixelIcon, isoFrame } from './pixelui.js';
 import { t, tList } from '../copy/index.js';
+import { esc, safeUrl } from './html.js';
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const SUN = pixelIcon('sun');
 const MOON = pixelIcon('moon');
 
 /** who built the village: their name, linked to their page if the copy file gives one (help.builderLink) */
 function builder() {
-  const name = esc(t('help.builder')), url = t('help.builderLink');
-  return /^https:\/\/[^\s"<>]+$/.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${name}</a>` : name;
+  const name = esc(t('help.builder')), url = safeUrl(t('help.builderLink'));
+  return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${name}</a>` : name;
 }
 
 const HELP = `

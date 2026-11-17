@@ -1,6 +1,6 @@
 // Speech bubbles for the villagers.
 
-let el, timer, anchor;
+let el, timer, anchor, frame = 0;
 
 export function initBubble(parent) {
   el = document.createElement('div');
@@ -26,6 +26,7 @@ export function showBubble(target, text) {
   place();
   clearTimeout(timer);
   timer = setTimeout(hideBubble, 5200);
+  if (!frame) frame = requestAnimationFrame(follow);
 }
 
 export function hideBubble() {
@@ -34,8 +35,7 @@ export function hideBubble() {
   clearTimeout(timer);
 }
 
-// keep the bubble attached while its owner strolls about
-(function follow() {
-  if (anchor) place();
-  requestAnimationFrame(follow);
-})();
+// keep the bubble attached while its owner strolls about (only while it's showing)
+function follow() {
+  if (anchor) { place(); frame = requestAnimationFrame(follow); } else frame = 0;
+}

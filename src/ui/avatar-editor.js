@@ -7,8 +7,8 @@ import { toImage, upscale } from '../pixel/kit.js';
 import { SKIN, HAIR, SHIRT, DEFAULT_LOOK, cleanLook, USERNAME } from '../config/avatar.js';
 import { t } from '../copy/index.js';
 import { usernameFree, saveProfile, member } from '../auth/index.js';
+import { esc } from './html.js';
 
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** a picture of a character, as a data URL, for previews */
 export function portrait(look) {

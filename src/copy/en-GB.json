@@ -797,7 +797,8 @@
       "alone": "Nobody else is here just now. Your character’s holding the fort.",
       "you": "(you)",
       "tapToFind": "Tap someone to find them on the map.",
-      "joinFirst": "Make a character to see who’s in the village, and to be seen yourself."
+      "joinFirst": "Make a character to see who’s in the village, and to be seen yourself.",
+      "full": "The village is full just now: {max} people are already walking about. You can still look round and go inside; you’ll join the others as soon as someone leaves."
     },
     "join": {
       "button": "Join in",

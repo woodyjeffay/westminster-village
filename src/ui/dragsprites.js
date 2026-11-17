@@ -1,13 +1,18 @@
 // Pick up a villager and put them down somewhere else.
 // A tap still makes them talk; a drag carries them. Drop one in the river and
-// they scramble back to where they came from (ducks are happy to stay).
+// they scramble back to where they came from (ducks are happy to stay). The
+// people among them walk home after a while (see ./homing.js).
+
+import { restack } from './depth.js';
+import { createHoming, standing } from './homing.js';
 
 const LIFT = 6; // px of movement before a press becomes a carry
 
-export function initSpriteDrag(svg, panzoom, { onDrop, onSplash, calm }) {
+export function initSpriteDrag(svg, panzoom, walker, { onDrop, onSplash, calm }) {
   const things = svg.querySelector('#things');
   const carried = svg.querySelector('#carried');
   const water = svg.querySelector('#river-water');
+  const homing = createHoming(things, walker, { calm });
   let drag = null, dragged = false;
 
   const place = (holder, x, y) => {
@@ -18,8 +23,7 @@ export function initSpriteDrag(svg, panzoom, { onDrop, onSplash, calm }) {
   // put the villager back among the buildings at the right depth
   function settle(holder, x, y) {
     place(holder, x, y);
-    const after = [...things.children].find((el) => Number(el.dataset.y) > y);
-    things.insertBefore(holder, after || null);
+    restack(things, holder, y);
     holder.classList.remove('carried');
     const stroll = holder.firstElementChild;
     stroll.style.animationDelay = '0s';
@@ -28,11 +32,9 @@ export function initSpriteDrag(svg, panzoom, { onDrop, onSplash, calm }) {
 
   function begin(e) {
     const { holder } = drag;
-    const stroll = holder.firstElementChild;
-    // where they actually are right now, mid-stroll
-    const m = new DOMMatrixReadOnly(getComputedStyle(stroll).transform);
-    const x = Number(holder.dataset.x) + m.e, y = Number(holder.dataset.y) + m.f;
-    stroll.classList.add('held');
+    homing.lift(holder);
+    const [x, y] = standing(holder); // where they actually are right now, mid-stroll
+    holder.firstElementChild.classList.add('held');
     drag.from = [x, y];
     const [mx, my] = panzoom.toMap(e.clientX, e.clientY);
     drag.off = [mx - x, my - y];
@@ -61,6 +63,7 @@ export function initSpriteDrag(svg, panzoom, { onDrop, onSplash, calm }) {
     dragged = false;
     const sprite = e.target.closest?.('.sprite');
     if (!sprite || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (sprite.closest('.char').classList.contains('carried')) return; // still scrambling out of the river
     drag = { sprite, holder: sprite.closest('.char'), id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false };
   });
 
@@ -84,9 +87,13 @@ export function initSpriteDrag(svg, panzoom, { onDrop, onSplash, calm }) {
     const wet = water.isPointInFill(new DOMPoint(x, y));
     if (wet && kind !== 'duck') {
       onSplash?.(d.sprite);
-      setTimeout(() => glideBack(d.holder, [x, y], d.from, () => settle(d.holder, d.from[0], d.from[1])), calm() ? 0 : 650);
+      setTimeout(() => glideBack(d.holder, [x, y], d.from, () => {
+        settle(d.holder, d.from[0], d.from[1]);
+        homing.putDown(d.holder, kind); // back where they were picked up, which may not be home
+      }), calm() ? 0 : 650);
     } else {
       settle(d.holder, x, y);
+      homing.putDown(d.holder, kind);
       onDrop?.(d.sprite);
     }
   };

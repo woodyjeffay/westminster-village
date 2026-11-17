@@ -10,8 +10,8 @@ import { membersOnly, wireMembersOnly, isMember } from '../ui/members.js';
 import { mountAvatarEditor } from '../ui/avatar-editor.js';
 import { billHtml, wireBill } from '../bill/ui.js';
 import { t, tList } from '../copy/index.js';
+import { esc, safeUrl } from '../ui/html.js';
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const longDay = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const time = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
@@ -27,10 +27,11 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   raw: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
 };
-const debounce = (fn, ms = 300) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+/** call `fn(e, stale)` once typing pauses; `stale()` is true once newer typing has overtaken it (so a slow answer never replaces a newer one) */
+const asYouType = (fn, ms = 300) => { let t, n = 0; return (e) => { clearTimeout(t); const mine = ++n; t = setTimeout(() => fn(e, () => mine !== n), ms); }; };
 
 const pill = (text, colour = 'paper2') => `<span class="pill" style="--pill:${colour.startsWith('#') ? colour : `var(--c-${colour})`}">${esc(text)}</span>`;
-const link = (url, text) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${text}</a>` : text);
+const link = (url, text) => { const u = safeUrl(url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : text; };
 const h3 = (t) => `<h3>${t}</h3>`;
 // every room opens with what the place is for, and how it works with the others
 const lede = (loc) => `<p class="lede">${esc(loc.blurb)}</p>` + (loc.does ? `<div class="card learn">
@@ -103,16 +104,18 @@ const commons = {
       try { out.innerHTML = mpCard(mp) + votesList(await d.mpVotes(mp.id)); } catch { out.innerHTML = mpCard(mp) + oops(); }
     };
     let found = [];
-    el.querySelector('#mp-q').addEventListener('input', debounce(async (e) => {
+    el.querySelector('#mp-q').addEventListener('input', asYouType(async (e, stale) => {
       const q = e.target.value;
       if (q.trim().length < 2) { results.innerHTML = ''; return; }
       results.innerHTML = busy(t('rooms.everyRoom.looking'));
       try {
-        found = await d.searchMPs(q);
+        const list = await d.searchMPs(q);
+        if (stale()) return;
+        found = list;
         results.innerHTML = found.length ? `<ul class="picks">${found.map((m, i) => `<li><button type="button" data-i="${i}"><i style="background:${esc(m.colour)}"></i>${esc(m.name)} <span class="small">${esc(m.seat)}</span></button></li>`).join('')}</ul>` : `<p class="small">${t('rooms.commons.noSuchMp')}</p>`;
-      } catch { results.innerHTML = oops(); }
+      } catch { if (!stale()) results.innerHTML = oops(); }
     }));
-    results.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) show(found[b.dataset.i]); });
+    results.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); const mp = b && found[b.dataset.i]; if (mp) show(mp); });
     el.querySelector('#mp-mine')?.addEventListener('click', async () => {
       out.innerHTML = busy(t('rooms.commons.findingYourMp'));
       try { const mp = await d.mpForPostcode(store.raw('wv:postcode')); if (mp) show(mp); else out.innerHTML = oops(t('rooms.commons.noMpForPostcode')); } catch { out.innerHTML = oops(); }
@@ -236,19 +239,23 @@ const library = {
     wireMembersOnly(el);
     if (!isMember()) return;
     const out = el.querySelector('#hansard-out');
+    let asked = 0; // only the latest search is shown, however the answers arrive
     el.querySelector('#hansard-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const q = el.querySelector('#hansard-q').value.trim();
+      const q = el.querySelector('#hansard-q').value.trim(), mine = ++asked;
       if (!q) { out.innerHTML = ''; return; }
       out.innerHTML = busy(t('rooms.library.pullingVolumes'));
       let res;
-      try { res = await d.search(q); } catch { out.innerHTML = oops(t('rooms.library.outOfReach')); return; }
+      try { res = await d.search(q); } catch { if (mine === asked) out.innerHTML = oops(t('rooms.library.outOfReach')); return; }
+      if (mine !== asked) return;
       const max = Math.max(1, ...res.years.map((y) => y.count));
       const cols = ['lords', 'commons', 'blue', 'mustard', 'plum', 'teal', 'coral'];
-      const re = new RegExp(res.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+      // the word picked out wherever it's said (matched in the plain text, then each piece escaped)
+      const re = new RegExp(`(${res.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+      const marked = (text) => text.split(re).map((part, i) => (i % 2 ? `<mark>${esc(part)}</mark>` : esc(part))).join('');
       out.innerHTML = `<p class="small">${t('rooms.library.howOften', { word: esc(res.word) })}</p>
         <div class="spines" role="img" aria-label="${t('aria.mentionsByYear')}">${res.years.map((y, i) => `<div class="spine-col"><span class="spine-bar" style="height:${Math.max(4, (y.count / max) * 100)}%;background:var(--c-${cols[i % cols.length]})" title="${y.year}: ${num(y.count)}"></span><small>’${String(y.year).slice(2)}</small></div>`).join('')}</div>
-        ${res.quotes.map((q) => `<blockquote class="quote"><p>${esc(q.text).replace(re, (m) => `<mark>${m}</mark>`)}</p><footer>${esc(q.who)}, ${link(q.url, esc(q.debate))}, ${day(q.date)} ${q.date.getFullYear()}</footer></blockquote>`).join('') || `<p class="small">${t('rooms.library.nobodySaidIt')}</p>`}`;
+        ${res.quotes.map((q) => `<blockquote class="quote"><p>${marked(q.text)}</p><footer>${esc(q.who)}, ${link(q.url, esc(q.debate))}, ${day(q.date)} ${q.date.getFullYear()}</footer></blockquote>`).join('') || `<p class="small">${t('rooms.library.nobodySaidIt')}</p>`}`;
     });
   },
 };
@@ -282,6 +289,12 @@ const signpost = {
 // ── your office ─────────────────────────────────────────────────────────
 
 const FOLLOW = 'wv:following';
+/** what you follow, as kept in this browser: only well-formed entries (bills and MPs have whole-number ids) */
+const following = () => {
+  const f = store.get(FOLLOW, []);
+  return (Array.isArray(f) ? f : []).filter((x) => x && (x.type === 'bill' || x.type === 'mp') && Number.isInteger(x.id) && x.id > 0 && typeof x.label === 'string')
+    .slice(0, 30).map(({ type, id, label }) => ({ type, id, label: label.slice(0, 200) }));
+};
 const yourOffice = {
   html: (d, loc) => `${lede(loc)}
     ${isMember() ? `${h3(t('members.look.heading'))}<div id="my-look"></div>` : ''}
@@ -299,7 +312,7 @@ const yourOffice = {
     // things you follow, each with its latest news
     const list = el.querySelector('#following'), results = el.querySelector('#follow-results');
     const render = () => {
-      const f = store.get(FOLLOW, []).filter((x) => x && x.type && x.id);
+      const f = following();
       if (!f.length) { list.innerHTML = `<p class="small">${t('rooms.your-office.nothingYet')}</p>`; return; }
       list.innerHTML = f.map((x, i) => `<div class="card follow-card" data-i="${i}"><button class="unfollow" type="button" aria-label="${t('aria.stopFollowing', { label: esc(x.label) })}" data-drop="${i}">×</button>
         <p class="card-title">${esc(x.label)}</p><div class="follow-news">${busy()}</div></div>`).join('');
@@ -319,23 +332,24 @@ const yourOffice = {
     list.addEventListener('click', (e) => {
       const b = e.target.closest('[data-drop]');
       if (!b) return;
-      const f = store.get(FOLLOW, []); f.splice(Number(b.dataset.drop), 1); store.set(FOLLOW, f); render();
+      const f = following(); f.splice(Number(b.dataset.drop), 1); store.set(FOLLOW, f); render();
     });
     let found = [];
-    el.querySelector('#follow-q')?.addEventListener('input', debounce(async (e) => {
+    el.querySelector('#follow-q')?.addEventListener('input', asYouType(async (e, stale) => {
       const q = e.target.value;
       if (q.trim().length < 2) { results.innerHTML = ''; return; }
       results.innerHTML = busy(t('rooms.everyRoom.looking'));
       try {
         const [bills, mps] = await Promise.all([d.searchBills(q), d.searchMPs(q)]);
+        if (stale()) return;
         found = [...bills.map((b) => ({ type: 'bill', id: b.id, label: b.title, note: b.stage })), ...mps.map((m) => ({ type: 'mp', id: m.id, label: m.name, note: m.seat }))];
         results.innerHTML = found.length ? `<ul class="picks">${found.map((x, i) => `<li><button type="button" data-i="${i}">${pill(x.type === 'bill' ? t('rooms.your-office.bill') : t('rooms.your-office.mp'))} ${esc(x.label)} <span class="small">${esc(x.note || '')}</span></button></li>`).join('')}</ul>` : `<p class="small">${t('rooms.your-office.nothingByThatName')}</p>`;
-      } catch { results.innerHTML = oops(); }
+      } catch { if (!stale()) results.innerHTML = oops(); }
     }));
     results?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-i]');
       if (!b) return;
-      const x = found[b.dataset.i], f = store.get(FOLLOW, []);
+      const x = found[b.dataset.i], f = following();
       if (!x) return;
       if (!f.some((y) => y.type === x.type && y.id === x.id)) f.push({ type: x.type, id: x.id, label: x.label });
       store.set(FOLLOW, f);
