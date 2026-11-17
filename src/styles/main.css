@@ -882,11 +882,13 @@ html.in-room .say-layer { display: none; }
 }
 .say-bubble b { display: block; font: 800 11px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: #6b5f78; }
 .say-bubble::after {
-  content: ''; position: absolute; left: 50%; bottom: -12px;
+  content: ''; position: absolute; left: var(--tail, 50%); bottom: -12px;
   width: 12px; height: 12px; margin-left: -6px;
   background: var(--px-ink);
   clip-path: polygon(0 0, 100% 0, 100% 33%, 66% 33%, 66% 66%, 33% 66%, 33% 100%, 0 100%);
 }
+/* below them, when there's no room above: the tail points up */
+.say-bubble.below::after { bottom: auto; top: -12px; transform: scaleY(-1); }
 
 /* the say box and the account menu: slabs over the map */
 .say-form, .account-menu { position: absolute; font-family: var(--sans); isolation: isolate; }
@@ -958,3 +960,22 @@ html.in-room .say-layer { display: none; }
   }
   #my-mp.expanded .sticky-close { display: grid; place-items: center; position: absolute; top: 8px; right: 10px; width: 34px; height: 34px; padding: 0 0 4px; font: 800 20px/1 var(--sans); }
 }
+
+/* the lobby: who's here */
+.lobby-btn { position: relative; }
+.lobby-count {
+  position: absolute; top: -6px; right: -6px; z-index: 2;
+  min-width: 22px; height: 22px; padding: 0 5px; display: grid; place-items: center;
+  font: 800 12px/1 var(--sans); color: var(--px-ink);
+  background: var(--px-gold); border: 3px solid var(--px-ink);
+}
+.lobby-count[hidden] { display: none; }
+.lobby-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
+.lobby-list button {
+  all: unset; box-sizing: border-box; width: 100%; cursor: pointer;
+  display: flex; align-items: center; gap: 12px; padding: 6px 12px;
+  background: #fff; border: 3px solid var(--px-ink); box-shadow: 3px 3px 0 var(--px-ink);
+  font: 600 15px var(--sans);
+}
+.lobby-list button:hover, .lobby-list button:focus-visible { background: #fff3c9; }
+.lobby-list img { width: 22px; height: 34px; image-rendering: pixelated; object-fit: contain; }

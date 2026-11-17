@@ -27,6 +27,9 @@ const ICONS = {
     '..kkkkk..', '.kk...kk.', '.......kk', '......kk.', '....kkk..', '....kk...', '.........', '....kk...', '....kk...',
   ],
   // w = white
+  people: [
+    '..kkk...kkk..', '.kwwwk.kwwwk.', '.kwwwk.kwwwk.', '..kkk...kkk..', '.............', 'kkkkkk.kkkkkk', 'kwwwwk.kwwwwk', 'kwwwwk.kwwwwk', 'kkkkkk.kkkkkk',
+  ],
   say: [
     'kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwkkkkkkkwk', 'kwwwwwwwwwk', 'kwkkkkkwwwk', 'kwwwwwwwwwk', 'kkkkwkkkkkk', '...kwk.....', '...kk......',
   ],

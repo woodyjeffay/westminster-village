@@ -164,8 +164,17 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
     const r = p.el.querySelector('.player-art')?.getBoundingClientRect();
     const host = layer.getBoundingClientRect();
     if (!r || !r.width) return;
-    const b = p.bubble.el;
-    b.style.transform = `translate(${Math.round(r.left + r.width / 2 - host.left - b.offsetWidth / 2)}px, ${Math.round(r.top - host.top - b.offsetHeight - 8)}px)`;
+    const b = p.bubble.el, w = b.offsetWidth, h = b.offsetHeight, edge = 8;
+    // above their head, kept inside the screen: slid sideways at the edges,
+    // and dropped below their feet if there's no room above (the tail follows them)
+    const cx = r.left + r.width / 2 - host.left;
+    const x = Math.min(Math.max(cx - w / 2, edge), host.width - w - edge);
+    const above = r.top - host.top - h - 10, below = r.bottom - host.top + 22;
+    const flip = above < edge && below + h < host.height - edge;
+    const y = flip ? below : Math.min(Math.max(above, edge), host.height - h - edge);
+    b.classList.toggle('below', flip);
+    b.style.setProperty('--tail', `${Math.round(Math.min(Math.max(cx - x, 14), w - 14))}px`);
+    b.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 
   function say(id, text) {

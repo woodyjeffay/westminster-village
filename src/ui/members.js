@@ -44,6 +44,11 @@ function startSpot() {
 
 /** slide the map so your character is in view */
 function lookAt(p) {
+  // finding someone from inside a room goes back out to the map first
+  if (document.documentElement.classList.contains('in-room')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
   const r = p.el.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight;
   if (!r.width) return;
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -104,6 +109,7 @@ function leave() {
   village = null;
   joinedAs = null;
   players?.clear();
+  paintLobby();
 }
 
 /** everyone on the map now, from the shared channel */
@@ -124,6 +130,41 @@ function others(list) {
     if (to && Number.isFinite(o.t) && o.t !== p.lastMove) { p.lastMove = o.t; players.walk(o.id, to); }
   }
   for (const p of players.all()) if (!p.mine && !here.has(p.id)) players.remove(p.id);
+  paintLobby();
+}
+
+// ── the lobby: who's here ─────────────────────────────────────────────
+
+let lobbyBody = null;
+function openLobby() {
+  lobbyBody = openPanel({ title: t('members.lobby.title'), accent: 'teal', id: 'lobby', html: '', onClose: () => { lobbyBody = null; } });
+  paintLobby();
+}
+
+/** the count on the lobby button, and the list in the lobby if it's open */
+function paintLobby() {
+  const others = players ? players.all().filter((p) => !p.mine).length : 0;
+  const count = lobbyBtn?.querySelector('.lobby-count');
+  if (count) { count.hidden = !others; count.textContent = others > 99 ? '99+' : String(others); }
+  if (lobbyBtn) lobbyBtn.setAttribute('aria-label', others ? t('members.lobby.buttonCount', { count: others }) : t('members.lobby.button'));
+  if (!lobbyBody?.isConnected) return;
+  if (!isMember()) {
+    lobbyBody.innerHTML = `<p>${t('members.lobby.joinFirst')}</p><button class="pill-btn" type="button" data-join>${t('members.only.button')}</button>`;
+    lobbyBody.querySelector('[data-join]').addEventListener('click', makeCharacter);
+    return;
+  }
+  const people = players.all().sort((a, b) => (b.mine - a.mine) || a.name.localeCompare(b.name));
+  lobbyBody.innerHTML = `
+    <p class="lede">${others ? t('members.lobby.count', { count: people.length }) : t('members.lobby.alone')}</p>
+    ${village ? '' : `<p class="small">${t('members.setup.offline')}</p>`}
+    <ul class="lobby-list">${people.map((p) => `<li><button type="button" data-who="${esc(p.id)}">
+      <img src="${portrait(p.look)}" alt=""><b>${esc(p.name)}</b>${p.mine ? ` <span class="small">${t('members.lobby.you')}</span>` : ''}</button></li>`).join('')}</ul>
+    <p class="small">${t('members.lobby.tapToFind')}</p>`;
+  lobbyBody.querySelectorAll('[data-who]').forEach((b) => b.addEventListener('click', () => {
+    const p = players.get(b.dataset.who);
+    closePanel();
+    if (p) lookAt(p);
+  }));
 }
 
 function heard(id, text) {
@@ -159,7 +200,7 @@ function sayIt(text) {
 
 // ── the buttons ───────────────────────────────────────────────────────
 
-let accountBtn, sayBtn, sayForm, menu;
+let accountBtn, sayBtn, sayForm, menu, lobbyBtn;
 function buildHud() {
   const corner = hud.querySelector('.bottom-right') || hud;
   accountBtn = document.createElement('button');
@@ -177,8 +218,17 @@ function buildHud() {
   sayBtn.title = t('members.say.button');
   sayBtn.addEventListener('click', () => toggleSay(true));
   corner.prepend(sayBtn);
-  // the same isometric slabs as the other buttons (drawn once both are in place)
-  requestAnimationFrame(() => { isoFrame(accountBtn, 8); isoFrame(sayBtn, 8); });
+
+  lobbyBtn = document.createElement('button');
+  lobbyBtn.className = 'round-btn lobby-btn';
+  lobbyBtn.type = 'button';
+  lobbyBtn.innerHTML = `<span class="btn-face">${pixelIcon('people')}</span><span class="lobby-count" hidden></span>`;
+  lobbyBtn.setAttribute('aria-label', t('members.lobby.button'));
+  lobbyBtn.title = t('members.lobby.button');
+  lobbyBtn.addEventListener('click', openLobby);
+  corner.prepend(lobbyBtn);
+  // the same isometric slabs as the other buttons (drawn once they're all in place)
+  requestAnimationFrame(() => { isoFrame(accountBtn, 8); isoFrame(sayBtn, 8); isoFrame(lobbyBtn, 8); });
 
   sayForm = document.createElement('form');
   sayForm.className = 'say-form';

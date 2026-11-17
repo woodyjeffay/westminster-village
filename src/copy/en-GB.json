@@ -788,6 +788,17 @@
   },
   "members": {
     "_note": "Making your character, and talking on the map. {name} and {what} are filled in by the site; keep them.",
+    "lobby": {
+      "_note": "Who’s here: the button with two people on it. {count} is how many.",
+      "button": "Who’s here",
+      "buttonCount": "Who’s here: {count} others",
+      "title": "Who’s here",
+      "count": "{count} in the village right now.",
+      "alone": "Nobody else is here just now. Your character’s holding the fort.",
+      "you": "(you)",
+      "tapToFind": "Tap someone to find them on the map.",
+      "joinFirst": "Make a character to see who’s in the village, and to be seen yourself."
+    },
     "join": {
       "button": "Join in",
       "label": "Make your character and join in"
