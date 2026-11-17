@@ -65,15 +65,35 @@ async function changed(state) {
   joinedAs = id;
   const at = startSpot();
   lookAt(players.add(id, { username: p.username, look: p.look, at }, true));
+  connect(id, 0);
+}
+
+// Joining the shared map can fail now and then (Supabase is busy, or the
+// connection drops), so keep trying, waiting a little longer each time.
+let retry = 0;
+async function connect(id, attempt) {
+  clearTimeout(retry);
+  if (joinedAs !== id) return; // they've started again, or gone
+  const me = players.get(id), p = member().profile;
   try {
-    village = await joinVillage({ id, username: p.username, look: p.look, at, to: null }, { update: others, say: heard });
+    const v = await joinVillage({ id, username: p.username, look: p.look, at: me.at, to: null }, { update: others, say: heard, lost: () => reconnect(id) });
+    if (joinedAs !== id) { v?.leave(); return; }
+    village = v;
   } catch (e) {
-    console.error('Couldn’t join the shared map', e);
-    village = null;
+    if (attempt === 0) console.warn('Couldn’t join the shared map yet; trying again', e);
+    retry = setTimeout(() => connect(id, attempt + 1), Math.min(60000, 2000 * 2 ** attempt));
   }
+}
+function reconnect(id) {
+  if (joinedAs !== id) return;
+  village?.leave();
+  village = null;
+  for (const o of players.all()) if (!o.mine) players.remove(o.id);
+  retry = setTimeout(() => connect(id, 1), 2000);
 }
 
 function leave() {
+  clearTimeout(retry);
   village?.leave();
   village = null;
   joinedAs = null;

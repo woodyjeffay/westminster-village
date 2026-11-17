@@ -164,7 +164,9 @@ How it works:
    by the row-level security). To use another project, put its two values in
    `.env.local` (see `.env.example`).
 2. **Database.** In *SQL Editor*, run `supabase/migrations/0001_members.sql`
-   once. It makes the `profiles` table and the rules for the map channel.
+   once (the `profiles` table and the rules for the map channel), then
+   `0002_start_again.sql` (lets *Start again* delete your character, freeing
+   the username).
 3. **Anonymous sign-ins.** In *Authentication → Sign In / Providers*, turn on
    **Allow anonymous sign-ins**. That’s what gives each browser its identity.
    Supabase limits how many a single connection can make per hour

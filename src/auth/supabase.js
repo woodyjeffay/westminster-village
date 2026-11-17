@@ -19,8 +19,12 @@ export function supabaseBackend(url, key) {
       if (error) throw error;
       return made.user.id;
     },
-    /** forget this browser's identity (a new one is made next time) */
-    async forget() { await sb.auth.signOut({ scope: 'local' }); },
+    /** forget this browser: delete its character (freeing the username), then its identity */
+    async forget() {
+      const { data } = await sb.auth.getSession();
+      if (data.session) await sb.from('profiles').delete().eq('id', data.session.user.id);
+      await sb.auth.signOut({ scope: 'local' });
+    },
 
     async profile(id) {
       const { data, error } = await sb.from('profiles').select('id, username, skin, hair, shirt').eq('id', id).maybeSingle();
@@ -40,24 +44,31 @@ export function supabaseBackend(url, key) {
 
     /**
      * Join the shared map. `me` is { id, username, look, at, to }.
-     * handlers: { update(people), say(id, text) }. Returns { move(at, to), look(username, look), say(text), leave() }.
+     * handlers: { update(people), say(id, text), lost() } (`lost`: the connection broke after joining).
+     * Returns { move(at, to), look(username, look), say(text), leave() }.
      */
-    async join(me, { update, say }) {
+    async join(me, { update, say, lost }) {
       const ch = sb.channel('village', { config: { private: true, presence: { key: me.id } } });
       const people = () => Object.values(ch.presenceState()).map((list) => list[list.length - 1]);
       ch.on('presence', { event: 'sync' }, () => update(people()))
         .on('broadcast', { event: 'say' }, ({ payload }) => say(payload.id, payload.text));
-      await new Promise((resolve, reject) => ch.subscribe((status, err) => {
-        if (status === 'SUBSCRIBED') resolve();
-        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') reject(err || new Error(status));
-      }));
+      let joined = false, left = false;
+      try {
+        await new Promise((resolve, reject) => ch.subscribe((status, err) => {
+          if (status === 'SUBSCRIBED') { joined = true; resolve(); }
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            if (!joined) reject(err || new Error(status));
+            else if (!left) { left = true; lost?.(); }
+          }
+        }));
+      } catch (e) { left = true; sb.removeChannel(ch); throw e; }
       let state = { ...me };
       await ch.track(state);
       return {
         move: (at, to) => { state = { ...state, at, to, t: Date.now() }; return ch.track(state); },
         look: (username, look) => { state = { ...state, username, look }; return ch.track(state); },
         say: (text) => ch.send({ type: 'broadcast', event: 'say', payload: { id: me.id, text } }),
-        leave: () => sb.removeChannel(ch),
+        leave: () => { left = true; return sb.removeChannel(ch); },
       };
     },
   };
