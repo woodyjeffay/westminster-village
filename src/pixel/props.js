@@ -101,8 +101,6 @@ export function person(o = {}) {
     '.ll.ll.',
     '.kk.kk.',
   ];
-  // mid-stride (for walking): legs apart, feet out
-  if (o.step) rows.splice(-3, 3, '.ll.ll.', 'll...ll', 'kk...kk');
   if (o.hat === 'top') rows.unshift('.kkkkk.', '..kkk..');
   // a bearskin: a tall, furry black hat
   if (o.hat === 'bearskin') { rows.unshift('.kkkkk.', '.kkkkk.', '.kkkkk.', '.kkkkk.'); rows[4] = '.kkkkk.'; rows[5] = '.kkkkk.'; }

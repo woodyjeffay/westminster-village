@@ -14,7 +14,8 @@ import { SKIN, HAIR, SHIRT, cleanLook } from '../config/avatar.js';
 import { toScreen, fromScreen } from '../pixel/walk.js';
 
 const SPEED = 46;        // world units a second: a gentle waddle
-const STRIDE = 7;        // world units walked per step (feet together, then apart)
+const STRIDE = 8.3;      // world units walked per waddle, one way and back (about a third of a second)
+const ROCK = 6;          // how far they rock from side to side, in degrees
 const TURN = 0.5;        // how much of each step must head across the screen before you turn to face that way
 const SAY_FOR = 7000;    // how long words stay above someone's head
 const INK = '#2b2420', PAPER = '#fbf9f1';
@@ -22,18 +23,26 @@ const INK = '#2b2420', PAPER = '#fbf9f1';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /**
- * A member's character, as SVG, standing at (0, 0): two poses, standing and
- * mid-stride (a pixel higher), which walking flips between step by step.
- * The steps are counted by the code as they walk, not by a CSS animation, so
- * nothing resets them when the character is moved about in the page.
+ * A member's character, as SVG, standing at (0, 0). The outer group is the
+ * waddle: walking rocks it from side to side about their feet. The code sets
+ * that rock as they go, from how far they've walked, rather than a CSS
+ * animation (which restarted, and jerked, every time a walking character
+ * was moved about in the page as they passed in front of and behind things).
  */
 function figure(look) {
   const l = cleanLook(look);
-  const pose = (step) => {
-    const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair], step }), 2);
-    return `<g class="${step ? 'pose-step' : 'pose-stand'}" transform="translate(${-s.anchor[0]} ${-s.anchor[1] - (step ? 2 : 0)})">${dayNight(s.pix)}</g>`;
-  };
-  return pose(false) + pose(true);
+  const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair] }), 2);
+  return `<g class="waddle"><g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g></g>`;
+}
+
+/** rock someone's waddle to match how far they've walked; `still` eases them back upright */
+function waddle(p, still) {
+  const target = still ? 0 : ROCK * Math.sin((p.walked / STRIDE) * Math.PI);
+  p.rock = still ? (p.rock || 0) * 0.6 : target;
+  if (Math.abs(p.rock) < 0.2) p.rock = 0;
+  const lift = Math.abs(p.rock) / ROCK; // a little bob at each end of the rock
+  p.el.querySelector('.waddle')?.setAttribute('transform', p.rock ? `translate(0 ${(-lift).toFixed(2)}) rotate(${p.rock.toFixed(2)})` : '');
+  return p.rock !== 0;
 }
 
 /** a small pixel tag with their username, just below their feet */
@@ -141,9 +150,11 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
         else { p.at = [p.at[0] + (dx / d) * step, p.at[1] + (dy / d) * step]; step = 0; }
       }
       place(p);
-      p.el.classList.toggle('step', Math.floor(p.walked / STRIDE) % 2 === 1 && p.path.length > 0);
-      if (!p.path.length) { p.el.classList.remove('walking', 'step'); p.walked = 0; p.onArrive?.(); }
+      waddle(p, false);
+      if (!p.path.length) { p.el.classList.remove('walking'); p.walked = 0; p.onArrive?.(); }
     }
+    // anyone who's just stopped settles back upright
+    for (const p of players.values()) if (!p.path.length && p.rock && waddle(p, true)) moving = true;
     for (const p of players.values()) if (p.bubble) follow(p);
     frame = moving || [...players.values()].some((p) => p.bubble) ? requestAnimationFrame(tick) : 0;
   }

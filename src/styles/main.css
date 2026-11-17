@@ -868,9 +868,7 @@ button.cal-day:focus-visible { outline: 3px solid #b23a3a; outline-offset: 1px; 
 /* characters on the map */
 .player .player-art { transform-box: fill-box; transform-origin: 50% 100%; }
 .player .player-art.left { transform: scaleX(-1); }
-/* walking: standing and mid-stride, flipped step by step (see figure() in src/ui/players.js) */
-.player .pose-step, .player.step .pose-stand { display: none; }
-.player.step .pose-step { display: inline; }
+/* walking: the waddle is set by the code as they walk (see figure() in src/ui/players.js) */
 
 /* what people say: the same pixel bubble as the villagers' */
 .say-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
