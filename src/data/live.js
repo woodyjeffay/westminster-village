@@ -299,8 +299,8 @@ export async function billStage(id) {
 // your office still opens if Parliament can't be reached: the bill simulator needs nothing live
 async function yourOffice() {
   const soon = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]);
-  const [divs, seats] = await Promise.allSettled([soon(commonsDivisions(1)), soon(parties(1))]);
-  return { dotd: divs.value?.[0] || null, parties: seats.value || null, searchBills, searchMPs, billStage, mpVotes };
+  const [seats] = await Promise.allSettled([soon(parties(1))]);
+  return { parties: seats.value || null, searchBills, searchMPs, billStage, mpVotes };
 }
 
 const treasury = () => deptNews('hm-treasury');

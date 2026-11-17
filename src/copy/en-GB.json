@@ -1,5 +1,5 @@
 {
-  "_readme": "Every word on the site lives in this file. To change some words, edit the text on the right of a colon and leave the name on the left (the key) exactly as it is; save, and the site picks it up. Anything in curly brackets, like {name} or {date}, is filled in by the site, so keep those as they are (you can move them around the sentence), keep any <b>…</b> tags in pairs, and use typographic apostrophes and quotes (’ “ ”) rather than straight ones. Keys starting with an underscore, like this one, are notes and are never shown.",
+  "_readme": "Every word on the site lives in this file. To change some words, edit the text on the right of a colon and leave the name on the left (the key) exactly as it is; save, and the site picks it up. Anything in curly brackets, like {name} or {date}, is filled in by the site, so keep those as they are (you can move them around the sentence), keep any <b>…</b> tags in pairs, and use typographic apostrophes and quotes (’ “ ”) rather than straight ones. Keys starting with an underscore, like this one, are notes and are never shown. To remove a piece of text altogether, leave it empty (\"\"): the heading, line, button or list item that held it goes too.",
 
   "meta": {
     "_note": "The page title (shown on the browser tab) and the description search engines show. vite.config.js copies them into index.html when the site is built or served.",
@@ -35,7 +35,6 @@
       "Drag to wander. Scroll or pinch to zoom.",
       "Click a building to step inside.",
       "Click a local (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.",
-      "Tab moves between buildings; Enter goes in; Esc comes back out.",
       ""
     ],
     "disclaimer": ""
@@ -546,20 +545,6 @@
         "lines": ["That’s you, {name}. Make yourself at home.", "Propose a bill from your desk, and follow it all the way to Royal Assent.", "Fancy a new look? Change it under Your character."]
       },
       "actor": { "name": "Your cat", "lines": ["Mrow. Propose a bill. I’ll sit on it.", "Purr. This is the comfiest office in Westminster."] },
-      "divisionOfTheDay": "The Division of the day",
-      "mostRecentVote": "The most recent Commons vote, {date}",
-      "makeYourGuess": "Did it pass? Make your guess:",
-      "itPassed": "It passed",
-      "itFell": "It fell",
-      "right": "Right!",
-      "notThisTime": "Not this time.",
-      "result": "{verdict} It {outcome}, {ayes} to {noes}.",
-      "passed": "passed",
-      "fell": "fell",
-      "streak": "Streak: {count} {days} · {link}",
-      "day": "day",
-      "days": "days",
-      "theFullDivision": "the full division",
       "following": "Things I’m following",
       "addABillOrMp": "Add a bill or an MP. (Saved in this browser only.)",
       "findABillOrMp": "Find a bill or an MP",
@@ -775,6 +760,7 @@
     "villager": "{name}. Click to chat, drag to move.",
     "myMp": "My MP",
     "showOrHideMyMp": "Show or hide My MP",
+    "closeMyMp": "Close My MP",
     "dayAndNight": "Switch between day and night",
     "helpAndAbout": "Help and about",
     "closePanel": "Close panel",
@@ -820,7 +806,6 @@
       "shirt": "T-shirt",
       "save": "Save my look",
       "saved": "Saved. That’s you!",
-      "reset": "Back to the default",
       "previewAlt": "How your character looks",
       "heading": "Your character"
     },

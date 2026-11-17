@@ -70,7 +70,7 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 
 | Where | What |
 | --- | --- |
-| `src/copy/en-GB.json` | Every word on screen, in one file to edit by hand (see its `_readme`). `npm run check:copy` checks it against the code |
+| `src/copy/en-GB.json` | Every word on screen, in one file to edit by hand (see its `_readme`). Leave a piece of text empty (`""`) and the element that held it disappears. `npm run check:copy` checks it against the code |
 | `src/config/locations.js` | Every clickable place and its room (its words are in `src/copy/en-GB.json`) |
 | `src/config/characters.js` | The villagers (what they say is in `src/copy/en-GB.json`) |
 | `src/config/palette.js` | One named palette; dusk and night colours are derived from it |

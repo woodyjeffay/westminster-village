@@ -75,9 +75,18 @@ function stickyNote(root) {
     store.set(PC_KEY, raw.slice(0, -3) + ' ' + raw.slice(-3));
     render();
   });
+  // On a phone the note folds away to just its heading; open, it drops below the
+  // title, and closes with its × button, a tap anywhere else, or Escape.
+  const open = (on) => {
+    note.classList.toggle('expanded', on);
+    note.querySelector('.sticky-toggle').setAttribute('aria-expanded', String(on));
+  };
+  document.addEventListener('click', (e) => { if (note.classList.contains('expanded') && !note.contains(e.target)) open(false); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && note.classList.contains('expanded')) open(false); });
   note.addEventListener('click', (e) => {
     if (e.target.id === 'mp-change') { store.set(PC_KEY, null); render(); note.querySelector('#mp-postcode')?.focus(); }
-    if (e.target.closest('.sticky-toggle')) note.classList.toggle('expanded');
+    if (e.target.closest('.sticky-toggle')) open(!note.classList.contains('expanded'));
+    if (e.target.closest('.sticky-close')) open(false);
   });
   render();
 }
@@ -89,7 +98,8 @@ export function initHud(root) {
     </header>
 
     <section class="sticky" id="my-mp" aria-label="${t('aria.myMp')}">
-      <button type="button" class="sticky-toggle" aria-label="${t('aria.showOrHideMyMp')}"><h2>${pixelText(t('myMp.heading'), { scale: 3 })}</h2></button>
+      <button type="button" class="sticky-toggle" aria-label="${t('aria.showOrHideMyMp')}" aria-expanded="false"><h2>${pixelText(t('myMp.heading'), { scale: 3 })}</h2></button>
+      <button type="button" class="round-btn small sticky-close" aria-label="${t('aria.closeMyMp')}">×</button>
       <div class="sticky-body"></div>
     </section>
 

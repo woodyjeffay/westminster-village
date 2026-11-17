@@ -36,18 +36,32 @@ export function fill(text, vars, key = text) {
   });
 }
 
+/**
+ * What a blank piece of text ("") comes back as: an invisible marker. Any
+ * element whose only text is this marker is taken off the page (see
+ * src/ui/prune.js), so blanking a heading or a button in the copy file
+ * removes it, rather than leaving an empty box.
+ */
+export const BLANK = '\u2063';
+const isBlank = (v) => typeof v === 'string' && !v.trim();
+
 /** the words at `key`, with any {placeholders} filled in from `vars` */
 export function t(key, vars) {
   const v = lookup(key);
   if (typeof v !== 'string') { missing(key, v === undefined ? 'missing key' : 'not a piece of text'); return key; }
+  if (isBlank(v)) return BLANK;
   return fill(v, vars, key);
 }
 
-/** the list at `key` */
-export function tList(key) {
+/**
+ * The list at `key`, without any blank entries (so a blank line is never
+ * said, and a blank tip never shown). `keepBlanks` keeps them, for lists whose
+ * entries must stay in step (the days of the week on the calendar).
+ */
+export function tList(key, { keepBlanks = false } = {}) {
   const v = lookup(key);
   if (!Array.isArray(v)) { missing(key, v === undefined ? 'missing key' : 'not a list'); return [key]; }
-  return v;
+  return keepBlanks ? v.map((x) => (isBlank(x) ? BLANK : x)) : v.filter((x) => !isBlank(x));
 }
 
 /** the group of keys and values at `key`, without its _notes */

@@ -62,7 +62,7 @@ function calendar(j) {
         : `<span class="cal-day">${d}</span>`;
     }
     html += `<div class="cal-month"><p class="cal-name">${m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>
-      <div class="cal-grid">${tList('bill.calendar.weekdays').map((w) => `<b>${w}</b>`).join('')}${cells}</div></div>`;
+      <div class="cal-grid">${tList('bill.calendar.weekdays', { keepBlanks: true }).map((w) => `<b>${w}</b>`).join('')}${cells}</div></div>`;
   }
   return `<div class="cal">${html}</div>
     <p class="cal-key"><span class="key gov"></span>${t('bill.calendar.government')} <span class="key commons"></span>${t('bill.calendar.commons')} <span class="key lords"></span>${t('bill.calendar.lords')} <span class="key both"></span>${t('bill.calendar.both')} <span class="key crown"></span>${t('bill.calendar.theKing')}</p>`;

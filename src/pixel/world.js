@@ -12,6 +12,8 @@
 //   right bank: the Opposition, pressure groups, the Library, the quangos…
 // The ground runs on past every edge, so the map fills the screen.
 
+
+import { HIDDEN } from '../config/locations.js';
 export const T = 16;          // world units per tile
 export const LAND = 2;        // the top of a land tile (water sits lower)
 export const WATER = -1;      // the top of the water
@@ -110,8 +112,8 @@ export const TILES = (() => {
     for (let x = corner[0] + x0; x <= corner[0] + x1; x += 8) for (let y = corner[1] + y0; y <= corner[1] + y1; y += 8) pave(x, y);
   };
   // a path from each building across to its riverside walk
-  for (const p of Object.values(PLACES)) {
-    if (p.path === false) continue;
+  for (const [id, p] of Object.entries(PLACES)) {
+    if (p.path === false || HIDDEN.has(id)) continue; // no path to a place that's off the map
     across(p.v, p.u, riverU(p.v) + p.side * (WALK - 0.5));
   }
   // forecourts along the fronts of the Palace and Whitehall, each joined to the walk

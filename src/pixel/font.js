@@ -27,7 +27,8 @@ export const GLYPH_W = 5, GLYPH_H = 7;
 export function textPixels(text) {
   const out = [];
   let x = 0;
-  for (const ch of text.toUpperCase().replace(/[‘’]/g, "'")) {
+  // (the invisible marker for blank copy, \u2063, draws nothing)
+  for (const ch of text.toUpperCase().replace(/[‘’]/g, "'").replace(/\u2063/g, '')) {
     const g = G[ch] ?? G[' '];
     for (let i = 0; i < 35; i++) if (g[i] === '#') out.push([x + (i % 5), Math.floor(i / 5)]);
     x += ch === ' ' ? 4 : GLYPH_W + 1;

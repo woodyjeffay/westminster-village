@@ -375,33 +375,20 @@ export function palace() {
  * placards outside ready for the next announcement.
  */
 export function opposition() {
+  // a plain blue office, with white bands and a coral front door
   const pix = new Pix();
-  const W = 26, D = 16, H = 18, NAVY = '#52659a';
-  const b = walls(pix, 0, 0, 0, W, D, H, NAVY);
+  const W = 26, D = 16, H = 18, BLUE = '#4f6fb0';
+  const b = walls(pix, 0, 0, 0, W, D, H, BLUE);
   for (let u = 0; u < W; u++) { b.left(u, 9, B.white); b.left(u, H - 1, B.white); }
   for (let u = 0; u < D; u++) { b.right(u, 9, B.white); b.right(u, H - 1, B.white); }
   windows(b.left, { from: 3, to: W - 2, every: 5, v0: 11, h: 4 });
   windows(b.left, { from: 3, to: 10, every: 5, v0: 3, h: 4 });
   windows(b.left, { from: 18, to: W - 2, every: 5, v0: 3, h: 4 });
   windows(b.right, { from: 3, to: D - 2, every: 5, v0: 3, rows: 2, storey: 8, h: 4 });
-  // a coral door with a white surround
   for (let u = 11; u <= 15; u++) for (let v = 0; v < 8; v++) b.left(u, v, u === 11 || u === 15 || v === 7 ? B.white : B.coral);
   b.left(14, 3, B.gold);
-  const top = roof(pix, 0, 0, H, W, D, B.slate, 'hip', 1);
-  // the megaphone, on a stand, opening towards the river
-  box(pix, 12.5, 7, top - 2, 1, 1, 5, shades(B.black));
-  for (let i = 0; i < 5; i++) { const sz = 2 + i * 1.5; box(pix, 13 - sz / 2, 3 + i * 2, top + 5 - sz / 2, sz, 2, sz, shades(i === 4 ? B.white : B.coral)); }
-  const mouth = box(pix, 9, 13, top + 1, 8, 1, 8, { top: B.white, left: '#3b3550', right: B.stoneLo });
-  for (let u = 0; u < 8; u++) for (const v of [0, 7]) { mouth.left(u, v, B.white); mouth.left(v, u, B.white); }
-  // outside: a lectern, and placards on sticks
-  box(pix, 5, D + 3, 0, 3, 2, 5, shades(B.wood));
-  box(pix, 5, D + 3, 5, 3, 2, 1, shades(B.woodLo));
-  for (const [x, c] of [[17, B.coral], [22, B.mustard]]) {
-    box(pix, x + 1.5, D + 3, 0, 1, 1, 6, shades(B.woodLo));
-    const board = box(pix, x, D + 3, 6, 4, 1, 4, shades(B.paper));
-    for (let u = 1; u < 3; u++) for (let v = 1; v < 3; v++) board.left(u, v, c);
-  }
-  return done(pix, [13, 8], [0, 0, W, D + 4], { tag: [13, D + 7] });
+  roof(pix, 0, 0, H, W, D, B.slate, 'hip', 1);
+  return done(pix, [13, 8], [0, 0, W, D], { tag: [13, D + 3] });
 }
 
 // ── the river ───────────────────────────────────────────────────────────

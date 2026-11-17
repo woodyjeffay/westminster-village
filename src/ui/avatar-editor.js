@@ -50,7 +50,6 @@ export function mountAvatarEditor(el, { setup = false, onSaved } = {}) {
       <p class="form-error" role="alert"></p>
       <div class="editor-actions">
         <button class="pill-btn" type="submit">${(setup ? t('members.setup.save') : t('members.look.save'))}</button>
-        <button class="link-btn" type="button" data-reset>${t('members.look.reset')}</button>
       </div>
     </form>`;
   const form = el.querySelector('form'), img = el.querySelector('.avatar-preview img'), error = el.querySelector('.form-error');
@@ -66,11 +65,6 @@ export function mountAvatarEditor(el, { setup = false, onSaved } = {}) {
     paint();
   });
   input?.addEventListener('input', paint);
-  form.querySelector('[data-reset]').addEventListener('click', () => {
-    look = { ...DEFAULT_LOOK };
-    for (const k of ['skin', 'hair', 'shirt']) form.querySelector(`input[name="${k}"][value="${look[k]}"]`).checked = true;
-    paint();
-  });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     error.textContent = '';

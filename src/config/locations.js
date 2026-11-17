@@ -12,7 +12,9 @@
 
 import { t } from '../copy/index.js';
 
-export const LOCATIONS = [
+// Set `hidden: true` to take a place off the map (its building, sign and room)
+// without deleting it.
+const ALL = [
   // ── left bank: the station, Whitehall, the Palace ─────────────────────
   {
     id: 'station', sign: t('locations.station.sign'), name: t('locations.station.name'),
@@ -108,7 +110,8 @@ export const LOCATIONS = [
     blurb: t('locations.quangos.blurb'),
   },
   {
-    id: 'planning', sign: t('locations.planning.sign'), name: t('locations.planning.name'),
+    // hidden until it has real data (it shows made-up sample projects)
+    id: 'planning', hidden: true, sign: t('locations.planning.sign'), name: t('locations.planning.name'),
     panel: 'planning', accent: 'mustard',
     does: t('locations.planning.does'),
     links: [['cabinet', t('locations.planning.links.cabinet')], ['pressure', t('locations.planning.links.pressure')]],
@@ -137,4 +140,7 @@ export const LOCATIONS = [
   },
 ];
 
+export const LOCATIONS = ALL.filter((l) => !l.hidden);
+/** the ids of places taken off the map */
+export const HIDDEN = new Set(ALL.filter((l) => l.hidden).map((l) => l.id));
 export const byId = Object.fromEntries(LOCATIONS.map((l) => [l.id, l]));

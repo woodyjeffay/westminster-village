@@ -13,6 +13,7 @@ import { initPanel, closePanel } from './ui/panel.js';
 import { initRoom, enterRoom, leaveRoom, roomOpen, refreshRoom, redrawRoomArt } from './ui/room.js';
 import { initBubble, showBubble, hideBubble } from './ui/bubble.js';
 import { initHud } from './ui/hud.js';
+import { watchForBlanks } from './ui/prune.js';
 import { initSpriteDrag } from './ui/dragsprites.js';
 import { initVillageMembers, walkHere, onMember } from './ui/members.js';
 import { loadBill, billLines } from './bill/sim.js';
@@ -95,6 +96,8 @@ function goBack() {
   history.replaceState(null, '', location.pathname + location.search);
   route();
 }
+
+watchForBlanks(); // text left blank in the copy file takes its element with it
 
 window.addEventListener('hashchange', route);
 route();

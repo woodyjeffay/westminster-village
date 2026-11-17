@@ -281,16 +281,11 @@ const signpost = {
 
 // ── your office ─────────────────────────────────────────────────────────
 
-const FOLLOW = 'wv:following', STREAK = 'wv:streak';
+const FOLLOW = 'wv:following';
 const yourOffice = {
   html: (d, loc) => `${lede(loc)}
     ${isMember() ? `${h3(t('members.look.heading'))}<div id="my-look"></div>` : ''}
     ${membersOnly(billHtml(), t('members.only.proposeBill'))}
-    ${d.dotd ? `${h3(t('rooms.your-office.divisionOfTheDay'))}
-    <div class="card" id="dotd"><p class="card-title">${esc(d.dotd.title)}</p><p class="small">${t('rooms.your-office.mostRecentVote', { date: day(d.dotd.date) })}</p>
-      <p class="small">${t('rooms.your-office.makeYourGuess')}</p>
-      <div class="guess"><button class="pill-btn" data-guess="aye">${t('rooms.your-office.itPassed')}</button><button class="pill-btn" data-guess="no">${t('rooms.your-office.itFell')}</button></div>
-      <div id="dotd-out" aria-live="polite"></div></div>` : ''}
     ${h3(t('rooms.your-office.following'))}
     <div id="following"></div>
     ${membersOnly(`<p class="small">${t('rooms.your-office.addABillOrMp')}</p>
@@ -301,25 +296,6 @@ const yourOffice = {
     const look = el.querySelector('#my-look');
     if (look) mountAvatarEditor(look, { onSaved: () => { look.insertAdjacentHTML('beforeend', `<p class="small saved-note" role="status">${t('members.look.saved')}</p>`); } });
     const tidyBill = wireBill(el, d);
-    // the division of the day
-    const out = el.querySelector('#dotd-out');
-    const today = new Date().toDateString();
-    const v = d.dotd;
-    const show = (guess) => {
-      const right = (guess === 'aye') === v.passed;
-      let s = store.get(STREAK, { last: null, count: 0, guessed: null, id: null });
-      if (s.id !== v.id || s.guessed !== today) {
-        const yest = new Date(Date.now() - 864e5).toDateString();
-        s = { id: v.id, last: today, guessed: today, guess, count: right ? (s.last === yest ? s.count + 1 : 1) : 0 };
-        store.set(STREAK, s);
-      }
-      el.querySelectorAll('[data-guess]').forEach((b) => (b.disabled = true));
-      out.innerHTML = `<p>${t('rooms.your-office.result', { verdict: right ? t('rooms.your-office.right') : t('rooms.your-office.notThisTime'), outcome: v.passed ? t('rooms.your-office.passed') : t('rooms.your-office.fell'), ayes: v.ayes, noes: v.noes })}</p>${voteBar(v.ayes, v.noes)}<p class="small">${t('rooms.your-office.streak', { count: `<b>${s.count}</b>`, days: s.count === 1 ? t('rooms.your-office.day') : t('rooms.your-office.days'), link: link(votesUrl(v.id), t('rooms.your-office.theFullDivision')) })}</p>`;
-    };
-    const s = store.get(STREAK, {});
-    if (v && s.id === v.id && s.guessed === today) show(s.guess);
-    el.querySelectorAll('[data-guess]').forEach((b) => b.addEventListener('click', () => show(b.dataset.guess)));
-
     // things you follow, each with its latest news
     const list = el.querySelector('#following'), results = el.querySelector('#follow-results');
     const render = () => {

@@ -189,7 +189,7 @@ function buildings(pending) {
     const [sx, sy] = ground(wx, wy);
     footprint(s, wx, wy);
     drawn.push({ pix: s.pix, ox: sx - s.anchor[0], oy: sy - s.anchor[1], sy, id: loc.id });
-    add(sy, `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" tabindex="0" role="button" aria-label="${loc.full || loc.name}"><g class="building-art">${sprite(s, sx, sy, '', true)}</g></g>`);
+    add(sy, `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" role="button" aria-label="${loc.full || loc.name}"><g class="building-art">${sprite(s, sx, sy, '', true)}</g></g>`);
     // the sign hangs on the building's own front, so it's clear whose it is
     const [tx, ty] = s.tag || [s.anchor[0], s.pix.bounds().y1 + 3];
     pending.push({ loc, x: sx + tx - s.anchor[0], y: sy + ty - s.anchor[1] });
@@ -225,6 +225,7 @@ const TAG_NUDGES = [[0, 0], [6, 0], [-6, 0], [0, 4], [0, -4], [12, 0], [-12, 0],
  */
 function hangTags(pending, tags) {
   for (const t of pending) {
+    if (!textPixels(t.loc.sign || t.loc.name).width) continue; // a blank sign in the copy file: no sign at all
     const w = textPixels(t.loc.sign || t.loc.name).width + 8, h = 14;
     const fits = ([dx, dy]) => {
       const x0 = Math.round(t.x + dx - w / 2), y0 = Math.round(t.y + dy), r = [x0, y0, x0 + w + 1, y0 + h];
@@ -443,7 +444,7 @@ function villagers() {
     const moving = dx || dy;
     const style = moving ? `style="--dx:${dx}px;--dy:${dy}px;animation-duration:${c.dur || 20}s;animation-delay:-${Math.abs(Math.round(sx)) % 7}s"` : '';
     const idle = c.kind === 'pigeon' ? 'hop' : duck ? 'bob' : 'breathe';
-    const inner = `<g class="${moving ? 'stroll' : 'still'}" ${style}><g class="sprite" data-char="${c.id}" data-kind="${c.kind}" tabindex="0" role="button" aria-label="${t('aria.villager', { name: c.name })}">` +
+    const inner = `<g class="${moving ? 'stroll' : 'still'}" ${style}><g class="sprite" data-char="${c.id}" data-kind="${c.kind}" role="button" aria-label="${t('aria.villager', { name: c.name })}">` +
       `<rect x="-14" y="-34" width="28" height="38" fill="transparent"/><g class="${idle}" style="animation-delay:-${Math.round(sy) % 5 / 2}s">${art}</g></g></g>`;
     add(sy, inner, `class="char" id="char-${c.id}" data-x="${Math.round(sx)}" transform="${at(sx, sy)}"`);
   }
