@@ -269,34 +269,20 @@ export async function searchHansard(word) {
   return { word: w, years: years.map((year, i) => ({ year, count: counts[i] || 0 })), quotes };
 }
 
-/** what the Commons debated on this day some years ago (the nearest year it sat) */
-async function onThisDay() {
-  const now = new Date();
-  for (const back of [10, 9, 11, 8, 12, 7, 13, 6, 14, 5]) {
-    const d = new Date(now.getFullYear() - back, now.getMonth(), now.getDate());
-    if (d.getDay() === 0 || d.getDay() === 6) continue;
-    const r = await get('hansard', '/search/debates.json' + qs({ 'queryParameters.startDate': ymd(d), 'queryParameters.endDate': ymd(d), 'queryParameters.house': 'Commons', 'queryParameters.take': 12 }), { ttl: 60 * 24 });
-    const debates = (r.Results || []).filter((x) => !/^(Petition|Prayers|Point of Order|Speaker’s Statement|Business of the House|Oral Answers to Questions)$/i.test(x.Title))
-      .map((x) => ({ title: x.Title, url: hansardUrl('Commons', d, x.DebateSectionExtId, x.Title) }));
-    if (debates.length) return { date: d, debates: debates.slice(0, 6) };
-  }
-  return null;
-}
-
 async function library() {
-  return { onThisDay: await onThisDay(), search: searchHansard };
+  return { search: searchHansard };
 }
 
 // ── Quango Quarter ──────────────────────────────────────────────────────
 
 // One door each. To swap a body, change its GOV.UK organisation slug.
 export const BODIES = [
-  { short: 'OBR', slug: 'office-for-budget-responsibility' },
-  { short: 'Ofgem', slug: 'ofgem' },
-  { short: 'Ofwat', slug: 'the-water-services-regulation-authority' },
-  { short: 'CMA', slug: 'competition-and-markets-authority' },
-  { short: 'EC', slug: 'the-electoral-commission' },
-  { short: 'Ofcom', slug: 'ofcom' },
+  { short: 'OBR', slug: 'office-for-budget-responsibility', does: 'Checks the government’s sums: it forecasts the economy and the public finances, independently of ministers.' },
+  { short: 'Ofgem', slug: 'ofgem', does: 'Regulates gas and electricity companies, and sets the cap on energy prices.' },
+  { short: 'Ofwat', slug: 'the-water-services-regulation-authority', does: 'Regulates water and sewage companies in England and Wales, including what they can charge.' },
+  { short: 'CMA', slug: 'competition-and-markets-authority', does: 'Stops companies treating customers unfairly, and can block mergers that would harm competition.' },
+  { short: 'EC', slug: 'the-electoral-commission', does: 'Oversees elections and referendums, and polices how parties and campaigns are funded.' },
+  { short: 'Ofcom', slug: 'ofcom', does: 'Regulates TV, radio, phones, broadband and the post, and enforces online safety rules.' },
 ];
 
 async function quangos() {
@@ -307,7 +293,7 @@ async function quangos() {
     ]);
     const latest = pubs.results[0];
     return {
-      short: b.short, name: org.title, url: GOVUK + '/government/organisations/' + b.slug,
+      short: b.short, does: b.does, name: org.title, url: GOVUK + '/government/organisations/' + b.slug,
       parent: (org.links?.ordered_parent_organisations || []).map((p) => p.title).join(', ') || 'Reports to Parliament',
       latest: latest ? govukItem(latest) : null,
     };

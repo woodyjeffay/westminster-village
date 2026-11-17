@@ -59,7 +59,7 @@ export const PLACES = {
   cabinet: joined(WHITEHALL, 12, 72 + 28),
   treasury: joined(WHITEHALL, 12, 128 + 32),
   palace: { u: -20, v: -1.5, side: -1, path: false },
-  'supreme-court': { u: -19.5, v: 14.5, side: -1, path: false },
+  'supreme-court': { u: -22.5, v: 18, side: -1, path: false },
   'big-ben': joined(PALACE, 12, 12),
   commons: joined(PALACE, 12, 28 + 32),
   lords: joined(PALACE, 12, 92 + 30),

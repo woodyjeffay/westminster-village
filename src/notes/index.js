@@ -235,9 +235,7 @@ const library = {
   html: (d, loc) => `${lede(loc)}
     ${h3('Search Hansard')}
     <form id="hansard-form" class="search"><input id="hansard-q" type="search" placeholder="Try “pothole” or “hedgehog”" autocomplete="off" aria-label="Word to search for"><button class="pill-btn" type="submit">Search</button></form>
-    <div id="hansard-out" aria-live="polite"></div>
-    ${d.onThisDay ? `${h3('On this day')}<p class="small">In the Commons on ${longDay(d.onThisDay.date)}:</p>
-      <ul class="pencil-list">${d.onThisDay.debates.map((x) => `<li>${link(x.url, esc(x.title))}</li>`).join('')}</ul>` : ''}`,
+    <div id="hansard-out" aria-live="polite"></div>`,
   wire(el, d) {
     const out = el.querySelector('#hansard-out');
     el.querySelector('#hansard-form').addEventListener('submit', async (e) => {
@@ -259,9 +257,9 @@ const library = {
 
 const quangos = {
   html: (d, loc) => `${lede(loc)}
-    <div class="card lead"><p class="small">Quango of the day</p><p class="card-title">${link(d.ofTheDay.url, `${esc(d.ofTheDay.name)} (${esc(d.ofTheDay.short)})`)}</p><p class="small">Sponsored by ${esc(d.ofTheDay.parent)}</p></div>
+    <div class="card lead"><p class="small">Quango of the day</p><p class="card-title">${link(d.ofTheDay.url, `${esc(d.ofTheDay.name)} (${esc(d.ofTheDay.short)})`)}</p><p>${esc(d.ofTheDay.does)}</p><p class="small">Sponsored by ${esc(d.ofTheDay.parent)}</p></div>
     ${h3('Every hut')}
-    ${d.quangos.map((q) => `<div class="card"><p class="card-title">${link(q.url, esc(q.short))} <span class="small">${esc(q.name)}</span></p>
+    ${d.quangos.map((q) => `<div class="card"><p class="card-title">${link(q.url, esc(q.short))} <span class="small">${esc(q.name)}</span></p><p>${esc(q.does)}</p>
       ${q.latest ? `<p>Latest: ${link(q.latest.url, esc(q.latest.title))} <span class="small">(${ago(q.latest.date)})</span></p>` : ''}<p class="small">Sponsor: ${esc(q.parent)}</p></div>`).join('')}`,
 };
 

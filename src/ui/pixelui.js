@@ -46,26 +46,35 @@ export function pixelIcon(name, scale = 3) {
 }
 
 /**
- * Give a box isometric depth, like the buildings: a light top edge rising up
- * and to the right, and a darker right-hand side, both at the map's 2:1 slope
- * and outlined in ink. Drawn as an SVG behind the box; redrawn if it resizes.
+ * Draw a box as an isometric slab, like the buildings: its front, a light top
+ * face rising up and to the right, and a darker right-hand side, all in one
+ * drawing with one outline so every corner meets. The element itself supplies
+ * only the space (its border and background are switched off in the CSS);
+ * the drawing sits behind its contents and is redrawn if it resizes.
+ * The front's colour is the CSS variable --face, so hover states can change it.
  */
 export function isoFrame(el, depth = 12) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.classList.add('iso-frame');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('shape-rendering', 'crispEdges');
+  el.classList.add('iso-box');
   el.prepend(svg);
   const draw = () => {
     const W = el.offsetWidth, H = el.offsetHeight, d = depth, h = depth / 2;
-    // the frame's origin is the box's outer top-left corner, shifted up by the rise
-    svg.style.top = `${-4 - h - 1}px`; // the box's top-left corner, with room for the rise
-    svg.setAttribute('width', W + d + 2);
-    svg.setAttribute('height', H + h + 2);
-    svg.setAttribute('viewBox', `0 ${-h - 1} ${W + d + 2} ${H + h + 2}`);
+    if (!W || !H) return;
+    svg.style.top = `${-h}px`;
+    svg.setAttribute('width', W + d);
+    svg.setAttribute('height', H + h);
+    svg.setAttribute('viewBox', `0 ${-h} ${W + d} ${H + h}`);
+    // every edge is drawn 2px in from the element's edge, so the 4px outline lies exactly inside it
+    const l = 2, t = 2, r = W - 2, b = H - 2;
+    const line = `stroke="${INK}" stroke-width="4" stroke-linejoin="miter"`;
     svg.innerHTML =
-      `<polygon points="0,0 ${d},${-h} ${W + d},${-h} ${W},0" fill="#fffdf6" stroke="${INK}" stroke-width="3" stroke-linejoin="miter"/>` +
-      `<polygon points="${W},0 ${W + d},${-h} ${W + d},${H - h} ${W},${H}" fill="#cbbd99" stroke="${INK}" stroke-width="3" stroke-linejoin="miter"/>`;
+      `<polygon points="${l},${t} ${l + d - 4},${t - h + 2} ${r + d - 4},${t - h + 2} ${r},${t}" fill="#fffdf6" ${line}/>` +
+      `<polygon points="${r},${t} ${r + d - 4},${t - h + 2} ${r + d - 4},${b - h + 2} ${r},${b}" fill="#cbbd99" ${line}/>` +
+      `<rect x="${l}" y="${t}" width="${r - l}" height="${b - t}" style="fill:var(--face, #fffaf0)" ${line}/>` +
+      `<rect x="${l + 2}" y="${b - 6}" width="${r - l - 4}" height="4" style="fill:var(--face-lo, #e8dfc8)"/>`;
   };
   draw();
   new ResizeObserver(draw).observe(el);

@@ -126,8 +126,24 @@ function waterOutline() {
 const items = [];
 const add = (sy, svg, attrs = '') => items.push({ y: sy, svg: `<g data-y="${Math.round(sy)}" ${attrs}>${svg}</g>` });
 
-/** an image group for a sprite, standing on screen point (sx, sy) */
-const sprite = (s, sx, sy, extra = '') => `<g transform="${at(sx - s.anchor[0], sy - s.anchor[1])}" ${extra}>${dayNight(s.pix)}</g>`;
+/** an image group for a sprite, standing on screen point (sx, sy); `hit` adds a click area that follows its outline */
+const sprite = (s, sx, sy, extra = '', hit = false) =>
+  `<g transform="${at(sx - s.anchor[0], sy - s.anchor[1])}" ${extra}>${dayNight(s.pix)}${hit ? `<path class="hit" d="${silhouette(s.pix)}" fill="transparent"/>` : ''}</g>`;
+
+/** the outline of a sprite, row by row (ignoring its ground shadow), as a path */
+function silhouette(pix) {
+  const rows = new Map();
+  for (const [x, y, c] of pix.each()) {
+    if (c === 'shadow') continue;
+    const r = rows.get(y);
+    if (!r) rows.set(y, [x, x]); else { if (x < r[0]) r[0] = x; if (x > r[1]) r[1] = x; }
+  }
+  const ys = [...rows.keys()].sort((a, b) => a - b);
+  let d = '';
+  for (const y of ys) d += `${d ? 'L' : 'M'}${rows.get(y)[0]} ${y}V${y + 1}`;
+  for (const y of ys.reverse()) d += `L${rows.get(y)[1] + 1} ${y + 1}V${y}`;
+  return d + 'Z';
+}
 
 function nameTag(loc, sx, sy) {
   const { pixels, width } = textPixels(loc.sign || loc.name);
@@ -161,7 +177,8 @@ function buildings(tags) {
     const [wx, wy] = placeAt(loc.id);
     const [sx, sy] = ground(wx, wy);
     footprint(s, wx, wy);
-    add(sy, `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" tabindex="0" role="button" aria-label="${loc.full || loc.name}"><g class="building-art">${sprite(s, sx, sy)}</g></g>`);
+    drawn.push({ pix: s.pix, ox: sx - s.anchor[0], oy: sy - s.anchor[1], sy });
+    add(sy, `<g class="building" id="loc-${loc.id}" data-loc="${loc.id}" tabindex="0" role="button" aria-label="${loc.full || loc.name}"><g class="building-art">${sprite(s, sx, sy, '', true)}</g></g>`);
     // the sign hangs on the building's own front, so it's clear whose it is
     const [tx, ty] = s.tag || [s.anchor[0], s.pix.bounds().y1 + 3];
     tags.push(nameTag(loc, sx + tx - s.anchor[0], sy + ty - s.anchor[1]));
@@ -176,7 +193,8 @@ function fixtures() {
   const train = SCENERY.train();
   const [tx, ty] = ground(...TRAIN);
   footprint(train, ...TRAIN);
-  add(ty, sprite(train, tx, ty));
+  drawn.push({ pix: train.pix, ox: tx - train.anchor[0], oy: ty - train.anchor[1], sy: ty });
+  add(ty, `<g class="building-extra" data-loc="station">${sprite(train, tx, ty, '', true)}</g>`);
 }
 
 const standOn = (u, v) => { const [wx, wy] = uvToWorld(u, v); return ground(wx, wy); };
@@ -187,8 +205,45 @@ const clearOfPlaces = (u, v, m = 30) => {
 };
 const grassAt = (u, v) => { const [wx, wy] = uvToWorld(u, v); return kindAt(Math.floor(wx / T), Math.floor(wy / T)) === 'grass'; };
 
+// ── scenery: placed only where it can be seen and doesn't collide ─────────
+
+// every building as drawn, so we can tell what it would hide
+const drawn = [];
+/** is this screen point covered by a building that stands in front of it? */
+const hiddenAt = (x, y, sy) => drawn.some((b) => b.sy > sy && b.pix.has(Math.round(x - b.ox), Math.round(y - b.oy)) && b.pix.get(Math.round(x - b.ox), Math.round(y - b.oy)) !== 'shadow');
+// everything placed so far: [screen x, screen y, half-width]
+const placed = [];
+
+/**
+ * Stand a prop at (u, v) if there's room: not hidden behind a building, not
+ * under a building's sign, and not on top of another prop. Returns whether it
+ * was placed. `extra` is drawn with it (a lamp's glow).
+ */
+function prop(s, u, v, extra = '') {
+  const [sx, sy] = standOn(u, v);
+  const b = s.pix.bounds(), half = b.w / 2, top = sy - (s.anchor[1] - b.y0);
+  if (hiddenAt(sx, sy - 2, sy) || hiddenAt(sx, (sy + top) / 2, sy) || hiddenAt(sx - half + 2, sy - 3, sy) || hiddenAt(sx + half - 2, sy - 3, sy)) return false;
+  if (placed.some(([x, y, w]) => Math.abs(x - sx) < half + w + 2 && Math.abs(y - sy) < 12)) return false;
+  placed.push([sx, sy, half]);
+  add(sy, extra + sprite(s, sx, sy));
+  return true;
+}
+
 function scenery() {
   const rnd = mulberry(11);
+  const glow = (u, v) => { const [sx, sy] = standOn(u, v); return `<ellipse class="glow" cx="${sx}" cy="${sy - 30}" rx="40" ry="32" fill="url(#lampGlow)"/>`; };
+  // lamps first, since everything else fits round them: at each end of the bridge, then down both riverside walks
+  for (const side of [-1, 1]) for (const dv of [-1.6, 1.6]) { const u = riverU(BRIDGE_V) + side * 3.1, v = BRIDGE_V + dv; prop(lamp(), u, v, glow(u, v)); }
+  for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 10) {
+    if (Math.abs(v - BRIDGE_V) < 3) continue;
+    const u = riverU(v) + side * 2.95;
+    prop(lamp(), u, v, glow(u, v));
+  }
+  // benches facing the river, half-way between the lamps
+  for (const side of [-1, 1]) for (let v = V_MIN + 9; v < V_MAX; v += 10) {
+    if (Math.abs(v - BRIDGE_V) < 4) continue;
+    prop(bench(), riverU(v) + side * 3.4, v);
+  }
   // avenues of trees in neat rows down both sides, behind the buildings
   for (const side of [-1, 1]) {
     for (const [dist, step, start] of [[15, 6, 4], [19.5, 6, 7], [24, 6, 4]]) {
@@ -196,63 +251,49 @@ function scenery() {
         const u = riverU(v) + side * dist;
         if (Math.abs(u) > U_MAX - 1 || !grassAt(u, v) || !clearOfPlaces(u, v, 40)) continue;
         if (Math.abs(v - roadV(u)) < 3) continue;
-        const [sx, sy] = standOn(u, v);
-        add(sy, sprite(rnd() < 0.85 ? tree() : bush(), sx, sy));
+        prop(rnd() < 0.85 ? tree() : bush(), u, v);
       }
     }
   }
-  // flower beds along the outer edge of the walks, between the buildings
-  for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 8) {
-    const u = riverU(v) + side * (WALK + 1.1);
-    if (!grassAt(u, v) || !clearOfPlaces(u, v, 12)) continue;
-    const [sx, sy] = standOn(u, v);
-    add(sy, sprite(flowers([B.coral, B.mustard, B.pink, B.paper][Math.floor(v / 8) % 4]), sx, sy));
-  }
-  // lamps down both riverside walks, with a glow at night
-  for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 10) {
-    if (Math.abs(v - BRIDGE_V) < 3) continue;
-    const u = riverU(v) + side * 2.95;
-    const [sx, sy] = standOn(u, v);
-    add(sy, `<ellipse class="glow" cx="${sx}" cy="${sy - 30}" rx="40" ry="32" fill="url(#lampGlow)"/>` + sprite(lamp(), sx, sy));
-  }
-  // lamps at each end of the bridge
-  for (const side of [-1, 1]) for (const dv of [-1.6, 1.6]) {
-    const [sx, sy] = standOn(riverU(BRIDGE_V) + side * 3.1, BRIDGE_V + dv);
-    add(sy, `<ellipse class="glow" cx="${sx}" cy="${sy - 30}" rx="40" ry="32" fill="url(#lampGlow)"/>` + sprite(lamp(), sx, sy));
-  }
-  // benches facing the river, between the buildings
-  for (const side of [-1, 1]) for (const v of [-18, -3, 9, 18, 36, 44, 58, 72]) {
-    const u = riverU(v) + side * 3.4;
-    const [sx, sy] = standOn(u, v);
-    add(sy, sprite(bench(), sx, sy));
-  }
   // Victoria Tower Gardens: a little park between the Lords and the river
   for (const [u, v] of [[-3.2, 39], [-5, 43], [-1.8, 43.5], [-7.5, 47], [-4, 48]]) {
-    if (!grassAt(u, v) || !clearOfPlaces(u, v, 14)) continue;
-    const [sx, sy] = standOn(u, v);
-    add(sy, sprite(tree(), sx, sy));
+    if (grassAt(u, v) && clearOfPlaces(u, v, 14)) prop(tree(), u, v);
   }
   // a ring of trees round the pond
   const [pu, pv] = pondUV();
   for (let a = 0; a < 6; a++) {
     const u = pu + Math.cos((a / 6) * Math.PI * 2) * 5.2, v = pv + Math.sin((a / 6) * Math.PI * 2) * 7.5;
-    if (!grassAt(u, v)) continue;
-    const [sx, sy] = standOn(u, v);
-    add(sy, sprite(a % 2 ? bush() : tree(), sx, sy));
+    if (grassAt(u, v)) prop(a % 2 ? bush() : tree(), u, v);
+  }
+  // flower beds along the outer edge of the walks, wherever there's still room
+  for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 8) {
+    const u = riverU(v) + side * (WALK + 1.1);
+    if (grassAt(u, v) && clearOfPlaces(u, v, 12)) prop(flowers([B.coral, B.mustard, B.pink, B.paper][Math.floor(v / 8) % 4]), u, v);
   }
 }
 
-/** the ground under a screen point (taken at land height) */
-function kindUnder(sx, sy) {
-  const s = sy + LAND, x = (sx + 2 * s) / 2, y = (2 * s - sx) / 2;
-  return kindAt(Math.floor(x / T), Math.floor(y / T));
+/** is there room to stand at this world point: dry ground here and a few pixels all round? */
+function dryAt(wx, wy, m = 9) {
+  for (const [dx, dy] of [[0, 0], [m, 0], [-m, 0], [0, m], [0, -m], [m, m], [-m, -m]]) {
+    const k = kindAt(Math.floor((wx + dx) / T), Math.floor((wy + dy) / T));
+    if (k !== 'grass' && k !== 'path') return false;
+  }
+  return true;
 }
+const onPond = (wx, wy) => kindAt(Math.floor(wx / T), Math.floor(wy / T)) === 'pond';
 
-/** a stroll from (sx, sy) that stays on the right kind of ground: the first of a few variations that does */
-function safeWalk(sx, sy, dx, dy, ok) {
+/**
+ * A stroll from a world point, given as a move across the screen, that keeps
+ * to the right kind of ground the whole way: the first of a few variations
+ * (shorter, or the other way) that does.
+ */
+function safeWalk(wx, wy, dx, dy, ok) {
   for (const f of [1, 0.6, -1, -0.6, 0.3, -0.3]) {
     let clear = true;
-    for (let t = 0; t <= 1.2 && clear; t += 0.1) clear = ok(kindUnder(sx + dx * f * t, sy + dy * f * t));
+    for (let t = 0; t <= 1.15 && clear; t += 0.05) {
+      const mx = dx * f * t, my = dy * f * t; // a move across the screen is this far in the world
+      clear = ok(wx + (mx + 2 * my) / 2, wy + (2 * my - mx) / 2);
+    }
     if (clear) return [Math.round(dx * f), Math.round(dy * f)];
   }
   return [0, 0];
@@ -264,10 +305,10 @@ function villagers() {
     let u, v;
     if (c.near === 'pond') { const [pu, pv] = pondUV(); u = pu + du; v = pv + dv; }
     else { const [bu, bv] = placeUV(c.near); u = bu - PLACES[c.near].side * du; v = bv + dv; }
-    // nobody starts in the river: step back from the bank until they're on dry land
+    // nobody starts in the river, or with their feet over the edge: step back from the bank until there's room
     if (c.near !== 'pond') {
-      const side = PLACES[c.near].side, onLand = () => { const [x, y] = uvToWorld(u, v); const k = kindAt(Math.floor(x / T), Math.floor(y / T)); return k === 'grass' || k === 'path'; };
-      for (let i = 0; i < 8 && !onLand(); i++) u += side * 0.5;
+      const side = PLACES[c.near].side;
+      for (let i = 0; i < 12 && !dryAt(...uvToWorld(u, v)); i++) u += side * 0.5;
     }
     const [wx, wy] = uvToWorld(u, v);
     const [sx, sy] = ground(wx, wy, c.kind === 'duck' ? WATER : LAND);
@@ -275,9 +316,8 @@ function villagers() {
     if (c.kind === 'pigeon') {
       art = `<g class="peck-a">${sprite(pigeon(0), 0, 0)}</g><g class="peck-b">${sprite(pigeon(1), 0, 0)}</g>`;
     } else art = sprite(villager(c), 0, 0);
-    // ducks stay on the water; everyone else stays off it (and off the railway)
-    const dry = (kind) => kind === 'grass' || kind === 'path';
-    const [dx, dy] = c.walk ? safeWalk(sx, sy, c.walk[0] * 2, c.walk[1] * 2, c.kind === 'duck' ? (kind) => kind === 'pond' : dry) : [0, 0];
+    // ducks stay on the pond; everyone else keeps to dry land, with a margin
+    const [dx, dy] = c.walk ? safeWalk(wx, wy, c.walk[0] * 2, c.walk[1] * 2, c.kind === 'duck' ? onPond : dryAt) : [0, 0];
     const moving = dx || dy;
     const style = moving ? `style="--dx:${dx}px;--dy:${dy}px;animation-duration:${c.dur || 20}s;animation-delay:-${Math.abs(Math.round(sx)) % 7}s"` : '';
     const idle = c.kind === 'pigeon' ? 'hop' : c.kind === 'duck' ? 'bob' : 'breathe';
@@ -297,18 +337,27 @@ const LANES = [
   { kind: 'bill', flag: B.lords, dur: 170, at: 0.6, off: 0 },
 ];
 
+// Each boat is drawn twice with the same motion. One copy sits below the
+// bridge and is only visible upstream of it; the other sits above the bridge
+// and is only visible once it has come out from underneath.
+const UPSTREAM = py(BRIDGE_V - 1.7) + 1;        // the bridge's far edge, at the waterline
+const DOWNSTREAM = py(BRIDGE_V + 1.7) + 1 - 8;  // the underside of its near edge
+
 function boats() {
   const line = riverLine().map(([x, y]) => project(x, y, WATER));
   const d = 'M' + line.map((p) => p.join(' ')).join('L');
-  let s = `<path id="river-centre" d="${d}" fill="none" stroke="none"/>`;
+  let lanes = '';
   LANES.forEach((b, i) => {
     const sp = boat(b.kind, b.flag);
     const begin = `-${Math.round(b.dur * b.at)}s`;
-    s += `<g class="boat-lane" data-at="${b.at}" opacity="0"><animateMotion dur="${b.dur}s" begin="${begin}" repeatCount="indefinite" path="${d}"/>` +
+    lanes += `<g class="boat-lane" data-at="${b.at}" opacity="0"><animateMotion dur="${b.dur}s" begin="${begin}" repeatCount="indefinite" path="${d}"/>` +
       `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.03;0.97;1" dur="${b.dur}s" begin="${begin}" repeatCount="indefinite"/>` +
       `<g transform="translate(${b.off} 0)"><g class="bob" style="animation-delay:-${i * 0.7}s"><g class="boat">${sprite(sp, 0, 0)}</g></g></g></g>`;
   });
-  return `<g id="boats">${s}</g>`;
+  return {
+    upstream: `<path id="river-centre" d="${d}" fill="none" stroke="none"/><g id="boats" clip-path="url(#upstream)">${lanes}</g>`,
+    downstream: `<g id="boats-near" clip-path="url(#downstream)">${lanes}</g>`,
+  };
 }
 
 // little glints that come and go on the water
@@ -330,23 +379,26 @@ function ripples() {
 function scene() {
   items.length = 0;
   const tags = [];
-  footprints.length = 0;
+  footprints.length = 0; drawn.length = 0; placed.length = 0;
   buildings(tags);
   fixtures();
   scenery();
   villagers();
   items.sort((a, b) => a.y - b.y);
+  const river = boats();
   const g = drawGround();
   const gd = toImage(g, 'day'), gn = toImage(g, 'night');
   const groundImg = `<image class="px-day" x="${gd.x}" y="${gd.y}" width="${gd.w}" height="${gd.h}" href="${gd.href}"/><image class="px-night" x="${gn.x}" y="${gn.y}" width="${gn.w}" height="${gn.h}" href="${gn.href}"/>`;
   return `<g id="ground">${groundImg}<path id="river-water" d="${waterOutline()}" fill="none" stroke="none"/>${ripples()}</g>` +
-    boats() + drawBridge() +
+    river.upstream + drawBridge() + river.downstream +
     `<g id="things">${items.map((i) => i.svg).join('')}</g>` +
     `<g id="labels">${tags.join('')}</g>` +
     `<g id="flags"></g><g id="carried"></g>`;
 }
 
 const DEFS = `<defs>
+  <clipPath id="upstream"><rect x="${EXTENT.x}" y="${EXTENT.y}" width="${EXTENT.w}" height="${UPSTREAM - EXTENT.y}"/></clipPath>
+  <clipPath id="downstream"><rect x="${EXTENT.x}" y="${DOWNSTREAM}" width="${EXTENT.w}" height="${EXTENT.y + EXTENT.h - DOWNSTREAM}"/></clipPath>
   <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffe8a3" stop-opacity=".7"/><stop offset=".5" stop-color="#ffe8a3" stop-opacity=".22"/><stop offset="1" stop-color="#ffe8a3" stop-opacity="0"/></radialGradient>
 </defs>`;
 

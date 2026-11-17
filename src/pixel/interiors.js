@@ -129,8 +129,7 @@ function bigBen(data = {}) {
   R.box(18, 18.5, 16, 4, 4, 3, B.gold); R.box(17, 17.5, 12, 6, 6, 4, B.gold); R.box(16, 16.5, 10, 8, 8, 2, B.goldMid);
   // the clockwork
   R.box(4, 5, 0, 10, 5, 7, WOOD_LO, (f) => { for (const [u, c] of [[3, B.gold], [7, B.goldMid]]) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (a * a + b * b < 6) f.left(u + a, 3 + b, a === 0 && b === 0 ? B.ink : c); });
-  R.box(30, 4, 0, 6, 6, 10, B.goldMid);
-  stack(R, 34, 30, 3, WOOD, { w: 4, d: 4, h: 2 });
+  chair(R, 31, 5, WOOD);
   lamp(R, 4, 32);
   R.sprite(person({ coat: '#5f6a7d', hair: 'c', skin: 'b' }), 26, 30);
   R.actor({ sprite: pigeon(0), x: 12, y: 32, walk: [8, 4], name: 'A pigeon', lines: ['Coo. It’s loud up here on the hour.', 'Coo. The bell is called Big Ben. The tower is the Elizabeth Tower.'] });
@@ -155,7 +154,6 @@ function committees() {
   R.box(18, 32, 0, 12, 3, 6, WOOD);
   R.box(27, 33, 6, 1, 1, 3, '#9fd6e8');
   seatRow(R, 20, 36, 2, 2, 7, 0, (i) => pick(COATS, i + 1), 0);
-  plant(R, 3, 3, true);
   return R.finish();
 }
 
@@ -189,7 +187,7 @@ function downing() {
   // a camera on a tripod, a desk with a typewriter, a pot plant
   R.box(38, 36, 0, 1, 1, 8, B.black); R.box(37, 35, 8, 4, 3, 3, '#5a5566', (f) => f.left(1, 1, B.glass));
   desk(R, 30, 4); R.box(33, 5, 6, 4, 3, 2, B.black); R.box(34, 5.5, 8, 2, 2, 0.5, B.paper);
-  plant(R, 3, 38, true); lamp(R, 40, 3);
+  plant(R, 3, 38, true);
   R.actor({ sprite: cat(), x: 16, y: 30, walk: [14, 4], dur: 16, name: 'Larry the cat', lines: LARRY });
   return R.finish();
 }
@@ -209,7 +207,7 @@ function cabinet(data = {}) {
   }
   roundTable(R, 22, 22, 11, { colour: '#4f9d6a' });
   R.box(21, 21, 8, 2, 2, 3, '#9fd6e8');
-  plant(R, 2, 2, true); plant(R, 40, 2); lamp(R, 2, 40);
+  plant(R, 40, 2); lamp(R, 2, 40);
   return R.finish();
 }
 
@@ -222,9 +220,8 @@ function treasury() {
     R.wallY(24 + u, 13 + v, q > 72 ? '#5a5566' : q < 5 ? B.gold : (Math.abs(u) < 1 || Math.abs(v) < 1) && q < 40 ? B.gold : '#9a97a8');
   }
   window_(R, 'x', 30, { curtain: B.gold });
-  picture(R, 'x', 8, { w: 8, h: 6, frame: WOOD_LO, colours: [B.paper, B.paper] });
   // stacks of gold coins, and a pile of gold bars
-  for (const [x, y, n] of [[5, 6, 7], [9, 5, 4], [6, 11, 5], [11, 9, 9], [36, 6, 6], [39, 10, 3]]) stack(R, x, y, n, [B.gold, B.goldMid]);
+  for (const [x, y, n] of [[3, 4, 7], [7, 3, 5], [3, 9, 4], [37, 5, 6], [40, 9, 3]]) stack(R, x, y, n, [B.gold, B.goldMid]);
   for (let k = 0; k < 3; k++) for (let i = 0; i < 3 - k; i++) R.box(34 + i * 3 + k * 1.5, 30, k * 2, 3, 5, 2, B.goldMid);
   // the Chancellor's desk, with the red Budget box and an abacus
   desk(R, 16, 24, 14, 6);
@@ -241,22 +238,23 @@ function treasury() {
 
 function palace() {
   const R = makeRoom({ w: 48, d: 44, h: 32, floor: ['#f3e8c9', '#e6d3a0'], pattern: 'check', wall: '#d9736e', dado: B.goldMid });
-  window_(R, 'y', 14, { z: 12, h: 13, curtain: B.gold }); window_(R, 'y', 32, { z: 12, h: 13, curtain: B.gold });
-  picture(R, 'x', 6, { w: 7, h: 10, portrait: true, colours: ['#8a7a6a', '#7a2f3a'] }); picture(R, 'x', 32, { w: 7, h: 10, portrait: true, colours: ['#7a8a9a', '#2f3a6b'] });
-  // the red carpet up to the thrones
-  for (let x = 8; x < 46; x++) for (let y = 19; y < 26; y++) R.floor(x, y, y === 19 || y === 25 ? B.gold : '#c94a44');
-  R.box(1, 15, 0, 9, 14, 2, '#b23a3a');
-  for (const y of [17, 23]) { R.box(3, y, 2, 4, 4, 4, B.gold, (f) => { for (let u = 1; u < 3; u++) f.top(u, 1, '#c94a44'); }); R.box(3, y, 6, 1, 4, 8, B.gold); }
-  R.box(1, 15, 20, 5, 14, 2, B.goldMid);
-  // a table with a bill awaiting Royal Assent: parchment, seal and quill
-  table(R, 20, 8, 10, 6);
-  R.box(22, 9.5, 6, 5, 3, 0.5, B.paper); R.box(26, 10, 6.5, 1, 1, 1, B.redbox); R.box(28, 9, 6, 1, 1, 4, B.paper);
-  // chandeliers
-  for (const [x, y] of [[18, 20], [34, 20]]) { R.box(x + 1.5, y + 1.5, 24, 1, 1, 8, B.gold); R.box(x, y, 22, 4, 4, 2, B.gold); R.box(x - 1, y - 1, 21, 6, 6, 1, '#fff6d0'); }
-  // the King's Guard, either side
-  for (const y of [14, 30]) R.sprite(person({ coat: '#d23c3c', hat: 'bearskin' }), 14, y);
-  plant(R, 44, 3, true); plant(R, 44, 40, true);
-  R.actor({ sprite: corgi(), x: 28, y: 30, walk: [10, -3], dur: 12, name: 'A royal corgi', lines: ['Woof. (That’s Royal Assent, in corgi.)', 'Woof. The King signs. I supervise.', 'Woof. No bill has been refused since 1708. I checked.'] });
+  window_(R, 'y', 8, { z: 12, h: 13, curtain: B.gold }); window_(R, 'y', 34, { z: 12, h: 13, curtain: B.gold });
+  picture(R, 'y', 21, { w: 7, h: 10, portrait: true, colours: ['#8a7a6a', '#7a2f3a'] });
+  picture(R, 'x', 5, { w: 6, h: 9, portrait: true, colours: ['#7a8a9a', '#2f3a6b'] }); picture(R, 'x', 34, { w: 6, h: 9, portrait: true, colours: ['#8a8a7a', '#3a5a3a'] });
+  // the red carpet up to the thrones, on their dais against the left-hand wall
+  for (let x = 9; x < 46; x++) for (let y = 19; y < 26; y++) R.floor(x, y, y === 19 || y === 25 ? B.gold : '#c94a44');
+  R.box(1, 14, 0, 9, 16, 2, '#b23a3a');
+  for (const y of [16, 24]) {
+    R.box(3, y, 2, 4, 4, 4, B.gold, (f) => { for (let u = 1; u < 3; u++) for (let v = 1; v < 3; v++) f.top(u, v, '#c94a44'); });
+    R.box(3, y, 6, 1, 4, 8, B.gold, (f) => { for (let u = 1; u < 3; u++) for (let v = 1; v < 6; v++) f.right(u, v, '#c94a44'); });
+  }
+  // the King's Guard, either side of the carpet, by the door
+  for (const y of [14, 30]) R.sprite(person({ coat: '#d23c3c', hat: 'bearskin' }), 41, y);
+  // by the far wall: a table with a bill awaiting Royal Assent (parchment, seal and quill)
+  table(R, 30, 5, 10, 6);
+  R.box(32, 6.5, 6, 5, 3, 0.5, B.paper); R.box(36, 7, 6.5, 1, 1, 1, B.redbox); R.box(38, 6, 6, 1, 1, 4, B.paper);
+  plant(R, 44, 40, true); plant(R, 2, 40, true);
+  R.actor({ sprite: corgi(), x: 26, y: 34, walk: [10, -3], dur: 12, name: 'A royal corgi', lines: ['Woof. (That’s Royal Assent, in corgi.)', 'Woof. The King signs. I supervise.', 'Woof. No bill has been refused since 1708. I checked.'] });
   return R.finish();
 }
 
@@ -291,9 +289,7 @@ function opposition() {
   R.box(14, 19, 0, 18, 6, 6, WOOD);
   seatRow(R, 17, 27, 2, 3, 6, 0, (i) => pick(COATS, i + 4), 0);
   for (const x of [16, 21, 26]) R.box(x, 21, 6, 3, 2, 0.5, B.paper);
-  // a megaphone on the table, placards stacked by the door, and a kettle on the go
-  for (let i = 0; i < 3; i++) R.box(29 - i * 0.5, 20 + i * 1, 6, 1.5 + i, 1, 1.5 + i, i === 2 ? B.paper : B.coral);
-  for (let i = 0; i < 3; i++) { R.box(38 + i, 36 - i * 2, 0, 1, 1, 9, WOOD_LO); R.box(36.5 + i, 36 - i * 2, 9, 4, 1, 4, pick([B.paper, B.mustard, B.coral], i)); }
+  // a desk with a kettle on the go
   desk(R, 4, 34); R.box(6, 35, 6, 2, 2, 3, '#9a97a8'); R.box(10, 35, 6, 2, 2, 2, B.paper);
   armchair(R, 34, 4, B.sky); plant(R, 2, 2, true); lamp(R, 40, 12);
   R.actor({ sprite: person({ coat: '#52659a', hair: 'd', skin: 'c', carry: 'folder' }), x: 8, y: 26, walk: [6, 6], dur: 18, name: 'A shadow minister', lines: ['Our job is to ask the awkward questions.', 'Every minister has a shadow. I’m one of them.', 'Opposition days are when we choose the debate.'] });
@@ -327,14 +323,14 @@ function library() {
   fireplace(R, 17);
   rug(R, 14, 8, 18, 12, B.plum, B.gold);
   armchair(R, 16, 9, B.commons); armchair(R, 26, 9, B.lords);
-  bookcase(R, 6, 24, 12, 16); bookcase(R, 6, 34, 12, 16); bookcase(R, 26, 30, 12, 14);
+  bookcase(R, 6, 24, 12, 16); bookcase(R, 6, 34, 12, 16);
   // a reading table with green lamps, and an open volume of Hansard
   table(R, 24, 20, 14, 6);
   for (const x of [26, 34]) { R.box(x, 22, 6, 1, 1, 3, B.gold); R.box(x - 1, 21.5, 9, 3, 2, 1.5, B.commons); }
   R.box(29, 21.5, 6, 4, 3, 0.5, B.paper);
   // a ladder for the top shelves
   R.piece(4, (p) => { for (let z = 0; z < 22; z += 0.5) for (const y of [20, 23]) dot(p, 1 + z * 0.12, y, z, WOOD_LO); for (let z = 3; z < 22; z += 4) for (let y = 20; y <= 23; y += 0.5) dot(p, 1 + z * 0.12, y, z, WOOD); });
-  lamp(R, 40, 14); plant(R, 40, 40, true);
+  plant(R, 40, 40, true);
   R.actor({ sprite: person({ coat: B.plum, hair: 'c', skin: 'a', carry: 'folder' }), x: 20, y: 28, walk: [4, 6], dur: 20, name: 'The librarian', lines: ['Shh. Every word ever said in Parliament is in here.', 'Hansard is the official record. It goes back centuries.'] });
   return R.finish();
 }
@@ -348,8 +344,6 @@ function quangos() {
     for (let i = 0; w - i * 2 >= 2 && d - i * 2 >= 2; i++) R.box(x + i, y + i, h + i * 1.5, w - i * 2, d - i * 2, 1.5, top);
     R.box(x + w / 2 - 2, y + d + 1, 0, 1, 1, 5, WOOD_LO); R.box(x + w / 2 - 3.5, y + d + 1, 5, 4, 1, 2, B.paper);
   }
-  // a very long ruler: exactly one arm's length from the minister
-  R.box(8, 40, 0, 30, 2, 1, B.mustard, (f) => { for (let u = 1; u < 30; u += 2) f.top(u, 0, B.ink); });
   plant(R, 44, 2, true); plant(R, 2, 42, true);
   R.sprite(person({ coat: '#5aa7a0', hair: 'b', skin: 'c', carry: 'box' }), 31, 20);
   R.actor({ sprite: person({ coat: '#5f6a7d', hair: 'c', skin: 'a', carry: 'folder' }), x: 16, y: 18, walk: [10, 5], dur: 22, name: 'A regulator', lines: ['We’re funded by government but run at arm’s length from it.', 'Quango: quasi-autonomous non-governmental organisation. Catchy.'] });
@@ -373,7 +367,7 @@ function planning() {
   stack(R, 36, 6, 16, [B.paper, '#e8dfc8'], { w: 5, d: 4 });
   R.box(4, 30, 0, 1, 1, 8, WOOD_LO); R.box(9, 30, 0, 1, 1, 8, WOOD_LO); R.box(3, 30, 8, 8, 1, 7, B.paper, (f) => { for (let u = 1; u < 7; u++) f.left(u, 2 + (u % 3), B.sky); });
   desk(R, 30, 34); R.box(33, 35, 6, 3, 2, 2, B.redbox);
-  plant(R, 2, 2, true); lamp(R, 40, 26);
+  plant(R, 2, 2, true);
   R.actor({ sprite: person({ coat: B.mustard, hair: 'a', skin: 'b', carry: 'folder' }), x: 24, y: 34, walk: [-8, 2], dur: 18, name: 'A planning inspector', lines: ['Big projects need a yes from the minister. It can take years.', 'Railways, reservoirs, wind farms: they all come across this desk.'] });
   return R.finish();
 }
@@ -385,8 +379,7 @@ function signpost() {
   // the signpost, an arm for every stage of a bill
   R.box(21, 21, 0, 2, 2, 24, WOOD);
   [[21, 1, 10, B.paper], [18, -1, 10, B.paper], [15, 1, 9, B.paper], [12, -1, 9, B.paper], [9, 1, 8, B.gold]].forEach(([z, dir, len, c]) => R.box(dir > 0 ? 22 : 21, dir < 0 ? 22 : 21, z, dir > 0 ? len : 1, dir < 0 ? len : 1, 2, c));
-  for (const [x, y] of [[8, 16], [34, 16], [16, 36], [28, 6]]) R.box(x, y, 0, 3, 2, 4, '#c9c1b2', (f) => f.left(1, 2, B.ink));
-  for (const [x, y] of [[5, 5], [38, 4], [4, 38], [38, 36], [32, 30]]) plant(R, x, y, true);
+  for (const [x, y] of [[5, 5], [38, 4], [4, 38], [38, 38]]) plant(R, x, y, true);
   R.box(30, 27, 0, 8, 2, 2, WOOD); R.box(30, 27, 2, 8, 1, 3, WOOD);
   R.sprite(person({ coat: B.coral, hair: 'a', skin: 'a' }), 14, 26);
   R.actor({ sprite: pigeon(0), x: 28, y: 18, walk: [6, 3], dur: 8, name: 'A pigeon', lines: ['Coo. Follow the arms: first reading to Royal Assent.', 'Coo. Lost? Everyone is, the first time.'] });
@@ -431,7 +424,6 @@ function yourOffice() {
   R.box(24, 29, 6, 6, 1, 5, '#5a5566', (f) => { for (let u = 1; u < 5; u++) for (let v = 1; v < 4; v++) f.left(u, v, v === 3 ? '#9fd6e8' : B.paper); });
   R.box(21, 31, 6, 2, 2, 2, B.paper); R.box(30, 30.5, 6, 3, 2, 0.5, B.paper); R.box(32, 30, 6.5, 1, 1, 1, B.redbox);
   chair(R, 25, 35, B.coral);
-  bookcase(R, 28, 12, 10, 14);
   lamp(R, 4, 34); plant(R, 34, 3, true); plant(R, 2, 26);
   // a cat asleep on the rug... no, wide awake
   R.actor({ sprite: cat(), x: 20, y: 20, walk: [6, 2], dur: 14, name: 'Your cat', lines: ['Mrow. Propose a bill. I’ll sit on it.', 'Purr. This is the comfiest office in Westminster.'] });

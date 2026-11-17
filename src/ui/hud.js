@@ -10,8 +10,6 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 const SUN = pixelIcon('sun');
 const MOON = pixelIcon('moon');
-const SOUND_ON = pixelIcon('soundOn');
-const SOUND_OFF = pixelIcon('soundOff');
 
 const HELP = `
   <p class="lede">An unofficial pixel-art map of Westminster. Every building is a doorway into what Parliament and the government are doing today.</p>
@@ -27,7 +25,6 @@ const HELP = `
   <p class="small">Contains Parliamentary information licensed under the <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">Open Parliament Licence v3.0</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.</p>`;
 
 const PC_KEY = 'wv:postcode';
-const MUTE_KEY = 'wv:muted';
 const store = {
   get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} },
@@ -100,7 +97,6 @@ export function initHud(root) {
       <button class="round-btn" id="btn-time" aria-label="Switch between day and night"></button>
     </div>
     <div class="corner bottom-right">
-      <button class="round-btn" id="btn-mute" aria-pressed="false" aria-label="Mute sound"></button>
       <button class="round-btn" id="btn-help" aria-label="Help and about">${pixelIcon('help')}</button>
     </div>`;
 
@@ -113,16 +109,6 @@ export function initHud(root) {
   timeBtn.addEventListener('click', toggleTime);
   onTimeChange(paintTime);
   paintTime();
-
-  const muteBtn = root.querySelector('#btn-mute');
-  const paintMute = () => {
-    const muted = store.get(MUTE_KEY) !== 'false';
-    muteBtn.innerHTML = muted ? SOUND_OFF : SOUND_ON;
-    muteBtn.setAttribute('aria-pressed', String(muted));
-    muteBtn.title = muted ? 'Sound is off' : 'Sound is on';
-  };
-  muteBtn.addEventListener('click', () => { store.set(MUTE_KEY, store.get(MUTE_KEY) === 'false' ? 'true' : 'false'); paintMute(); });
-  paintMute();
 
   root.querySelector('#btn-help').addEventListener('click', () => openPanel({ title: 'How the village works', accent: 'mustard', html: HELP, id: 'help' }));
 
