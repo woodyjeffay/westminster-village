@@ -14,6 +14,7 @@ import { initRoom, enterRoom, leaveRoom, roomOpen } from './ui/room.js';
 import { initBubble, showBubble, hideBubble } from './ui/bubble.js';
 import { initHud } from './ui/hud.js';
 import { initSpriteDrag } from './ui/dragsprites.js';
+import { loadBill, billLines } from './bill/sim.js';
 
 const style = document.createElement('style');
 style.textContent = paletteCss();
@@ -87,13 +88,35 @@ function goBack() {
 window.addEventListener('hashchange', route);
 route();
 
+// Once you've proposed a bill, the villagers talk about it (as well as their usual lines)
 const said = {};
+function linesFor(c) {
+  const bill = loadBill();
+  return bill ? [...billLines(bill, c), ...c.lines] : c.lines;
+}
 function speak(el) {
   const c = CHARACTERS.find((x) => x.id === el.dataset.char);
   if (!c) return;
-  const i = (said[c.id] = ((said[c.id] ?? -1) + 1) % c.lines.length);
-  showBubble(el, c.lines[i]);
+  const lines = linesFor(c);
+  const i = (said[c.id] = ((said[c.id] ?? -1) + 1) % lines.length);
+  showBubble(el, lines[i]);
 }
+
+// now and then, while you're looking at the map, someone pipes up about your bill
+setInterval(() => {
+  const bill = loadBill();
+  if (!bill || bill.reached < 0 || roomOpen() || document.hidden || document.querySelector('.bubble.show')) return;
+  const view = svg.getBoundingClientRect();
+  const near = [...svg.querySelectorAll('[data-char]')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width && r.left > view.left + 40 && r.right < view.right - 40 && r.top > view.top + 120 && r.bottom < view.bottom - 40;
+  });
+  const el = near[Math.floor(Math.random() * near.length)];
+  const c = el && CHARACTERS.find((x) => x.id === el.dataset.char);
+  // out of the blue, only the lines that say which bill they mean
+  const lines = c && billLines(bill, c).filter((l) => l.includes(bill.name));
+  if (lines?.length) showBubble(el, lines[Math.floor(Math.random() * lines.length)]);
+}, 14000);
 
 function activate(target) {
   const sprite = target.closest('[data-char]');

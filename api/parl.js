@@ -8,6 +8,8 @@
 
 import { upstreamFor } from './_upstreams.js';
 
+const MAX_BYTES = 4 * 1024 * 1024;
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).end(); return; }
   const url = new URL(req.url, 'http://x');
@@ -17,10 +19,15 @@ export default async function handler(req, res) {
   const target = upstreamFor(name, rest.join('/'), query ? `?${query}` : '');
   if (!target) { res.status(404).json({ error: 'Unknown upstream' }); return; }
   try {
-    const r = await fetch(target, { headers: { Accept: 'application/json' } });
+    const r = await fetch(target, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+    // a redirect must stay on the same host, and the answer must be JSON of a sensible size
+    if (new URL(r.url).host !== new URL(target).host) { res.status(502).json({ error: 'Upstream redirected elsewhere' }); return; }
+    if (!/json/i.test(r.headers.get('content-type') || '')) { res.status(502).json({ error: 'Upstream did not answer with JSON' }); return; }
     const body = Buffer.from(await r.arrayBuffer());
+    if (body.length > MAX_BYTES) { res.status(502).json({ error: 'Upstream answer too large' }); return; }
     res.status(r.status);
-    res.setHeader('Content-Type', r.headers.get('content-type') || 'application/json');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', r.ok ? 'public, s-maxage=300, stale-while-revalidate=600' : 'no-store');
     res.send(body);
   } catch {

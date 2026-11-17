@@ -37,7 +37,7 @@ function keep(key, value, ttl) {
  * GET a JSON (or, with `as: 'text'`, text) resource from one of the APIs.
  * `ttl` is how long to trust the answer, in minutes.
  */
-export async function get(name, path, { ttl = 5, as = 'json', timeout = 25000 } = {}) {
+export async function get(name, path, { ttl = 5, as = 'json', timeout = 12000 } = {}) {
   const url = urlFor(name, path);
   const hit = remember(url);
   if (hit) return hit.value;

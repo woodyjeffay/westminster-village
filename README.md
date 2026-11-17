@@ -105,6 +105,19 @@ cat, the fire) is an `actor`, layered on top so it can animate; click one to
 hear what it says. What a place does and what it works with come from `does`
 and `links` in `src/config/locations.js`.
 
+## Propose a bill
+
+From Your office you can name a bill and follow it through a simulated
+Parliament (`src/bill/`). `sim.js` works out the whole journey from the bill's
+name and a seed, so it's the same every time you look: thirteen stages from
+white paper to Royal Assent, each on a sitting day, with made-up debates and
+votes split by the real parties' seats. Stages open one at a time on a
+calendar (`ui.js`); each day shows what happened, why the stage exists, the
+papers as pixel art (`art.js`: the white paper, the bill as each House prints
+it, and the Act with the Royal Assent stamp), and how any vote split. Once a
+bill is under way, the villagers on the map talk about it. Only the name is
+yours: no legislation is generated, and nothing leaves your browser.
+
 ## Add a new building
 
 1. Add an entry to `LOCATIONS` in `src/config/locations.js`: an `id`, a
@@ -132,13 +145,27 @@ version, hover, focus and click, and a path to the riverside walk.
 | The Cabinet | GOV.UK Content (the Cabinet and departments), GOV.UK Search (each department’s news and open consultations) |
 | Opposition Office | Members (opposition posts, seats), Commons Votes (opposition days) |
 | The Thames | Bills (new bills), legislation.gov.uk (new statutory instruments), Petitions |
-| The Library | Hansard (search, and what was debated on this day) |
+| The Library | Hansard (search) |
 | Quango Quarter | GOV.UK Content and Search (the bodies listed in `BODIES` in `src/data/live.js`) |
-| Your office | Commons Votes, Bills, Members; what you follow is kept in your browser |
+| Your office | Commons Votes, Bills, Members (party seats for the simulated votes); your bill and what you follow are kept in your browser |
 | My MP note | Members (postcode lookup) |
 
 Answers are cached for a few minutes in the browser (and at the edge, through
 the proxy), so moving between rooms is quick and the APIs aren’t hammered.
+A request gives up after 12 seconds, and rooms that draw on several APIs show
+whatever arrived.
+
+## Security
+
+- The proxy (`api/parl.js`) forwards GET requests only, to the hosts in
+  `api/_upstreams.js`, on plain paths (no `..` or encoded slashes). It only
+  passes on JSON, refuses redirects to other hosts and very large answers,
+  and gives up after 15 seconds.
+- `vercel.json` sends a strict Content Security Policy and other security
+  headers. `npm run build && npm run preview` serves the build with the same
+  headers, so they can be checked locally.
+- Everything from an API is escaped before it reaches the page; colours must
+  be plain hex. Anything read back from browser storage is checked first.
 
 ## Licence and attribution
 

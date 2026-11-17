@@ -4,15 +4,16 @@
 import { textPixels, GLYPH_H } from '../pixel/font.js';
 
 const INK = '#2a2433';
+const attr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 /** a line of text in the pixel font (capitals), `scale` screen pixels per font pixel */
 export function pixelText(text, { scale = 3, colour = INK, label = text } = {}) {
   const { pixels, width } = textPixels(text);
   const rects = pixels.map(([x, y]) => `<rect x="${x}" y="${y}" width="1" height="1"/>`).join('');
-  return `<svg class="px-text" viewBox="0 0 ${width} ${GLYPH_H}" width="${width * scale}" height="${GLYPH_H * scale}" fill="${colour}" shape-rendering="crispEdges" role="img" aria-label="${label}">${rects}</svg>`;
+  return `<svg class="px-text" viewBox="0 0 ${width} ${GLYPH_H}" width="${width * scale}" height="${GLYPH_H * scale}" fill="${colour}" shape-rendering="crispEdges" role="img" aria-label="${attr(label)}">${rects}</svg>`;
 }
 
-// k = ink, y = gold, w = white
+// k = ink, y = gold
 const ICONS = {
   sun: [
     '.....k.....', '.k...k...k.', '..k.....k..', '....kkk....', '...kyyyk...', 'kk.kyyyk.kk',
@@ -22,19 +23,11 @@ const ICONS = {
     '....kkk....', '..kkyyk....', '.kyyyk.....', '.kyyk......', 'kyyyk......', 'kyyyk......',
     'kyyyyk.....', '.kyyyykkk..', '.kyyyyyyyk.', '..kkyyyykk.', '....kkkk...',
   ],
-  soundOff: [
-    '....k......', '...kk......', 'kkkwk.k...k', 'kwwwk..k.k.', 'kwwwk...k..',
-    'kwwwk..k.k.', 'kkkwk.k...k', '...kk......', '....k......',
-  ],
-  soundOn: [
-    '....k....k.', '...kk..k..k', 'kkkwk...k.k', 'kwwwk.k.k.k', 'kwwwk.k.k.k',
-    'kwwwk.k.k.k', 'kkkwk...k.k', '...kk..k..k', '....k....k.',
-  ],
   help: [
     '..kkkkk..', '.kk...kk.', '.......kk', '......kk.', '....kkk..', '....kk...', '.........', '....kk...', '....kk...',
   ],
 };
-const FILL = { k: INK, y: '#ffd56b', w: '#fffaf0' };
+const FILL = { k: INK, y: '#ffd56b' };
 
 /** one of the pixel icons, `scale` screen pixels per icon pixel */
 export function pixelIcon(name, scale = 3) {

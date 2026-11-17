@@ -100,7 +100,7 @@ export function initRoom(parent, { back }) {
     e.preventDefault();
     location.replace(a.getAttribute('href'));
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current) onBack(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && current && !e.defaultPrevented) onBack(); });
 }
 
 export const roomOpen = () => current;

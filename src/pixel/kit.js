@@ -182,8 +182,12 @@ export function toImage(pix, mode = 'day') {
 }
 
 /** an <image> for both day and night, cross-faded by CSS */
+// the same sprite (a tree, a lamp) is drawn many times: encode each one only once
+const encoded = new WeakMap();
 export function dayNight(pix, extra = '') {
-  const d = toImage(pix, 'day'), n = toImage(pix, 'night');
+  let pair = encoded.get(pix);
+  if (!pair) encoded.set(pix, (pair = [toImage(pix, 'day'), toImage(pix, 'night')]));
+  const [d, n] = pair;
   const at = `x="${d.x}" y="${d.y}" width="${d.w}" height="${d.h}"`;
   return `<image class="px-day" ${at} href="${d.href}" ${extra}/><image class="px-night" ${at} href="${n.href}" ${extra}/>`;
 }

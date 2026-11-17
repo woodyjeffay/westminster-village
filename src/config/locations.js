@@ -142,8 +142,8 @@ export const LOCATIONS = [
   {
     id: 'your-office', sign: 'YOUR OFFICE', name: 'Your office',
     panel: 'yourOffice', accent: 'coral',
-    does: 'Your own corner of the village. Follow the bills and MPs you care about. Soon you’ll be able to propose a bill of your own here and watch it go through Parliament.',
-    links: [['signpost', 'how a bill becomes law'], ['commons', 'where your bill would start']],
+    does: 'Your own corner of the village. Propose a bill of your own and follow it through every stage in Parliament, or keep an eye on the real bills and MPs you care about.',
+    links: [['signpost', 'how a bill becomes law'], ['commons', 'where your bill starts']],
     blurb: 'A little office of your own, for keeping an eye on things.',
     shows: ['Follow bills, MPs and committees', 'A little flag appears on the map when something you follow changes', 'The Division of the day, and your streak'],
   },

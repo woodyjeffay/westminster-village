@@ -4,6 +4,7 @@
 // Everything from an API goes through `esc` before it reaches the page.
 
 import { byId } from '../config/locations.js';
+import { billHtml, wireBill } from '../bill/ui.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const day = (d) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -56,6 +57,7 @@ function hemicycle(parties) {
 }
 
 function business(s, house) {
+  if (s.failed) return oops('Couldn’t fetch the day’s business just now.');
   if (!s.date) return `<p>No business has been published for the next few weeks. The House may be in recess.</p>`;
   const when = s.isToday ? '' : `<p class="small">The ${house} isn’t sitting today. Next sitting: <b>${longDay(s.date)}</b>.</p>`;
   return when + `<ol class="agenda">${s.items.map((it) => `<li class="${it.main ? 'main' : ''}"><span class="when">${esc(it.time)}</span><span class="what">${esc(it.what)}</span></li>`).join('')}</ol>`;
@@ -77,7 +79,7 @@ const commons = {
   html: (d, loc) => `${lede(loc)}
     ${h3(d.sitting.isToday ? 'Today in the chamber' : 'Next in the chamber')}${business(d.sitting, 'Commons')}
     ${h3('Recent votes')}
-    ${d.divisions.map((v) => `<div class="card"><p class="card-title">${link(votesUrl(v.id), esc(v.title))}</p><p class="small">${day(v.date)} · ${v.passed ? pill('Passed', 'commons') : pill('Not passed', 'lords')}</p>${voteBar(v.ayes, v.noes)}</div>`).join('')}
+    ${d.divisions.length ? '' : oops()}${d.divisions.map((v) => `<div class="card"><p class="card-title">${link(votesUrl(v.id), esc(v.title))}</p><p class="small">${day(v.date)} · ${v.passed ? pill('Passed', 'commons') : pill('Not passed', 'lords')}</p>${voteBar(v.ayes, v.noes)}</div>`).join('')}
     ${h3('How did my MP vote?')}
     ${store.raw('wv:postcode') ? `<button class="pill-btn" id="mp-mine" type="button">My MP (${esc(store.raw('wv:postcode'))})</button><p class="small or">or search by name</p>` : ''}
     <label class="field"><span>MP’s name</span><input id="mp-q" type="search" autocomplete="off" placeholder="e.g. Davey"></label>
@@ -286,17 +288,19 @@ const signpost = {
 const FOLLOW = 'wv:following', STREAK = 'wv:streak';
 const yourOffice = {
   html: (d, loc) => `${lede(loc)}
-    ${h3('The Division of the day')}
-    <div class="card lead" id="dotd"><p class="card-title">${esc(d.dotd.title)}</p><p class="small">The most recent Commons vote, ${day(d.dotd.date)}</p>
+    ${billHtml()}
+    ${d.dotd ? `${h3('The Division of the day')}
+    <div class="card" id="dotd"><p class="card-title">${esc(d.dotd.title)}</p><p class="small">The most recent Commons vote, ${day(d.dotd.date)}</p>
       <p class="small">Did it pass? Make your guess:</p>
       <div class="guess"><button class="pill-btn" data-guess="aye">It passed</button><button class="pill-btn" data-guess="no">It fell</button></div>
-      <div id="dotd-out" aria-live="polite"></div></div>
+      <div id="dotd-out" aria-live="polite"></div></div>` : ''}
     ${h3('Things I’m following')}
     <div id="following"></div>
     <p class="small">Add a bill or an MP. (Saved in this browser only.)</p>
     <label class="field"><span>Find a bill or an MP</span><input id="follow-q" type="search" autocomplete="off" placeholder="e.g. Railways, or Davey"></label>
     <div id="follow-results"></div>`,
   wire(el, d) {
+    const tidyBill = wireBill(el, d);
     // the division of the day
     const out = el.querySelector('#dotd-out');
     const today = new Date().toDateString();
@@ -313,7 +317,7 @@ const yourOffice = {
       out.innerHTML = `<p>${right ? 'Right!' : 'Not this time.'} It ${v.passed ? 'passed' : 'fell'}, ${v.ayes} to ${v.noes}.</p>${voteBar(v.ayes, v.noes)}<p class="small">Streak: <b>${s.count}</b> day${s.count === 1 ? '' : 's'} · ${link(votesUrl(v.id), 'the full division')}</p>`;
     };
     const s = store.get(STREAK, {});
-    if (s.id === v.id && s.guessed === today) show(s.guess);
+    if (v && s.id === v.id && s.guessed === today) show(s.guess);
     el.querySelectorAll('[data-guess]').forEach((b) => b.addEventListener('click', () => show(b.dataset.guess)));
 
     // things you follow, each with its latest news
@@ -356,6 +360,7 @@ const yourOffice = {
       const b = e.target.closest('[data-i]');
       if (!b) return;
       const x = found[b.dataset.i], f = store.get(FOLLOW, []);
+      if (!x) return;
       if (!f.some((y) => y.type === x.type && y.id === x.id)) f.push({ type: x.type, id: x.id, label: x.label });
       store.set(FOLLOW, f);
       results.innerHTML = '';
@@ -363,6 +368,7 @@ const yourOffice = {
       render();
     });
     render();
+    return tidyBill;
   },
 };
 

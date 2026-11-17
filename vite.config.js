@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import { UPSTREAMS } from './api/_upstreams.js';
 
@@ -14,4 +15,8 @@ for (const [name, u] of Object.entries(UPSTREAMS)) {
   };
 }
 
-export default defineConfig({ server: { proxy } });
+// `vite preview` sends the same security headers as the live site (vercel.json), so they can be tested locally
+const live = JSON.parse(readFileSync(new URL('./vercel.json', import.meta.url), 'utf8'));
+const headers = Object.fromEntries(live.headers.find((h) => h.source === '/(.*)').headers.map((h) => [h.key, h.value]));
+
+export default defineConfig({ server: { proxy }, preview: { proxy, headers } });

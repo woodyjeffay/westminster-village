@@ -9,7 +9,8 @@ import { KEY_DATES, PARLIAMENT_FIRST_MET } from '../config/dates.js';
 
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const at = (s) => new Date(s);
-const hex = (c) => (c ? `#${c}` : '#9a9aa8');
+// colours from the API end up in style attributes, so only a plain hex colour gets through
+const hex = (c) => (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(c || '').trim()) ? `#${String(c).trim()}` : '#9a9aa8');
 const plainName = (s) => s.replace(/^The (Rt |Right )?Hon\.? /, '').replace(/ (MP|KC|CBE|OBE|MBE)$/g, '').replace(/ (MP|KC)$/, '').trim();
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
 const shorten = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1) > n * 0.5 ? s.lastIndexOf(' ', n - 1) : n - 1) + '…');
@@ -44,7 +45,7 @@ async function parties(house) {
 
 async function commonsDivisions(take = 6, searchTerm) {
   const d = await get('commonsvotes', '/data/divisions.json/search' + qs({ 'queryParameters.take': take, 'queryParameters.searchTerm': searchTerm }), { ttl: 10 });
-  return d.map((x) => ({ id: x.DivisionId, title: x.Title, date: at(x.Date), ayes: x.AyeCount, noes: x.NoCount, passed: x.AyeCount > x.NoCount }));
+  return d.map((x) => ({ id: x.DivisionId, title: x.Title, date: at(x.Date), ayes: Number(x.AyeCount) || 0, noes: Number(x.NoCount) || 0, passed: Number(x.AyeCount) > Number(x.NoCount) }));
 }
 
 /** MPs whose name matches */
@@ -74,14 +75,17 @@ async function commons() {
   return { sitting, parties: seats, divisions, searchMPs, mpVotes, mpForPostcode };
 }
 
+// each part arrives on its own, so one slow API doesn't hold up the room; it fails only if all three do
 async function lords() {
-  const [sitting, divs, bills] = await Promise.all([
+  const got = await Promise.allSettled([
     nextSitting('Lords'),
     get('lordsvotes', '/data/Divisions/search' + qs({ take: 5 }), { ttl: 10 }),
     get('bills', '/api/v1/Bills' + qs({ SortOrder: 'DateUpdatedDescending', take: 60 }), { ttl: 15 }),
   ]);
-  const divisions = divs.map((x) => ({ title: x.title, date: at(x.date), contents: x.authoritativeContentCount, notContents: x.authoritativeNotContentCount, govWin: x.isGovernmentWin }));
-  const pingPong = bills.items
+  if (got.every((g) => g.status === 'rejected')) throw got[0].reason;
+  const [sitting, divs, bills] = [got[0].value || { failed: true }, Array.isArray(got[1].value) ? got[1].value : [], got[2].value || { items: [] }];
+  const divisions = divs.map((x) => ({ title: x.title, date: at(x.date), contents: Number(x.authoritativeContentCount) || 0, notContents: Number(x.authoritativeNotContentCount) || 0, govWin: x.isGovernmentWin }));
+  const pingPong = (bills.items || [])
     .filter((b) => /consideration of .*amendments/i.test(b.currentStage?.description || ''))
     .map((b) => ({ id: b.billId, title: b.shortTitle, with: b.currentStage.house, stage: b.currentStage.description, url: `https://bills.parliament.uk/bills/${b.billId}` }));
   return { sitting, divisions, pingPong };
@@ -316,9 +320,11 @@ export async function billStage(id) {
   return { title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? 'Royal Assent' : ''), house: b.currentHouse, updated: at(b.lastUpdate) };
 }
 
+// your office still opens if Parliament can't be reached: the bill simulator needs nothing live
 async function yourOffice() {
-  const [latest] = await commonsDivisions(1);
-  return { dotd: latest, searchBills, searchMPs, billStage, mpVotes };
+  const soon = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]);
+  const [divs, seats] = await Promise.allSettled([soon(commonsDivisions(1)), soon(parties(1))]);
+  return { dotd: divs.value?.[0] || null, parties: seats.value || null, searchBills, searchMPs, billStage, mpVotes };
 }
 
 const treasury = () => deptNews('hm-treasury');

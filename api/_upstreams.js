@@ -24,6 +24,8 @@ export const UPSTREAMS = {
 export function upstreamFor(name, rest, query = '') {
   const u = UPSTREAMS[name];
   if (!u || u.direct) return null;
+  // plain paths only: no climbing out with .., no odd characters, nothing too long
+  if (rest.length > 300 || query.length > 600 || !/^[\w\-./%]*$/.test(rest) || rest.split('/').includes('..') || /%2e|%2f|%5c/i.test(rest)) return null;
   if (name === 'govcontent' && !rest.startsWith('api/content/')) return null;
   return `${u.host}/${rest}${query}`;
 }

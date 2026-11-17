@@ -14,7 +14,15 @@ import { B, BUILDINGS, SCENERY } from './buildings.js';
 import * as props from './props.js';
 
 // the small things (people, birds, boats, trees, lamps…) are shown at double size, like the buildings
-const big = (fn) => (...a) => { const s = fn(...a); return s && upscale(s, 2); };
+// (props are pure, so each distinct one is drawn and enlarged once, then shared; nothing changes a sprite after)
+const big = (fn) => {
+  const made = new Map();
+  return (...a) => {
+    const key = JSON.stringify(a);
+    if (!made.has(key)) { const s = fn(...a); made.set(key, s && upscale(s, 2)); }
+    return made.get(key);
+  };
+};
 const tree = big(props.tree), pigeon = big(props.pigeon), lamp = big(props.lamp), bush = big(props.bush);
 const flowers = big(props.flowers), bench = big(props.bench), boat = big(props.boat), villager = big(props.villager);
 import { textPixels } from './font.js';
@@ -232,10 +240,11 @@ function prop(s, u, v, extra = '') {
 function scenery() {
   const rnd = mulberry(11);
   const glow = (u, v) => { const [sx, sy] = standOn(u, v); return `<ellipse class="glow" cx="${sx}" cy="${sy - 30}" rx="40" ry="32" fill="url(#lampGlow)"/>`; };
-  // lamps first, since everything else fits round them: at each end of the bridge, then down both riverside walks
-  for (const side of [-1, 1]) for (const dv of [-1.6, 1.6]) { const u = riverU(BRIDGE_V) + side * 3.1, v = BRIDGE_V + dv; prop(lamp(), u, v, glow(u, v)); }
+  // lamps first, since everything else fits round them: one at each end of the bridge, then down both
+  // riverside walks, leaving a gap either side of the bridge so its lamps stand on their own
+  for (const side of [-1, 1]) { const u = riverU(BRIDGE_V) + side * 3.1, v = BRIDGE_V - 1.6; prop(lamp(), u, v, glow(u, v)); }
   for (const side of [-1, 1]) for (let v = V_MIN + 4; v < V_MAX; v += 10) {
-    if (Math.abs(v - BRIDGE_V) < 3) continue;
+    if (Math.abs(v - BRIDGE_V) < 7) continue;
     const u = riverU(v) + side * 2.95;
     prop(lamp(), u, v, glow(u, v));
   }
