@@ -11,10 +11,14 @@ import { cleanLook, USERNAME } from '../config/avatar.js';
 const URL_ = import.meta.env.VITE_SUPABASE_URL, KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const LOCAL = 'wv:me';
 
-let backend = null;
-const ready = (async () => {
-  if (URL_ && KEY) backend = (await import('./supabase.js')).supabaseBackend(URL_, KEY);
-})();
+// Supabase is only loaded when it's needed: for someone who's made a
+// character, or is making one. Visitors who just look round never fetch it.
+let backend = null, loading = null;
+async function getBackend() {
+  if (!URL_ || !KEY) return null;
+  loading ||= import('./supabase.js').then((m) => (backend = m.supabaseBackend(URL_, KEY))).catch((e) => { loading = null; throw e; });
+  return loading;
+}
 
 const state = { id: null, profile: null, online: false, loading: true };
 const listeners = new Set();
@@ -37,11 +41,10 @@ export const isMember = () => !!state.profile;
 
 /** find out who this browser is (without making an identity if it hasn't one yet) */
 export async function initMembers() {
-  await ready;
   const saved = readLocal();
   state.id = saved?.id || null;
   state.profile = saved?.username ? saved : null;
-  if (backend && state.profile) {
+  if (state.profile && (await getBackend().catch(() => null))) {
     // someone who's been here before: pick up their identity, and their character as Supabase has it
     try {
       state.id = await backend.identity();
@@ -58,15 +61,18 @@ export async function initMembers() {
 
 /** is this username free? (if we can't ask, assume so: the save will say if not) */
 export async function usernameFree(name) {
-  if (!backend) return true;
-  try { await backend.identity(); return await backend.usernameFree(name); } catch { return true; }
+  try {
+    if (!(await getBackend())) return true;
+    await backend.identity();
+    return await backend.usernameFree(name);
+  } catch { return true; }
 }
 
 /** save your username and look (making this browser's identity if it's the first time) */
 export async function saveProfile({ username, look }) {
   const clean = cleanLook(look);
   let profile = { username, look: clean };
-  if (backend) {
+  if (await getBackend().catch(() => null)) {
     try {
       const id = await backend.identity();
       const p = await backend.saveProfile({ id, username, ...clean });

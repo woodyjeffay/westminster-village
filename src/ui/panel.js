@@ -1,9 +1,9 @@
 // The paper panel that slides up when you open a building.
 // On small screens it becomes a bottom sheet.
 
-import { pen } from '../map/helpers.js';
-import { pigeon } from '../map/sprites.js';
-import { pixelText } from './pixelui.js';
+import { pigeon } from '../pixel/sprites.js';
+import { toImage, upscale } from '../pixel/kit.js';
+import { pixelText, isoFrame } from './pixelui.js';
 import { t } from '../copy/index.js';
 
 let el, titleEl, bodyEl, tabEl, lastFocus = null, onCloseFn = null;
@@ -24,6 +24,7 @@ export function initPanel(parent) {
     </header>
     <div class="panel-body"></div>`;
   parent.appendChild(el);
+  isoFrame(el, 14);
   titleEl = el.querySelector('#panel-title');
   bodyEl = el.querySelector('.panel-body');
   tabEl = el.querySelector('.panel-tab');
@@ -55,27 +56,10 @@ export function closePanel() {
   if (lastFocus?.isConnected) lastFocus.focus({ preventScroll: true });
 }
 
-// A pigeon holding a sign. Used for "not yet", and later for loading and errors.
+// A pixel pigeon beside a sign, for when something can't be fetched.
 export function pigeonSign(text) {
-  const p = pen('sign-' + text, 0.8);
-  const w = Math.max(96, text.length * 8.6 + 26);
-  return `<svg class="pigeon-sign" viewBox="${-w / 2 - 6} -74 ${w + 44} 80" role="img" aria-label="${t('aria.pigeonSign', { text })}">
-    <g stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
-      ${p.line([[w / 2 - 18, -30], [w / 2 + 4, -10]], { sw: 2.6 })}
-      ${p.rect(-w / 2, -68, w, 34, { fill: 'paper', sw: 3 })}
-      <text x="0" y="-45" text-anchor="middle" font-size="19" class="hand" stroke="none" fill="var(--ink)">${text}</text>
-      <g transform="translate(${w / 2 + 10} 0) scale(1.25)">${pigeon(p)}</g>
-    </g></svg>`;
-}
-
-export function placeholderHtml(loc) {
-  return `
-    <p class="lede">${loc.blurb}</p>
-    <h3>${t('rooms.everyRoom.whatYoullFindHere')}</h3>
-    <ul class="pencil-list">${loc.shows.map((s) => `<li>${s}</li>`).join('')}</ul>
-    <div class="coming-soon">
-      ${pigeonSign(t('errors.backSoon'))}
-      <p>${t('rooms.everyRoom.stillFetching')}</p>
-      <div class="sketch-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    </div>`;
+  const bird = toImage(upscale(pigeon(0), 3).pix, 'day');
+  return `<div class="pigeon-sign" role="img" aria-label="${t('aria.pigeonSign', { text })}">` +
+    `<span class="sign">${pixelText(text.toUpperCase(), { scale: 2, label: '' })}</span>` +
+    `<img src="${bird.href}" width="${bird.w}" height="${bird.h}" alt=""></div>`;
 }

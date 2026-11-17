@@ -5,7 +5,7 @@
 
 import { INTERIORS } from '../pixel/interiors.js';
 import { toImage } from '../pixel/kit.js';
-import { placeholderHtml, pigeonSign } from './panel.js';
+import { pigeonSign } from './panel.js';
 import { pixelText } from './pixelui.js';
 import { showBubble, hideBubble } from './bubble.js';
 import { NOTES } from '../notes/index.js';
@@ -58,7 +58,7 @@ function load(loc, mine) {
     stage.innerHTML = art(loc.id, data);
     const notes = NOTES[loc.id];
     notesEl.innerHTML = (source === 'sample' ? `<p class="sample-stamp">${t('rooms.everyRoom.sampleData')}</p>` : '') +
-      (notes ? notes.html(data, loc) : placeholderHtml(loc)) + SOURCES[source](at);
+      notes.html(data, loc) + SOURCES[source](at);
     tidy = notes?.wire?.(notesEl, data) || null;
   }).catch(() => {
     if (mine !== visit) return;

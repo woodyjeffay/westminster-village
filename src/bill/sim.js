@@ -10,7 +10,6 @@
 import { t, tList, tGroup, fill } from '../copy/index.js';
 
 const KEY = 'wv:bill';
-const EVENT = 'wv:bill';
 
 // ── a little seeded randomness ──────────────────────────────────────────
 
@@ -47,9 +46,7 @@ export function loadBill() {
 }
 function save(bill) {
   try { bill ? localStorage.setItem(KEY, JSON.stringify(bill)) : localStorage.removeItem(KEY); } catch {}
-  window.dispatchEvent(new CustomEvent(EVENT));
 }
-export const onBillChange = (fn) => window.addEventListener(EVENT, fn);
 
 /** tidy what was typed into a bill's short title, or null if there's nothing usable */
 export function cleanTitle(raw) {

@@ -171,19 +171,6 @@ const bigBen = {
   },
 };
 
-const KIND = { bill: [t('rooms.thames.newBill'), 'commons'], si: [t('rooms.thames.statutoryInstrument'), 'mustard'], petition: [t('rooms.thames.petition'), 'coral'] };
-function threshold(n) {
-  return n >= 100000 ? pill(t('rooms.thames.consideredForDebate'), 'lords') : n >= 10000 ? pill(t('rooms.thames.getsAResponse'), 'mustard') : '';
-}
-const thames = {
-  html: (d, loc) => `${lede(loc)}
-    ${h3(t('rooms.thames.justArrived'))}
-    ${d.arrivals.map((a) => `<div class="card arrival"><p class="small">${pill(KIND[a.kind][0], KIND[a.kind][1])} ${ago(a.date)}</p><p class="card-title">${link(a.url, esc(a.title))}</p>
-      ${a.signatures != null ? `<p class="small">${t('rooms.thames.signatures', { count: num(a.signatures) })} ${threshold(a.signatures)}</p>` : a.house ? `<p class="small">${t('rooms.thames.inThe', { house: esc(a.house) })}</p>` : ''}</div>`).join('')}
-    ${h3(t('rooms.thames.biggestPetitions'))}
-    ${d.bigPetitions.map((p) => `<div class="card"><p class="card-title">${link(p.url, esc(p.title))}</p><p class="small">${t('rooms.thames.signatures', { count: num(p.signatures) })} ${threshold(p.signatures)}</p></div>`).join('')}
-    <p class="small">${t('rooms.thames.thresholds')}</p>`,
-};
 
 // ── Whitehall and the Opposition ────────────────────────────────────────
 
@@ -417,7 +404,7 @@ ${tList('rooms.supreme-court.checks').map((x) => `      <li><b>${x.title}</b> ${
 
 export const NOTES = {
   station, treasury, palace, 'supreme-court': supremeCourt,
-  commons, lords, committees, 'big-ben': bigBen, thames,
+  commons, lords, committees, 'big-ben': bigBen,
   downing, cabinet, opposition, 'your-office': yourOffice,
-  thinktanks, pressure: thinktanks, library, quangos, planning, signpost,
+  pressure: thinktanks, library, quangos, planning, signpost,
 };

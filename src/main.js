@@ -1,6 +1,6 @@
-import '@fontsource/patrick-hand/latin-400.css';
 import '@fontsource/nunito/latin-400.css';
 import '@fontsource/nunito/latin-700.css';
+import '@fontsource/nunito/latin-800.css';
 import './styles/main.css';
 
 import { paletteCss } from './config/palette.js';

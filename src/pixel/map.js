@@ -7,8 +7,7 @@
 
 import { LOCATIONS } from '../config/locations.js';
 import { CHARACTERS } from '../config/characters.js';
-import { mulberry } from '../map/helpers.js';
-import { Pix, Raster, box, project, shades, dayNight, toImage, upscale } from './kit.js';
+import { Pix, Raster, box, project, shades, dayNight, toImage, upscale, mulberry } from './kit.js';
 import { C } from './sprites.js';
 import { B, BUILDINGS, SCENERY } from './buildings.js';
 import * as props from './props.js';

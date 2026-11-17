@@ -15,9 +15,7 @@ export const UPSTREAMS = {
   commonsvotes: { host: 'https://commonsvotes-api.parliament.uk', direct: true },
   lordsvotes: { host: 'https://lordsvotes-api.parliament.uk', direct: true },
   whatson: { host: 'https://whatson-api.parliament.uk', direct: true },
-  petitions: { host: 'https://petition.parliament.uk', direct: true },
   govsearch: { host: 'https://www.gov.uk', direct: true },
-  legislation: { host: 'https://www.legislation.gov.uk', direct: true },
 };
 
 /** the upstream URL for /api/parl/<name>/<rest>, or null if it isn't allowed */

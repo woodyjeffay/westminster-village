@@ -82,7 +82,6 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `src/pixel/map.js` | Assembles the map (one `<g id="loc-…">` per building) |
 | `src/pixel/interior.js` | The room kit: floor, walls, windows, furniture, seated people |
 | `src/pixel/interiors.js` | One cosy isometric room per building, and who's in it |
-| `src/map/` | A few helpers left from the first, hand-drawn map |
 | `src/ui/` | Pan/zoom, paper panel, HUD, speech bubbles, day/night, dragging villagers, `room.js` (stepping inside) |
 | `src/notes/` | What you read beside each room: turns its data into HTML, and wires up anything interactive |
 | `src/data/` | The only place rooms get data from. `index.js` answers each room; `live.js` has one loader per room; `api.js` fetches and caches; `mock.js` is the sample data for the two rooms with no feed |
@@ -95,7 +94,13 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 | `scripts/check-art.mjs` | `npm run check:art`: is anyone in a room hidden behind furniture, or walking through it? |
 | `api/` | The allowlist of APIs, and the production proxy |
 
-Plain JavaScript, Vite, no framework. Fonts (Patrick Hand, Nunito) are
+**Boxes come in two styles**, both pixel-drawn with a thick dark edge:
+isometric slabs (`isoFrame` in `src/ui/pixelui.js`) for anything floating
+over the map (the title, My MP, the buttons, the side panel, the say box and
+the menu), and flat cards with a hard shadow for anything inside a panel or a
+room. New boxes should be one or the other.
+
+Plain JavaScript, Vite, no framework. The font (Nunito) is
 self-hosted through `@fontsource`, so nothing is fetched from Google.
 
 ## Rooms
@@ -205,7 +210,6 @@ version, hover, focus and click, and a path to the riverside walk.
 | Downing Street | GOV.UK Search (Number 10’s latest), Members (government posts) |
 | The Cabinet | GOV.UK Content (the Cabinet and departments), GOV.UK Search (each department’s news and open consultations) |
 | Opposition Office | Members (opposition posts, seats), Commons Votes (opposition days) |
-| The Thames | Bills (new bills), legislation.gov.uk (new statutory instruments), Petitions |
 | The Library | Hansard (search) |
 | Quango Quarter | GOV.UK Content and Search (the bodies listed in `BODIES` in `src/data/live.js`) |
 | Your office | Commons Votes, Bills, Members (party seats for the simulated votes); your bill and what you follow are kept in your browser |

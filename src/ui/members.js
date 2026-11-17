@@ -12,7 +12,7 @@ import { portrait, mountAvatarEditor } from './avatar-editor.js';
 import { makeWalker } from '../pixel/walk.js';
 import { buildingFootprints } from '../pixel/map.js';
 import { uvToWorld, riverU, BRIDGE_V } from '../pixel/world.js';
-import { SAY_MAX } from '../config/avatar.js';
+import { SAY_MAX, USERNAME, cleanLook } from '../config/avatar.js';
 import { t } from '../copy/index.js';
 import { openPanel, closePanel } from './panel.js';
 import { isoFrame, pixelText } from './pixelui.js';
@@ -24,6 +24,12 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 const okPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+const MAX_OTHERS = 60;        // more than this and the map gets crowded (and slow): draw the first 60
+const SAY_GAP = 1000;         // a message a second, at most, from anyone
+/** a point someone else sent us, made safe: somewhere real you can stand, or null */
+const placeFrom = (p) => (okPoint(p) && Math.abs(p[0]) < 5000 && Math.abs(p[1]) < 5000 ? (walker.free(...p) ? p : walker.nearest(...p)) : null);
+/** what someone said, made safe: plain text on one line, not too long */
+const cleanSay = (text) => (typeof text === 'string' ? text.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SAY_MAX) : '');
 
 let players, walker, village = null, panzoom, hud;
 let lastSaid = 0;
@@ -105,21 +111,27 @@ function others(list) {
   const me = member().id;
   const here = new Set();
   for (const o of list) {
-    if (!o?.id || o.id === me || typeof o.username !== 'string') continue;
+    // only well-formed visitors: anyone can send anything on a public key, so trust nothing
+    if (typeof o?.id !== 'string' || o.id.length > 64 || o.id === me || typeof o.username !== 'string' || !USERNAME.test(o.username)) continue;
+    if (!here.has(o.id) && here.size >= MAX_OTHERS) continue;
     here.add(o.id);
+    const look = cleanLook(o.look);
     let p = players.get(o.id);
-    const at = okPoint(o.at) ? o.at : startSpot();
-    if (!p) p = players.add(o.id, { username: o.username.slice(0, 16), look: o.look, at });
-    else if (p.name !== o.username || JSON.stringify(p.look) !== JSON.stringify(o.look)) players.restyle(o.id, { username: o.username.slice(0, 16), look: o.look });
+    if (!p) p = players.add(o.id, { username: o.username, look, at: placeFrom(o.at) || startSpot() });
+    else if (p.name !== o.username || JSON.stringify(p.look) !== JSON.stringify(look)) players.restyle(o.id, { username: o.username, look });
     // a new move: walk there from wherever we last saw them
-    if (okPoint(o.to) && o.t && o.t !== p.lastMove) { p.lastMove = o.t; players.walk(o.id, o.to); }
+    const to = placeFrom(o.to);
+    if (to && Number.isFinite(o.t) && o.t !== p.lastMove) { p.lastMove = o.t; players.walk(o.id, to); }
   }
   for (const p of players.all()) if (!p.mine && !here.has(p.id)) players.remove(p.id);
 }
 
 function heard(id, text) {
-  if (typeof text !== 'string') return;
-  players.say(id, text.slice(0, SAY_MAX));
+  const p = typeof id === 'string' && players.get(id);
+  const clean = cleanSay(text);
+  if (!p || p.mine || !clean || Date.now() - (p.saidAt || 0) < SAY_GAP) return; // only people we can see, and not too fast
+  p.saidAt = Date.now();
+  players.say(id, clean);
 }
 
 /** you clicked the ground at this point on the screen: walk there */
@@ -137,7 +149,7 @@ export function walkHere(clientX, clientY) {
 }
 
 function sayIt(text) {
-  const clean = text.replace(/\s+/g, ' ').trim().slice(0, SAY_MAX);
+  const clean = cleanSay(text);
   if (!clean || !isMember()) return;
   if (Date.now() - lastSaid < 1500) return; // a moment between messages
   lastSaid = Date.now();
@@ -177,12 +189,14 @@ function buildHud() {
   sayForm.addEventListener('submit', (e) => { e.preventDefault(); sayIt(sayForm.querySelector('input').value); sayForm.querySelector('input').value = ''; toggleSay(false); });
   sayForm.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); toggleSay(false); } });
   hud.appendChild(sayForm);
+  isoFrame(sayForm, 12);
 
   menu = document.createElement('div');
   menu.className = 'account-menu';
   menu.hidden = true;
   menu.setAttribute('role', 'menu');
   hud.appendChild(menu);
+  isoFrame(menu, 12);
   document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target) && e.target !== accountBtn && !accountBtn.contains(e.target)) menu.hidden = true; });
 
   // press Enter on the map to start talking
@@ -200,15 +214,17 @@ function toggleSay(open) {
 
 function toggleMenu() {
   const p = member().profile;
-  menu.innerHTML = `<p class="account-name">${t('members.menu.signedIn', { name: `<b>${esc(p.username)}</b>` })}</p>
+  let body = menu.querySelector('.menu-body');
+  if (!body) { body = document.createElement('div'); body.className = 'menu-body'; menu.appendChild(body); }
+  body.innerHTML = `<p class="account-name">${t('members.menu.signedIn', { name: `<b>${esc(p.username)}</b>` })}</p>
     <a role="menuitem" class="pill-btn" href="#/your-office">${t('members.menu.edit')}</a>
     <button role="menuitem" class="link-btn" type="button" data-out>${t('members.menu.startAgain')}</button>`;
-  menu.querySelector('[data-out]').addEventListener('click', async () => {
+  body.querySelector('[data-out]').addEventListener('click', async () => {
     if (!window.confirm(t('members.menu.startAgainCheck'))) return;
     menu.hidden = true;
     await forgetMe();
   });
-  menu.querySelector('a').addEventListener('click', () => { menu.hidden = true; });
+  body.querySelector('a').addEventListener('click', () => { menu.hidden = true; });
   menu.hidden = !menu.hidden;
   if (!menu.hidden) menu.querySelector('a').focus();
 }

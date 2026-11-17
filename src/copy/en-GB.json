@@ -135,8 +135,7 @@
       "links": {
         "commons": "keeps the “reserved” powers, such as defence and foreign policy",
         "supreme-court": "settles arguments about who has which power"
-      },
-      "shows": ["Departures to Edinburgh, Cardiff and Belfast", "What each devolved parliament decides for itself", "What’s happening in each one this week"]
+      }
     },
     "lords": {
       "name": "House of Lords",
@@ -147,8 +146,7 @@
         "commons": "sends bills here to be checked, and gets them back with changes. By convention, peers don’t name the Commons in debate: they call it “the other place”",
         "committees": "peers sit on committees too",
         "palace": "a bill goes to the King once both Houses agree"
-      },
-      "shows": ["Today’s business in the Lords", "Recent Lords divisions", "Bills in ping-pong, travelling the corridor between the two Houses"]
+      }
     },
     "commons": {
       "name": "House of Commons",
@@ -160,8 +158,7 @@
         "downing": "the Prime Minister answers MPs’ questions here every Wednesday",
         "opposition": "sits facing the government",
         "committees": "where MPs dig into the detail"
-      },
-      "shows": ["Today’s business and the item being debated right now", "Recent divisions, with Ayes and Noes filing into their lobbies", "How any MP voted", "The seats, party by party"]
+      }
     },
     "committees": {
       "name": "Committee Corridor",
@@ -172,8 +169,7 @@
         "commons": "MPs from different parties sit on each committee",
         "cabinet": "each department is watched by a committee",
         "pressure": "experts and campaigners give evidence here"
-      },
-      "shows": ["Select committees and their current inquiries", "This week’s evidence sessions", "Witnesses queueing outside"]
+      }
     },
     "treasury": {
       "name": "The Treasury",
@@ -184,8 +180,7 @@
         "cabinet": "every department’s budget comes from here",
         "commons": "MPs must vote for taxes and spending",
         "quangos": "the OBR checks the Chancellor’s sums"
-      },
-      "shows": ["The latest from the Treasury", "What the Budget is and when the next one is due", "Where the government’s money comes from and goes"]
+      }
     },
     "palace": {
       "name": "Buckingham Palace",
@@ -196,8 +191,7 @@
         "commons": "a bill needs Royal Assent to become law",
         "lords": "where the King reads the King’s Speech",
         "downing": "the Prime Minister meets the King every week"
-      },
-      "shows": ["What the monarch does in Parliament: Royal Assent, the King’s Speech, appointing the Prime Minister", "Why the King stays out of party politics"]
+      }
     },
     "supreme-court": {
       "name": "The Supreme Court",
@@ -208,8 +202,7 @@
         "commons": "makes the laws the court interprets",
         "downing": "the government must obey its rulings",
         "station": "it settles disputes about devolved powers"
-      },
-      "shows": ["What the court does, and what it can’t do", "How the courts check the government", "Recent judgments"]
+      }
     },
     "big-ben": {
       "name": "Big Ben",
@@ -219,8 +212,7 @@
       "links": {
         "commons": "keeps to this timetable",
         "palace": "the King opens each new session of Parliament"
-      },
-      "shows": ["A countdown to the next major event", "A departures board of what’s coming: the Budget, the King’s Speech, recesses, by-elections", "The latest possible date for the next general election"]
+      }
     },
     "downing": {
       "name": "Downing Street",
@@ -232,8 +224,7 @@
         "treasury": "the Chancellor lives at Number 11",
         "commons": "the PM must keep the support of most MPs",
         "palace": "the King invites the PM to form a government"
-      },
-      "shows": ["The Prime Minister’s latest statements", "The reshuffle log: who’s in, who’s out"]
+      }
     },
     "cabinet": {
       "name": "Cabinet Office",
@@ -245,8 +236,7 @@
         "treasury": "decides how much each department can spend",
         "commons": "ministers must answer MPs’ questions",
         "quangos": "each department sponsors arm’s-length bodies"
-      },
-      "shows": ["Who’s in the Cabinet, and which department each one runs", "Each department’s latest announcements", "Open consultations and their deadlines", "The ministerial teams"]
+      }
     },
     "pressure": {
       "name": "Pressure Groups",
@@ -257,8 +247,7 @@
         "committees": "they give evidence to inquiries",
         "commons": "they lobby MPs to back their cause",
         "cabinet": "departments ask for their views in consultations"
-      },
-      "shows": ["A stall each for think tanks, trade unions, charities and campaign groups", "The latest from each one", "How pressure groups try to change the law"]
+      }
     },
     "library": {
       "name": "The Library",
@@ -268,8 +257,7 @@
       "links": {
         "commons": "every debate is written down",
         "lords": "and every debate here too"
-      },
-      "shows": ["Search Hansard for any word", "Book spines that resize into a chart of how often it has been said", "On this day in Hansard"]
+      }
     },
     "quangos": {
       "name": "Quango Quarter",
@@ -280,8 +268,7 @@
         "cabinet": "each one is sponsored by a department",
         "treasury": "the OBR checks the Budget’s numbers",
         "committees": "they can be called in for questioning"
-      },
-      "shows": ["A hut for each body: OBR, NAO, Ofgem, Ofwat, the Electoral Commission and more", "Each one’s latest report, parent department and head", "A quango of the day"]
+      }
     },
     "planning": {
       "name": "Planning Office",
@@ -291,8 +278,7 @@
       "links": {
         "cabinet": "a minister makes the final decision",
         "pressure": "campaigners argue for and against"
-      },
-      "shows": ["Nationally significant infrastructure projects waiting for consent", "How long each one has been waiting"]
+      }
     },
     "signpost": {
       "name": "Signpost",
@@ -303,8 +289,7 @@
         "commons": "where most bills start",
         "lords": "the second look",
         "palace": "Royal Assent, the final step"
-      },
-      "shows": ["A guided walk round the map", "How a bill becomes law, stop by stop"]
+      }
     },
     "opposition": {
       "name": "Opposition Office",
@@ -315,8 +300,7 @@
         "commons": "they sit facing the government",
         "cabinet": "every minister has a shadow",
         "downing": "their leader questions the Prime Minister each week"
-      },
-      "shows": ["The Shadow Cabinet and who each member shadows", "Recent opposition day motions", "The other opposition parties"]
+      }
     },
     "your-office": {
       "name": "Your office",
@@ -326,8 +310,7 @@
       "links": {
         "signpost": "how a bill becomes law",
         "commons": "where your bill starts"
-      },
-      "shows": ["Follow bills, MPs and committees", "A little flag appears on the map when something you follow changes", "The Division of the day, and your streak"]
+      }
     }
   },
 
@@ -340,8 +323,6 @@
       "liveSource": "Live from UK Parliament and GOV.UK, fetched at {time}. Contains Parliamentary information licensed under the Open Parliament Licence v3.0 and public sector information licensed under the Open Government Licence v3.0.",
       "whatHappensHere": "What happens here",
       "worksWith": "Works with",
-      "whatYoullFindHere": "What you’ll find here",
-      "stillFetching": "The pigeons are still fetching the live data for this corner of the village. For now, it’s just the doorway.",
       "fetching": "Fetching…",
       "looking": "Looking…",
       "today": "today",
@@ -559,18 +540,6 @@
       "shadowCabinet": "The Shadow Cabinet",
       "oppositionDayVotes": "Opposition day votes",
       "otherParties": "The other parties"
-    },
-    "thames": {
-      "justArrived": "Just arrived",
-      "newBill": "New bill",
-      "statutoryInstrument": "Statutory instrument",
-      "petition": "Petition",
-      "signatures": "{count} signatures",
-      "inThe": "In the {house}",
-      "consideredForDebate": "Considered for debate",
-      "getsAResponse": "Gets a government response",
-      "biggestPetitions": "The biggest petitions",
-      "thresholds": "A petition gets a government response at 10,000 signatures and is considered for a debate at 100,000."
     },
     "your-office": {
       "actor": { "name": "Your cat", "lines": ["Mrow. Propose a bill. I’ll sit on it.", "Purr. This is the comfiest office in Westminster."] },

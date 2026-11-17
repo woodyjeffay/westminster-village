@@ -13,7 +13,6 @@ const at = (s) => new Date(s);
 // colours from the API end up in style attributes, so only a plain hex colour gets through
 const hex = (c) => (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(String(c || '').trim()) ? `#${String(c).trim()}` : '#9a9aa8');
 const plainName = (s) => s.replace(/^The (Rt |Right )?Hon\.? /, '').replace(/ (MP|KC|CBE|OBE|MBE)$/g, '').replace(/ (MP|KC)$/, '').trim();
-const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'");
 const shorten = (s, n) => (s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1) > n * 0.5 ? s.lastIndexOf(' ', n - 1) : n - 1) + '…');
 const GOVUK = 'https://www.gov.uk';
 
@@ -216,31 +215,6 @@ async function opposition() {
 }
 
 // ── the river ───────────────────────────────────────────────────────────
-
-function atom(xml) {
-  return [...xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map(([, e]) => ({
-    title: decode((e.match(/<title[^>]*>([\s\S]*?)<\/title>/) || [])[1] || '').trim(),
-    date: at((e.match(/<published>(.*?)<\/published>/) || e.match(/<updated>(.*?)<\/updated>/) || [])[1]),
-    url: (e.match(/<link[^>]*rel="self"[^>]*href="([^"]+)"/) || e.match(/<link[^>]*href="([^"]+)"/) || [])[1] || null,
-  }));
-}
-
-async function thames() {
-  const [bills, sis, top, recent] = await Promise.all([
-    get('bills', '/api/v1/Bills' + qs({ SortOrder: 'DateUpdatedDescending', take: 60 }), { ttl: 15 }),
-    get('legislation', '/uksi/data.feed', { ttl: 30, as: 'text' }),
-    get('petitions', '/petitions.json' + qs({ state: 'open' }), { ttl: 10 }),
-    get('petitions', '/petitions.json' + qs({ state: 'recent' }), { ttl: 10 }),
-  ]);
-  const petition = (p) => ({ kind: 'petition', title: p.attributes.action, signatures: p.attributes.signature_count, date: at(p.attributes.opened_at), url: `https://petition.parliament.uk/petitions/${p.id}` });
-  const newBills = bills.items.filter((b) => b.currentStage?.description === '1st reading').slice(0, 4)
-    .map((b) => ({ kind: 'bill', title: b.shortTitle, house: b.currentHouse, date: at(b.lastUpdate), url: `https://bills.parliament.uk/bills/${b.billId}` }));
-  const newSIs = atom(sis).slice(0, 4).map((x) => ({ kind: 'si', ...x }));
-  const bigPetitions = top.data.slice(0, 3).map(petition);
-  const newPetitions = recent.data.slice(0, 3).map(petition);
-  const arrivals = [...newBills, ...newSIs, ...newPetitions].sort((a, b) => b.date - a.date);
-  return { arrivals, bigPetitions };
-}
 
 // ── the Library ─────────────────────────────────────────────────────────
 

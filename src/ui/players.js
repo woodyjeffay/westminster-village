@@ -1,5 +1,6 @@
-// Members on the map: your own character, and everyone else who's logged in.
-// Each is a little person with their username on a tag below them. Click the
+// Characters on the map: yours, and everyone else's who's here. Each is a
+// little person with their username on a tag over their head; the tag is
+// part of them, so whatever hides them (a building they walk behind) hides it. Click the
 // ground and you waddle there (over the bridge if it's across the river);
 // others see you go, and you see them. What anyone says floats above their
 // head for a while.
@@ -23,7 +24,9 @@ function figure(look) {
   return `<g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g>`;
 }
 
-/** a small pixel tag with their username, hanging just below their feet */
+const HEAD = 30; // how far above their feet the top of their head is, in map pixels
+
+/** a small pixel tag with their username, just above their head */
 function tag(name, mine) {
   const { pixels, width } = textPixels(String(name).toUpperCase());
   const pix = new Pix(), w = width + 6, h = 11;
@@ -33,15 +36,11 @@ function tag(name, mine) {
     pix.set(x, y, edge ? INK : mine ? '#ffe39a' : PAPER);
   }
   for (const [x, y] of pixels) pix.set(3 + x, 2 + y, INK);
-  return `<g class="player-tag" transform="translate(${-Math.round(w / 2)} 6)">${dayNight(pix)}</g>`;
+  return `<g class="player-tag" transform="translate(${-Math.round(w / 2)} ${-HEAD - h - 3})">${dayNight(pix)}</g>`;
 }
 
 export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
   const things = svg.querySelector('#things');
-  // name tags float above everything, so a building or bench in front never hides who someone is
-  const tags = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  tags.id = 'player-tags';
-  svg.querySelector('#labels').after(tags);
   const layer = document.createElement('div');
   layer.className = 'say-layer';
   layer.setAttribute('aria-live', 'polite');
@@ -49,24 +48,36 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
   const players = new Map(); // id → { el, at:[wx,wy], path:[], name, look, mine, bubble, sortY }
   let frame = 0;
 
+  // Everything on the map is kept in order, back to front, by how far down it
+  // stands (data-y), so the first thing further down than y is found by halving.
+  function firstBelow(y, self) {
+    const list = things.children;
+    let lo = 0, hi = list.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (Number(list[mid].dataset.y) > y) hi = mid; else lo = mid + 1;
+    }
+    let next = list[lo] || null;
+    if (next === self) next = next.nextElementSibling;
+    return next;
+  }
+
   function place(p) {
     const [sx, sy] = toScreen(...p.at);
     p.el.setAttribute('transform', `translate(${Math.round(sx)} ${Math.round(sy)})`);
-    p.tag.setAttribute('transform', `translate(${Math.round(sx)} ${Math.round(sy)})`);
     // keep them in the right place among the buildings, so they can walk behind things
     const y = Math.round(sy);
     if (y !== p.sortY) {
       p.sortY = y;
       p.el.dataset.y = y;
-      const next = [...things.children].find((c) => c !== p.el && Number(c.dataset.y) > y);
+      const next = firstBelow(y, p.el);
       if (p.el.nextSibling !== next) things.insertBefore(p.el, next || null);
     }
   }
 
   function draw(p) {
-    p.el.innerHTML = `<g class="player-art${p.facing < 0 ? ' left' : ''}">${figure(p.look)}</g>` +
+    p.el.innerHTML = `<g class="player-art${p.facing < 0 ? ' left' : ''}">${figure(p.look)}</g>${tag(p.name, p.mine)}` +
       `<rect class="hit" x="-12" y="-30" width="24" height="34" fill="transparent"/>`;
-    p.tag.innerHTML = tag(p.name, p.mine);
   }
 
   function add(id, { username, look, at }, mine = false) {
@@ -74,11 +85,7 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
     el.setAttribute('class', `player${mine ? ' me' : ''}`);
     el.dataset.player = id;
     el.setAttribute('aria-label', `${username}${mine ? ' (you)' : ''}`);
-    const tagEl = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    tagEl.setAttribute('class', `player-tag-holder${mine ? ' me' : ''}`);
-    tagEl.setAttribute('aria-hidden', 'true');
-    tags.appendChild(tagEl);
-    const p = { id, el, tag: tagEl, at: [...at], path: [], name: username, look, mine, facing: 1, sortY: null };
+    const p = { id, el, at: [...at], path: [], name: username, look, mine, facing: 1, sortY: null };
     players.set(id, p);
     draw(p);
     things.appendChild(el);
@@ -89,7 +96,7 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
   function remove(id) {
     const p = players.get(id);
     if (!p) return;
-    p.el.remove(); p.tag.remove(); p.bubble?.el.remove();
+    p.el.remove(); p.bubble?.el.remove();
     players.delete(id);
   }
 
@@ -129,7 +136,7 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
 
   // ── words above heads ─────────────────────────────────────────────────
   function follow(p) {
-    const r = p.el.querySelector('.player-art')?.getBoundingClientRect();
+    const r = p.el.querySelector('.player-tag')?.getBoundingClientRect();
     const host = layer.getBoundingClientRect();
     if (!r || !r.width) return;
     const b = p.bubble.el;

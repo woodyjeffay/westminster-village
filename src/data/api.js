@@ -6,14 +6,12 @@
 import { UPSTREAMS } from '../../api/_upstreams.js';
 
 const memory = new Map();
-let BASE = ''; // where the proxy lives; only changed when testing outside the browser
-export const setBase = (b) => { BASE = b; };
 const MINUTES = 60 * 1000;
 
 function urlFor(name, path) {
   const u = UPSTREAMS[name];
   if (!u) throw new Error(`Unknown API “${name}”`);
-  return u.direct ? `${u.host}${path}` : `${BASE}/api/parl/${name}${path}`;
+  return u.direct ? `${u.host}${path}` : `/api/parl/${name}${path}`;
 }
 
 function remember(key) {
@@ -34,19 +32,19 @@ function keep(key, value, ttl) {
 }
 
 /**
- * GET a JSON (or, with `as: 'text'`, text) resource from one of the APIs.
+ * GET a JSON resource from one of the APIs.
  * `ttl` is how long to trust the answer, in minutes.
  */
-export async function get(name, path, { ttl = 5, as = 'json', timeout = 12000 } = {}) {
+export async function get(name, path, { ttl = 5, timeout = 12000 } = {}) {
   const url = urlFor(name, path);
   const hit = remember(url);
   if (hit) return hit.value;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
   try {
-    const r = await fetch(url, { signal: ctrl.signal, headers: as === 'json' ? { Accept: 'application/json' } : {} });
+    const r = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' } });
     if (!r.ok) throw new Error(`${name} answered ${r.status}`);
-    const value = as === 'json' ? await r.json() : await r.text();
+    const value = await r.json();
     keep(url, value, ttl * MINUTES);
     return value;
   } finally {
