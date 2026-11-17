@@ -388,7 +388,16 @@ export function opposition() {
   for (let u = 11; u <= 15; u++) for (let v = 0; v < 8; v++) b.left(u, v, u === 11 || u === 15 || v === 7 ? B.white : B.coral);
   b.left(14, 3, B.gold);
   roof(pix, 0, 0, H, W, D, B.slate, 'hip', 1);
-  return done(pix, [13, 8], [0, 0, W, D], { tag: [13, D + 3] });
+  // picket signs out front: a white board on a post, with a red no-entry sign 🚫
+  for (const x of [2, 18]) {
+    box(pix, x + 3.5, D + 6, 0, 1, 1, 6, shades(B.woodLo));
+    const board = box(pix, x, D + 6, 6, 8, 1, 8, shades(B.white));
+    for (let u = 0; u < 8; u++) for (let v = 0; v < 8; v++) {
+      const d = Math.hypot(u - 3.5, v - 3.5);
+      if ((d > 2.4 && d < 3.6) || (Math.abs(u + v - 7) < 1.1 && d < 3)) board.left(u, v, B.redbox); // the ring, and its slash from top left to bottom right
+    }
+  }
+  return done(pix, [13, 8], [0, 0, W, D + 7], { tag: [13, D + 10] });
 }
 
 // ── the river ───────────────────────────────────────────────────────────

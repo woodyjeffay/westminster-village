@@ -22,6 +22,8 @@ export const CHARACTERS = [
     lines: tList('characters.guard.lines') },
   { id: 'judge', kind: 'judge', name: t('characters.judge.name'), near: 'supreme-court', off: [3.2, 1.4], walk: [5, 3], dur: 22,
     lines: tList('characters.judge.lines') },
+  { id: 'protester', kind: 'protester', name: t('characters.protester.name'), near: 'opposition', off: [3.6, 1.8], walk: [6, 3], dur: 18, coat: '#4f6fb0', skin: 'c', hair: 'a',
+    lines: tList('characters.protester.lines') },
   { id: 'police', kind: 'police', name: t('characters.police.name'), near: 'downing', off: [1.5, 1.5],
     lines: tList('characters.police.lines') },
   { id: 'cat', kind: 'cat', name: t('characters.cat.name'), near: 'downing', off: [3.3, 0.5], walk: [6, -3], dur: 26,

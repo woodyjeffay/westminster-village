@@ -55,6 +55,7 @@
     "servant-3": { "name": "A civil servant with a red box", "lines": ["Off to see a quango. Wish me luck."] },
     "guard": { "name": "A King’s Guard", "lines": ["…", "Stand back!"] },
     "judge": { "name": "A Supreme Court justice", "lines": ["We don’t make the law. We say what it means.", "All rise. Oh, it’s only you."] },
+    "protester": { "name": "An opposition campaigner", "lines": ["The government says it’s all fine. We say: show us the figures.", "Somebody has to ask the awkward questions. That’s us.", "Every new policy deserves a proper grilling.", "Promises are easy. Delivering them is the hard part."] },
     "police": { "name": "A police officer", "lines": ["Move along, please.", "No, you can’t knock on the door."] },
     "cat": { "name": "The Downing Street cat", "lines": ["Meow. (No comment.)", "I’ve outlasted six of them, you know."] },
     "pigeon-1": { "name": "A pigeon", "lines": ["Coo. Fresh facts are on their way."] },
@@ -111,6 +112,7 @@
       },
       "byKind": {
         "_note": "Some villagers see it from where they stand: “any” while it’s going through, “law” once it’s an Act.",
+        "protester": { "any": ["The {bill}? We’ll be tabling amendments.", "We’ve read the {bill}. We have questions. Lots of questions."], "law": ["The {act} is law now. We’ll be watching how it works in practice."] },
         "doorkeeper": { "any": ["I’ve never seen the lobbies so busy as for the {bill}."], "law": ["From my door to the statute book. The {act}!"] },
         "servant": { "any": ["I’ve got the briefing on the {bill} in this box. All of it.", "The minister wants the {bill} through by summer. No pressure."], "law": ["The {act} passed. Now we have to make it actually happen."] },
         "judge": { "any": ["If the {bill} becomes law, we’ll be the ones saying what it means."], "law": ["The {act}. I expect we’ll see it in court before long."] },
