@@ -3,12 +3,12 @@
 
   "meta": {
     "_note": "The page title (shown on the browser tab) and the description search engines show. vite.config.js copies them into index.html when the site is built or served.",
-    "title": "The Westminster Village",
-    "description": "An unofficial, explorable pixel-art map of Westminster. Every building is a doorway into live UK parliamentary and government data."
+    "title": "Westminster Village",
+    "description": "An explorable pixel-art map of Westminster. Visit each location to learn about how government works."
   },
 
   "hud": {
-    "title": "The Westminster Village",
+    "title": "Westminster Village",
     "switchToDay": "Switch to day",
     "switchToNight": "Switch to night"
   },
@@ -18,7 +18,7 @@
     "prompt": "Who’s yours? Pop in your postcode.",
     "postcodePlaceholder": "SW1A 0AA",
     "find": "Find",
-    "notAPostcode": "That doesn’t look like a UK postcode.",
+    "notAPostcode": "Invalid postcode.",
     "lookingUp": "Looking them up…",
     "changePostcode": "Change postcode",
     "mpFor": "MP for {seat}",
@@ -29,16 +29,16 @@
 
   "help": {
     "title": "How the village works",
-    "lede": "An unofficial pixel-art map of Westminster. Every building is a doorway into what Parliament and the government are doing today.",
+    "lede": "An explorable pixel-art map of Westminster. Visit each location to learn about how government works.",
     "gettingAbout": "Getting about",
     "tips": [
-      "Drag to wander. Scroll, pinch or press + and − to zoom.",
-      "Click a building to step inside and find out what happens there.",
-      "Click a villager (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.",
+      "Drag to wander. Scroll or pinch to zoom.",
+      "Click a building to step inside.",
+      "Click a local (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.",
       "Tab moves between buildings; Enter goes in; Esc comes back out.",
-      "The sun and moon button switches between day and night."
+      ""
     ],
-    "disclaimer": "Unofficial. Data from UK Parliament and GOV.UK open APIs. This project isn’t affiliated with or endorsed by UK Parliament or the UK Government, and the drawings are our own."
+    "disclaimer": ""
   },
 
   "footer": {
@@ -50,14 +50,14 @@
 
   "characters": {
     "_note": "The villagers on the map: what each is called (read out by screen readers) and what they say when clicked, in turn.",
-    "doorkeeper": { "name": "The Commons doorkeeper", "lines": ["Order, order! Well, not quite yet.", "I’ll have the day’s business for you soon."] },
+    "doorkeeper": { "name": "The Commons doorkeeper", "lines": ["Order, order!", "Step inside to see the timetable for today."] },
     "servant-1": { "name": "A civil servant with a red box", "lines": ["Can’t stop. Submission due by five.", "This box is heavier than it looks."] },
     "servant-2": { "name": "A civil servant with a red box", "lines": ["The minister will see it presently.", "I’d tell you, but it’s still in draft."] },
     "servant-3": { "name": "A civil servant with a red box", "lines": ["Off to see a quango. Wish me luck."] },
-    "guard": { "name": "A King’s Guard", "lines": ["…", "(The guard is not allowed to talk. The guard’s eyebrows say: move along.)"] },
+    "guard": { "name": "A King’s Guard", "lines": ["…", "Stand back!"] },
     "judge": { "name": "A Supreme Court justice", "lines": ["We don’t make the law. We say what it means.", "All rise. Oh, it’s only you."] },
-    "police": { "name": "A police officer", "lines": ["Move along, please. Nothing to see here. Well, a cat.", "No, you can’t knock on the door."] },
-    "cat": { "name": "The Downing Street cat", "lines": ["Mrow. (No comment.)", "I’ve outlasted several of them, you know."] },
+    "police": { "name": "A police officer", "lines": ["Move along, please.", "No, you can’t knock on the door."] },
+    "cat": { "name": "The Downing Street cat", "lines": ["Meow. (No comment.)", "I’ve outlasted six of them, you know."] },
     "pigeon-1": { "name": "A pigeon", "lines": ["Coo. Fresh facts are on their way."] },
     "pigeon-2": { "name": "A pigeon", "lines": ["Coo? I only know about crumbs so far."] },
     "pigeon-3": { "name": "A pigeon", "lines": ["Coo. The campaigners drop the best crumbs."] },
@@ -77,7 +77,7 @@
     "splashLines": {
       "_note": "What a villager says when you drop them in the river (ducks don’t mind).",
       "pigeon": "Coo! Too wet. Coo!",
-      "cat": "MROW. Absolutely not.",
+      "cat": "MEOW.",
       "default": "Help! I can’t swim!"
     },
     "billTalk": {
