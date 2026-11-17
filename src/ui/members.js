@@ -15,7 +15,7 @@ import { uvToWorld, riverU, BRIDGE_V } from '../pixel/world.js';
 import { SAY_MAX, USERNAME, cleanLook } from '../config/avatar.js';
 import { t } from '../copy/index.js';
 import { openPanel, closePanel } from './panel.js';
-import { isoFrame, pixelText } from './pixelui.js';
+import { isoFrame, pixelText, pixelIcon } from './pixelui.js';
 
 const SPOT = 'wv:me:at';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -172,7 +172,7 @@ function buildHud() {
   sayBtn = document.createElement('button');
   sayBtn.className = 'round-btn say-btn';
   sayBtn.type = 'button';
-  sayBtn.innerHTML = `<svg class="px-icon" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M5 7h22v14H14l-6 5v-5H5z" fill="#fbf9f1"/><path d="M10 12.5h12M10 16.5h8" stroke-linecap="round"/></svg>`;
+  sayBtn.innerHTML = `<span class="btn-face">${pixelIcon('say')}</span>`;
   sayBtn.setAttribute('aria-label', t('members.say.button'));
   sayBtn.title = t('members.say.button');
   sayBtn.addEventListener('click', () => toggleSay(true));

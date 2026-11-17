@@ -14,18 +14,26 @@ import { SKIN, HAIR, SHIRT, cleanLook } from '../config/avatar.js';
 import { toScreen, fromScreen } from '../pixel/walk.js';
 
 const SPEED = 46;        // world units a second: a gentle waddle
+const STRIDE = 7;        // world units walked per step (feet together, then apart)
+const TURN = 0.5;        // how much of each step must head across the screen before you turn to face that way
 const SAY_FOR = 7000;    // how long words stay above someone's head
 const INK = '#2b2420', PAPER = '#fbf9f1';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-/** a member's character, as SVG, standing at (0, 0) */
+/**
+ * A member's character, as SVG, standing at (0, 0): two poses, standing and
+ * mid-stride (a pixel higher), which walking flips between step by step.
+ * The steps are counted by the code as they walk, not by a CSS animation, so
+ * nothing resets them when the character is moved about in the page.
+ */
 function figure(look) {
   const l = cleanLook(look);
-  const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair] }), 2);
-  // the waddle animates the outer group; the inner one keeps the sprite's offset
-  // (a CSS transform on an SVG element would replace its transform attribute)
-  return `<g class="waddle"><g transform="translate(${-s.anchor[0]} ${-s.anchor[1]})">${dayNight(s.pix)}</g></g>`;
+  const pose = (step) => {
+    const s = upscale(person({ coat: SHIRT[l.shirt], skin: SKIN[l.skin], hair: HAIR[l.hair], step }), 2);
+    return `<g class="${step ? 'pose-step' : 'pose-stand'}" transform="translate(${-s.anchor[0]} ${-s.anchor[1] - (step ? 2 : 0)})">${dayNight(s.pix)}</g>`;
+  };
+  return pose(false) + pose(true);
 }
 
 /** a small pixel tag with their username, just below their feet */
@@ -120,17 +128,21 @@ export function createPlayers(svg, walker, { onBubbleOpen } = {}) {
       if (!p.path.length) continue;
       moving = true;
       let step = SPEED * dt;
+      p.walked = (p.walked || 0) + step;
       while (step > 0 && p.path.length) {
         const [tx, ty] = p.path[0];
         const dx = tx - p.at[0], dy = ty - p.at[1], d = Math.hypot(dx, dy);
-        // facing: left or right on screen (screen x is world x − world y)
-        const face = dx - dy < -0.5 ? -1 : dx - dy > 0.5 ? 1 : p.facing;
+        // facing: left or right on screen (screen x is world x − world y); only turn
+        // when clearly heading the other way, so walking straight up or down doesn't flicker
+        const across = (dx - dy) / (d || 1);
+        const face = across < -TURN ? -1 : across > TURN ? 1 : p.facing;
         if (face !== p.facing) { p.facing = face; p.el.querySelector('.player-art')?.classList.toggle('left', face < 0); }
         if (d <= step) { p.at = [tx, ty]; p.path.shift(); step -= d; }
         else { p.at = [p.at[0] + (dx / d) * step, p.at[1] + (dy / d) * step]; step = 0; }
       }
       place(p);
-      if (!p.path.length) { p.el.classList.remove('walking'); p.onArrive?.(); }
+      p.el.classList.toggle('step', Math.floor(p.walked / STRIDE) % 2 === 1 && p.path.length > 0);
+      if (!p.path.length) { p.el.classList.remove('walking', 'step'); p.walked = 0; p.onArrive?.(); }
     }
     for (const p of players.values()) if (p.bubble) follow(p);
     frame = moving || [...players.values()].some((p) => p.bubble) ? requestAnimationFrame(tick) : 0;

@@ -26,16 +26,27 @@ const ICONS = {
   help: [
     '..kkkkk..', '.kk...kk.', '.......kk', '......kk.', '....kkk..', '....kk...', '.........', '....kk...', '....kk...',
   ],
+  // w = white
+  say: [
+    'kkkkkkkkkkk', 'kwwwwwwwwwk', 'kwkkkkkkkwk', 'kwwwwwwwwwk', 'kwkkkkkwwwk', 'kwwwwwwwwwk', 'kkkkwkkkkkk', '...kwk.....', '...kk......',
+  ],
 };
-const FILL = { k: INK, y: '#ffd56b' };
+const FILL = { k: INK, y: '#ffd56b', w: '#fffaf0' };
 
-/** one of the pixel icons, `scale` screen pixels per icon pixel */
+/**
+ * One of the pixel icons, `scale` screen pixels per icon pixel. It's trimmed
+ * to the pixels actually drawn, so centring the icon centres what you see.
+ */
 export function pixelIcon(name, scale = 3) {
   const rows = ICONS[name];
-  const w = rows[0].length, h = rows.length;
-  let rects = '';
-  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (FILL[ch]) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${FILL[ch]}"/>`; }));
-  return `<svg class="px-icon" viewBox="0 0 ${w} ${h}" width="${w * scale}" height="${h * scale}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1, rects = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (!FILL[ch]) return;
+    rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="${FILL[ch]}"/>`;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }));
+  const w = x1 - x0 + 1, h = y1 - y0 + 1;
+  return `<svg class="px-icon" viewBox="${x0} ${y0} ${w} ${h}" width="${w * scale}" height="${h * scale}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 
 /**

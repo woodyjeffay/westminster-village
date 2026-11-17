@@ -97,13 +97,14 @@ export function initHud(root) {
       <button class="round-btn" id="btn-time" aria-label="${t('aria.dayAndNight')}"></button>
     </div>
     <div class="corner bottom-right">
-      <button class="round-btn" id="btn-help" aria-label="${t('aria.helpAndAbout')}">${pixelIcon('help')}</button>
+      <button class="round-btn" id="btn-help" aria-label="${t('aria.helpAndAbout')}"><span class="btn-face">${pixelIcon('help')}</span></button>
     </div>`;
 
   const timeBtn = root.querySelector('#btn-time');
   const paintTime = () => {
     const night = getTime() !== 'day';
-    timeBtn.innerHTML = night ? SUN : MOON;
+    // just the face: the button's slab drawing lives alongside it and must survive
+    (timeBtn.querySelector('.btn-face') || timeBtn.appendChild(Object.assign(document.createElement('span'), { className: 'btn-face' }))).innerHTML = night ? SUN : MOON;
     timeBtn.title = night ? t('hud.switchToDay') : t('hud.switchToNight');
   };
   timeBtn.addEventListener('click', toggleTime);

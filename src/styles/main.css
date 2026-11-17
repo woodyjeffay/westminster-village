@@ -860,16 +860,17 @@ button.cal-day:focus-visible { outline: 3px solid #b23a3a; outline-offset: 1px; 
    hard shadow for things inside a panel or a room. */
 
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.round-btn.wide-btn.iso-box { width: auto; padding: 0 18px 4px 14px; }
+.round-btn.wide-btn.iso-box { width: auto; padding: 0 16px 4px; }
 .btn-face { position: relative; display: grid; place-items: center; }
-.account-face { width: 28px; height: 46px; image-rendering: pixelated; object-fit: contain; margin-top: 2px; }
+.account-face { display: block; width: 26px; height: 40px; image-rendering: pixelated; object-fit: contain; }
 .round-btn[hidden] { display: none; }
 
 /* characters on the map */
 .player .player-art { transform-box: fill-box; transform-origin: 50% 100%; }
 .player .player-art.left { transform: scaleX(-1); }
-.player.walking .waddle { animation: waddle 0.36s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
-@keyframes waddle { 0%, 100% { transform: rotate(-5deg) translateY(0); } 50% { transform: rotate(5deg) translateY(-1px); } }
+/* walking: standing and mid-stride, flipped step by step (see figure() in src/ui/players.js) */
+.player .pose-step, .player.step .pose-stand { display: none; }
+.player.step .pose-step { display: inline; }
 
 /* what people say: the same pixel bubble as the villagers' */
 .say-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
