@@ -12,6 +12,12 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const SUN = pixelIcon('sun');
 const MOON = pixelIcon('moon');
 
+/** who built the village: their name, linked to their page if the copy file gives one (help.builderLink) */
+function builder() {
+  const name = esc(t('help.builder')), url = t('help.builderLink');
+  return /^https:\/\/[^\s"<>]+$/.test(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${name}</a>` : name;
+}
+
 const HELP = `
   <p class="lede">${t('help.lede')}</p>
   <h3>${t('help.gettingAbout')}</h3>
@@ -22,7 +28,8 @@ ${tList('help.tips').map((tip) => `    <li>${tip}</li>`).join('\n')}
   <p class="small">${t('footer.licence', {
     openParliamentLicence: `<a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">${t('footer.openParliamentLicence')}</a>`,
     openGovernmentLicence: `<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">${t('footer.openGovernmentLicence')}</a>`,
-  })}</p>`;
+  })}</p>
+  <p class="small">${t('help.builtBy', { name: builder() })}</p>`;
 
 const PC_KEY = 'wv:postcode';
 const store = {

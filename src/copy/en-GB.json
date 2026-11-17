@@ -34,10 +34,13 @@
     "tips": [
       "Drag to wander. Scroll or pinch to zoom.",
       "Click a building to step inside.",
-      "Click a local (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.",
+      "Click a local (or a pigeon) to hear what they know.",
       ""
     ],
-    "disclaimer": ""
+    "disclaimer": "",
+    "builtBy": "Built by {name}.",
+    "builder": "Woody Jeffay",
+    "builderLink": ""
   },
 
   "footer": {
