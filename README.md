@@ -151,10 +151,11 @@ Realtime for who’s where and what they say), and the emails go out through
    (with row-level security: members can read everyone’s username and look,
    and change only their own) and lets only signed-in members use the shared
    map channel. Under *Realtime → Settings*, turn off *Allow public access*.
-2. **Keys.** Copy `.env.example` to `.env.local` and fill in the project URL
-   and anon key (*Project Settings → API*). On Vercel, add the same two as
-   environment variables. The anon key is meant to be public; what it can do
-   is limited by the row-level security.
+2. **Keys.** The project URL and publishable (anon) key are in `.env`,
+   which is committed, so the dev server and every build use them. They’re
+   meant to be public; what they can do is limited by the row-level security.
+   To point a copy at another project, put its two values in `.env.local`
+   (see `.env.example`), which overrides `.env` and isn’t committed.
 3. **Brevo as the sender.** In Brevo, verify the address you’ll send from and
    create an SMTP key (*SMTP & API*). In Supabase, *Authentication → Emails →
    SMTP Settings*: turn on custom SMTP with host `smtp-relay.brevo.com`, port
