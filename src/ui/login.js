@@ -45,7 +45,11 @@ export function openLogin({ reason } = {}) {
       const sent = await startLogin(email);
       sent.kind === 'code' ? askForCode(body, email, sent) : checkEmail(body, email, sent);
     } catch (err) {
-      error.textContent = /rate|seconds|too many/i.test(err.message) ? t('members.errors.tooSoon') : t('members.errors.send');
+      const why = `${err.code || ''} ${err.message || ''}`;
+      error.textContent = /rate|seconds|too many/i.test(why) ? t('members.errors.tooSoon')
+        : /email_address_invalid/i.test(why) ? t('members.errors.badAddress')
+        : /email_address_not_authorized|not authorized/i.test(why) ? t('members.errors.notAuthorised')
+        : t('members.errors.send');
       button.disabled = false;
     }
   });

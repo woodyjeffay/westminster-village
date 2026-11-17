@@ -920,7 +920,9 @@
     "errors": {
       "send": "We couldn’t send that email just now. Try again in a moment.",
       "tooSoon": "You asked for one a moment ago. Wait a minute, then try again.",
-      "save": "We couldn’t save that just now. Try again in a moment."
+      "save": "We couldn’t save that just now. Try again in a moment.",
+      "badAddress": "That email address can’t be used. Check it, or try another.",
+      "notAuthorised": "We can’t email that address yet: the village’s email service is still being set up."
     }
   }
 }
