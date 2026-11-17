@@ -4,6 +4,7 @@
 import { pen } from '../map/helpers.js';
 import { pigeon } from '../map/sprites.js';
 import { pixelText } from './pixelui.js';
+import { t } from '../copy/index.js';
 
 let el, titleEl, bodyEl, tabEl, lastFocus = null, onCloseFn = null;
 
@@ -19,7 +20,7 @@ export function initPanel(parent) {
     <header class="panel-head">
       <span class="panel-tab" aria-hidden="true"></span>
       <h2 id="panel-title" tabindex="-1"></h2>
-      <button class="round-btn small" id="panel-close" aria-label="Close panel">×</button>
+      <button class="round-btn small" id="panel-close" aria-label="${t('aria.closePanel')}">×</button>
     </header>
     <div class="panel-body"></div>`;
   parent.appendChild(el);
@@ -58,7 +59,7 @@ export function closePanel() {
 export function pigeonSign(text) {
   const p = pen('sign-' + text, 0.8);
   const w = Math.max(96, text.length * 8.6 + 26);
-  return `<svg class="pigeon-sign" viewBox="${-w / 2 - 6} -74 ${w + 44} 80" role="img" aria-label="A pigeon holding a sign that says: ${text}">
+  return `<svg class="pigeon-sign" viewBox="${-w / 2 - 6} -74 ${w + 44} 80" role="img" aria-label="${t('aria.pigeonSign', { text })}">
     <g stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
       ${p.line([[w / 2 - 18, -30], [w / 2 + 4, -10]], { sw: 2.6 })}
       ${p.rect(-w / 2, -68, w, 34, { fill: 'paper', sw: 3 })}
@@ -70,11 +71,11 @@ export function pigeonSign(text) {
 export function placeholderHtml(loc) {
   return `
     <p class="lede">${loc.blurb}</p>
-    <h3>What you’ll find here</h3>
+    <h3>${t('rooms.everyRoom.whatYoullFindHere')}</h3>
     <ul class="pencil-list">${loc.shows.map((s) => `<li>${s}</li>`).join('')}</ul>
     <div class="coming-soon">
-      ${pigeonSign('Back soon!')}
-      <p>The pigeons are still fetching the live data for this corner of the village. For now, it’s just the doorway.</p>
+      ${pigeonSign(t('errors.backSoon'))}
+      <p>${t('rooms.everyRoom.stillFetching')}</p>
       <div class="sketch-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>`;
 }

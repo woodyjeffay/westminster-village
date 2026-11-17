@@ -1,25 +1,31 @@
 // Sample data for the two rooms that have no open API to read from yet:
 // Think-tank Square and the Planning Office. Everything here is made up, and
 // those rooms carry a "Sample data" stamp. Everything else is live (./live.js).
+// The made-up names are in src/copy/en-GB.json (rooms.pressure.sampleStalls
+// and rooms.planning.sampleProjects), in the same order as the lists here.
+
+import { tList } from '../copy/index.js';
 
 const DAY = 864e5;
 const daysFrom = (n) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+const STALLS = tList('rooms.pressure.sampleStalls');
+const PLANS = tList('rooms.planning.sampleProjects');
 
 export const THINK_TANKS = [
-  { name: 'The Lantern Institute', colour: 'blue', latest: 'Lighting the way: a plan for street lamps', when: daysFrom(-1) },
-  { name: 'Centre for Quiet Policy', colour: 'coral', latest: 'Fewer meetings, better decisions', when: daysFrom(-3) },
-  { name: 'The Hedgehog Foundation', colour: 'mustard', latest: 'Small, prickly and overlooked: rural services', when: daysFrom(-4) },
-  { name: 'Bridge and Tunnel Forum', colour: 'teal', latest: 'Crossing points: why rivers divide towns', when: daysFrom(-8) },
-  { name: 'The Kettle Group', colour: 'plum', latest: 'What people talk about over tea: polling report', when: daysFrom(-11) },
-];
+  { colour: 'blue', when: daysFrom(-1) },
+  { colour: 'coral', when: daysFrom(-3) },
+  { colour: 'mustard', when: daysFrom(-4) },
+  { colour: 'teal', when: daysFrom(-8) },
+  { colour: 'plum', when: daysFrom(-11) },
+].map((s, i) => ({ name: STALLS[i]?.name, colour: s.colour, latest: STALLS[i]?.latest, when: s.when }));
 
 export const PROJECTS = [
-  { name: 'Saltmarsh Offshore Wind Farm', type: 'wind', region: 'East of England', submitted: daysFrom(-412), stage: 'Decision due' },
-  { name: 'Mudford Reservoir', type: 'reservoir', region: 'South East', submitted: daysFrom(-655), stage: 'Examination' },
-  { name: 'Lower Wallop Rail Link', type: 'rail', region: 'South West', submitted: daysFrom(-890), stage: 'Examination' },
-  { name: 'Ashby to Fenwick Pylon Line', type: 'pylon', region: 'East Midlands', submitted: daysFrom(-301), stage: 'Pre-examination' },
-  { name: 'Northfold Tidal Lagoon', type: 'tidal', region: 'Wales', submitted: daysFrom(-1204), stage: 'Decision due' },
-  { name: 'Brambleton Solar Park', type: 'solar', region: 'West Midlands', submitted: daysFrom(-148), stage: 'Accepted' },
-];
+  { type: 'wind', submitted: daysFrom(-412) },
+  { type: 'reservoir', submitted: daysFrom(-655) },
+  { type: 'rail', submitted: daysFrom(-890) },
+  { type: 'pylon', submitted: daysFrom(-301) },
+  { type: 'tidal', submitted: daysFrom(-1204) },
+  { type: 'solar', submitted: daysFrom(-148) },
+].map((p, i) => ({ name: PLANS[i]?.name, type: p.type, region: PLANS[i]?.region, submitted: p.submitted, stage: PLANS[i]?.stage }));
 
 export { DAY };

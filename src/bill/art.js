@@ -3,6 +3,7 @@
 // name is real: the rest of each page is grey lines standing in for words.
 
 import { textPixels } from '../pixel/font.js';
+import { t } from '../copy/index.js';
 
 const INK = '#2a2433', GREY = '#c9c4d2', FAINT = '#e6e2ec';
 const W = 160, H = 212;
@@ -68,61 +69,61 @@ const sheet = (inner, label, { paper = '#ffffff', cls = '' } = {}) =>
 /** the government's white paper, in the style of an official web page */
 export function whitePaper(name, number) {
   const [lines, s] = titleLines(name, W - 20);
-  let y = 50, t = '';
-  for (const l of lines) { t += px(l, 10, y, s); y += 9 * s; }
+  let y = 50, head = '';
+  for (const l of lines) { head += px(l, 10, y, s); y += 9 * s; }
   y += 6;
   const inner =
-    `<rect x="0" y="0" width="${W}" height="22" fill="#0b0c0c"/>${bitmap(CROWN, 8, 8, 1, '#fff')}${px('HM GOVERNMENT', 22, 8, 1, '#fff')}` +
+    `<rect x="0" y="0" width="${W}" height="22" fill="#0b0c0c"/>${bitmap(CROWN, 8, 8, 1, '#fff')}${px(t('bill.papers.hmGovernment'), 22, 8, 1, '#fff')}` +
     `<rect x="0" y="22" width="${W}" height="4" fill="#1d70b8"/>` +
-    px('WHITE PAPER', 10, 36, 1, '#505a5f') + t +
+    px(t('bill.papers.whitePaper'), 10, 36, 1, '#505a5f') + head +
     `<rect x="10" y="${y - 4}" width="${W - 20}" height="1" fill="#b1b4b6"/>` +
     body(y + 2, 150, { x: 10, w: W - 20, seed: number }) +
-    `<rect x="10" y="156" width="92" height="17" fill="#00703c"/><rect x="10" y="171" width="92" height="2" fill="#002d18"/>${px('HAVE YOUR SAY', 16, 161, 1, '#fff')}` +
-    px('PRESENTED TO PARLIAMENT', 10, 186, 1, '#505a5f') + px('BY COMMAND OF HIS MAJESTY', 10, 196, 1, '#505a5f');
-  return sheet(inner, `A white paper called ${name}`);
+    `<rect x="10" y="156" width="92" height="17" fill="#00703c"/><rect x="10" y="171" width="92" height="2" fill="#002d18"/>${px(t('bill.papers.haveYourSay'), 16, 161, 1, '#fff')}` +
+    px(t('bill.papers.presentedToParliament'), 10, 186, 1, '#505a5f') + px(t('bill.papers.byCommand'), 10, 196, 1, '#505a5f');
+  return sheet(inner, t('aria.whitePaper', { name }));
 }
 
-const HOUSE = { commons: ['#4f9d6a', '#2f6b47', 'BILL'], lords: ['#b23a3a', '#7a2626', 'HL BILL'] };
+const HOUSE = { commons: ['#4f9d6a', '#2f6b47', t('bill.papers.commonsBill')], lords: ['#b23a3a', '#7a2626', t('bill.papers.lordsBill')] };
 
 /** the bill as printed by one of the Houses; `tag` says which version it is */
-export function billPaper(title, name, number, { house = 'commons', tag = 'AS INTRODUCED', amended = false } = {}) {
+export function billPaper(title, name, number, { house = 'commons', tag = t('bill.papers.versions.c1'), amended = false } = {}) {
   const [colour, dark, prefix] = HOUSE[house] || HOUSE.commons;
   const [lines, s] = titleLines(title, W - 24);
-  let y = 54, t = '';
-  for (const l of lines) { t += centred(l, y, s); y += 9 * s; }
+  let y = 54, head = '';
+  for (const l of lines) { head += centred(l, y, s); y += 9 * s; }
   y += 2;
   let long = '';
-  const purpose = wrap(`MAKE PROVISION ABOUT ${name}, AND FOR CONNECTED PURPOSES.`, W - 28, 1).slice(0, 4);
+  const purpose = wrap(t('bill.papers.purpose', { name }), W - 28, 1).slice(0, 4);
   let py = y + 16;
   for (const l of purpose) { long += centred(l, py, 1, '#55506a'); py += 9; }
   const inner =
     `<rect x="0" y="0" width="${W}" height="8" fill="${colour}"/>` +
-    bitmap(PORTCULLIS, (W - 18) / 2, 14, 2, dark) + centred(`${prefix} ${number}`, 38, 1, dark) + t +
+    bitmap(PORTCULLIS, (W - 18) / 2, 14, 2, dark) + centred(`${prefix} ${number}`, 38, 1, dark) + head +
     `<rect x="30" y="${y}" width="${W - 60}" height="1" fill="${INK}"/>` +
-    centred('A BILL TO', y + 5, 1) + long +
+    centred(t('bill.papers.aBillTo'), y + 5, 1) + long +
     body(py + 4, 184, { marks: amended, seed: number + (amended ? 5 : 0) }) +
     `<rect x="0" y="${H - 20}" width="${W}" height="20" fill="${colour}"/>${centred(tag, H - 14, 1, '#fff')}`;
-  return sheet(inner, `${title}, ${tag.toLowerCase()}`);
+  return sheet(inner, t('aria.billPaper', { title, version: tag.toLowerCase() }));
 }
 
 /** the Act of Parliament, with the Royal Assent stamped across it */
 export function actPaper(act, chapter) {
   const [lines, s] = titleLines(act, W - 24);
-  let y = 44, t = '';
-  for (const l of lines) { t += centred(l, y, s); y += 9 * s; }
+  let y = 44, head = '';
+  for (const l of lines) { head += centred(l, y, s); y += 9 * s; }
   let enact = '', ey = y + 18;
-  for (const l of wrap('BE IT ENACTED BY THE KING’S MOST EXCELLENT MAJESTY', W - 28, 1)) { enact += centred(l, ey, 1, '#55506a'); ey += 9; }
+  for (const l of wrap(t('bill.papers.enacted'), W - 28, 1)) { enact += centred(l, ey, 1, '#55506a'); ey += 9; }
   const red = '#c0392b';
   const stamp =
     `<g transform="translate(${W / 2} ${Math.max(170, ey + 34)}) rotate(-8)"><g class="stamp">` +
     `<rect x="-58" y="-27" width="116" height="54" fill="rgba(255,255,255,0.55)" stroke="${red}" stroke-width="3"/><rect x="-53" y="-22" width="106" height="44" fill="none" stroke="${red}" stroke-width="1"/>` +
-    bitmap(CROWN, -4.5, -19, 1, red) + px('ROYAL ASSENT', -Math.round(widthOf('ROYAL ASSENT') / 2), -8, 1, red) +
-    `<rect x="-40" y="2" width="80" height="1" fill="${red}"/>` + px('LE ROY LE VEULT', -Math.round(widthOf('LE ROY LE VEULT') / 2), 7, 1, red) +
+    bitmap(CROWN, -4.5, -19, 1, red) + px(t('bill.papers.royalAssent'), -Math.round(widthOf(t('bill.papers.royalAssent')) / 2), -8, 1, red) +
+    `<rect x="-40" y="2" width="80" height="1" fill="${red}"/>` + px(t('bill.papers.leRoyLeVeult'), -Math.round(widthOf(t('bill.papers.leRoyLeVeult')) / 2), 7, 1, red) +
     `</g></g>`;
   const inner =
     `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" fill="none" stroke="#c9a23e" stroke-width="2"/>` +
-    bitmap(CROWN, (W - 18) / 2, 14, 2, '#c9a23e') + centred(`CHAPTER ${chapter}`, 32, 1, '#8a6d1f') + t +
+    bitmap(CROWN, (W - 18) / 2, 14, 2, '#c9a23e') + centred(t('bill.papers.chapter', { number: chapter }), 32, 1, '#8a6d1f') + head +
     `<rect x="30" y="${y + 4}" width="${W - 60}" height="1" fill="${INK}"/>` + enact +
     body(ey + 6, 138, { seed: chapter }) + stamp;
-  return sheet(inner, `${act}, stamped with the Royal Assent`, { paper: '#fbf3d9', cls: 'px-act' });
+  return sheet(inner, t('aria.actPaper', { act }), { paper: '#fbf3d9', cls: 'px-act' });
 }

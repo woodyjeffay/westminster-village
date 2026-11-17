@@ -10,6 +10,7 @@ import { pixelText } from './pixelui.js';
 import { showBubble, hideBubble } from './bubble.js';
 import { NOTES } from '../notes/index.js';
 import { roomData } from '../data/index.js';
+import { t } from '../copy/index.js';
 
 let el, stage, titleEl, tabEl, notesEl, current = null, onBack = () => {}, tidy = null, visit = 0;
 let cast = [];           // whoever's in the room that you can talk to
@@ -28,13 +29,13 @@ function art(id, data = {}) {
     const im = toImage(a.sprite.pix, 'day');
     const [ax, ay] = a.sprite.anchor;
     const walk = a.walk ? ` class="stroll" style="--dx:${a.walk[0]}px;--dy:${a.walk[1]}px;animation-duration:${a.dur || 18}s"` : '';
-    const talks = a.lines ? ` class="actor talks" data-actor="${i}" tabindex="0" role="button" aria-label="${a.name}. Click to hear what they say."` : ' class="actor"';
+    const talks = a.lines ? ` class="actor talks" data-actor="${i}" tabindex="0" role="button" aria-label="${t('aria.roomActor', { name: a.name })}"` : ' class="actor"';
     s += `<g transform="translate(${a.sx} ${a.sy})"><g${walk}><g${talks}>` +
       `<rect x="${im.x - ax - 1}" y="${im.y - ay - 1}" width="${im.w + 2}" height="${im.h + 2}" fill="transparent"/>` +
       `<image class="${a.cls || ''}" x="${im.x - ax}" y="${im.y - ay}" width="${im.w}" height="${im.h}" href="${im.href}"/></g></g></g>`;
   });
   const pad = 6;
-  return `<svg class="room-art pixel-room" viewBox="${img.x - pad} ${img.y - pad} ${img.w + pad * 2} ${img.h + pad * 2}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Inside">${s}</svg>`;
+  return `<svg class="room-art pixel-room" viewBox="${img.x - pad} ${img.y - pad} ${img.w + pad * 2} ${img.h + pad * 2}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${t('aria.inside')}">${s}</svg>`;
 }
 
 function speak(target) {
@@ -45,25 +46,25 @@ function speak(target) {
 }
 
 const SOURCES = {
-  live: (at) => `<p class="source">Live from UK Parliament and GOV.UK, fetched at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Contains Parliamentary information licensed under the Open Parliament Licence v3.0 and public sector information licensed under the Open Government Licence v3.0.</p>`,
+  live: (at) => `<p class="source">${t('rooms.everyRoom.liveSource', { time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) })}</p>`,
   sample: () => '',
   static: () => '',
 };
 
 function load(loc, mine) {
-  notesEl.innerHTML = '<p class="small loading">Fetching the papers…</p>';
+  notesEl.innerHTML = `<p class="small loading">${t('rooms.everyRoom.fetchingThePapers')}</p>`;
   roomData(loc.id).then(({ data, source, at }) => {
     if (mine !== visit) return; // they've already gone somewhere else
     stage.innerHTML = art(loc.id, data);
     const notes = NOTES[loc.id];
-    notesEl.innerHTML = (source === 'sample' ? '<p class="sample-stamp">Sample data</p>' : '') +
+    notesEl.innerHTML = (source === 'sample' ? `<p class="sample-stamp">${t('rooms.everyRoom.sampleData')}</p>` : '') +
       (notes ? notes.html(data, loc) : placeholderHtml(loc)) + SOURCES[source](at);
     tidy = notes?.wire?.(notesEl, data) || null;
   }).catch(() => {
     if (mine !== visit) return;
-    notesEl.innerHTML = `<p class="lede">${loc.blurb}</p><div class="coming-soon">${pigeonSign('Back soon!')}
-      <p>The pigeons couldn’t reach Parliament just now. It might be busy, or you might be offline.</p>
-      <button class="pill-btn" type="button" id="room-retry">Try again</button></div>`;
+    notesEl.innerHTML = `<p class="lede">${loc.blurb}</p><div class="coming-soon">${pigeonSign(t('errors.backSoon'))}
+      <p>${t('errors.couldntReachParliament')}</p>
+      <button class="pill-btn" type="button" id="room-retry">${t('errors.tryAgain')}</button></div>`;
     notesEl.querySelector('#room-retry').addEventListener('click', () => load(loc, mine));
   });
 }
@@ -80,7 +81,7 @@ export function initRoom(parent, { back }) {
   el.innerHTML = `
     <div class="room-stage"></div>
     <header class="room-head">
-      <button type="button" class="back-btn" aria-label="Back to the village map"><span aria-hidden="true">←</span> Village</button>
+      <button type="button" class="back-btn" aria-label="${t('aria.backToTheMap')}"><span aria-hidden="true">←</span> ${t('rooms.everyRoom.back')}</button>
       <h2 id="room-title" class="room-title" tabindex="-1"><span class="room-tab" aria-hidden="true"></span><span class="room-name"></span></h2>
     </header>
     <aside class="room-notes"></aside>`;

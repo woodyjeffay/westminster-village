@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check:art": "node scripts/check-art.mjs"
+    "check:art": "node scripts/check-art.mjs",
+    "check:copy": "node scripts/check-copy.mjs"
   },
   "devDependencies": {
     "vite": "^8.3.8"

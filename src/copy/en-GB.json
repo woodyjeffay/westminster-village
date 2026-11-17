@@ -1,0 +1,826 @@
+{
+  "_readme": "Every word on the site lives in this file. To change some words, edit the text on the right of a colon and leave the name on the left (the key) exactly as it is; save, and the site picks it up. Anything in curly brackets, like {name} or {date}, is filled in by the site, so keep those as they are (you can move them around the sentence), keep any <b>…</b> tags in pairs, and use typographic apostrophes and quotes (’ “ ”) rather than straight ones. Keys starting with an underscore, like this one, are notes and are never shown.",
+
+  "meta": {
+    "_note": "The page title (shown on the browser tab) and the description search engines show. vite.config.js copies them into index.html when the site is built or served.",
+    "title": "The Westminster Village",
+    "description": "An unofficial, explorable pixel-art map of Westminster. Every building is a doorway into live UK parliamentary and government data."
+  },
+
+  "hud": {
+    "title": "The Westminster Village",
+    "switchToDay": "Switch to day",
+    "switchToNight": "Switch to night"
+  },
+
+  "myMp": {
+    "heading": "My MP",
+    "prompt": "Who’s yours? Pop in your postcode.",
+    "postcodePlaceholder": "SW1A 0AA",
+    "find": "Find",
+    "notAPostcode": "That doesn’t look like a UK postcode.",
+    "lookingUp": "Looking them up…",
+    "changePostcode": "Change postcode",
+    "mpFor": "MP for {seat}",
+    "seeVotes": "See how they vote",
+    "notFound": "Couldn’t find an MP for that postcode.",
+    "unreachable": "Couldn’t reach Parliament just now."
+  },
+
+  "help": {
+    "title": "How the village works",
+    "lede": "An unofficial pixel-art map of Westminster. Every building is a doorway into what Parliament and the government are doing today.",
+    "gettingAbout": "Getting about",
+    "tips": [
+      "Drag to wander. Scroll, pinch or press + and − to zoom.",
+      "Click a building to step inside and find out what happens there.",
+      "Click a villager (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.",
+      "Tab moves between buildings; Enter goes in; Esc comes back out.",
+      "The sun and moon button switches between day and night."
+    ],
+    "disclaimer": "Unofficial. Data from UK Parliament and GOV.UK open APIs. This project isn’t affiliated with or endorsed by UK Parliament or the UK Government, and the drawings are our own."
+  },
+
+  "footer": {
+    "_note": "The licence lines, in the help panel. {openParliamentLicence} and {openGovernmentLicence} become links, using the link words below.",
+    "licence": "Contains Parliamentary information licensed under the {openParliamentLicence}. Contains public sector information licensed under the {openGovernmentLicence}.",
+    "openParliamentLicence": "Open Parliament Licence v3.0",
+    "openGovernmentLicence": "Open Government Licence v3.0"
+  },
+
+  "characters": {
+    "_note": "The villagers on the map: what each is called (read out by screen readers) and what they say when clicked, in turn.",
+    "doorkeeper": { "name": "The Commons doorkeeper", "lines": ["Order, order! Well, not quite yet.", "I’ll have the day’s business for you soon."] },
+    "servant-1": { "name": "A civil servant with a red box", "lines": ["Can’t stop. Submission due by five.", "This box is heavier than it looks."] },
+    "servant-2": { "name": "A civil servant with a red box", "lines": ["The minister will see it presently.", "I’d tell you, but it’s still in draft."] },
+    "servant-3": { "name": "A civil servant with a red box", "lines": ["Off to see a quango. Wish me luck."] },
+    "guard": { "name": "A King’s Guard", "lines": ["…", "(The guard is not allowed to talk. The guard’s eyebrows say: move along.)"] },
+    "judge": { "name": "A Supreme Court justice", "lines": ["We don’t make the law. We say what it means.", "All rise. Oh, it’s only you."] },
+    "police": { "name": "A police officer", "lines": ["Move along, please. Nothing to see here. Well, a cat.", "No, you can’t knock on the door."] },
+    "cat": { "name": "The Downing Street cat", "lines": ["Mrow. (No comment.)", "I’ve outlasted several of them, you know."] },
+    "pigeon-1": { "name": "A pigeon", "lines": ["Coo. Fresh facts are on their way."] },
+    "pigeon-2": { "name": "A pigeon", "lines": ["Coo? I only know about crumbs so far."] },
+    "pigeon-3": { "name": "A pigeon", "lines": ["Coo. The campaigners drop the best crumbs."] },
+    "pigeon-4": { "name": "A pigeon", "lines": ["Coo. Nice day for a division."] },
+    "witness-1": { "name": "A witness", "lines": ["I’ve brought my evidence. All of it."] },
+    "witness-2": { "name": "A witness", "lines": ["Do you think they’ll ask about the footnotes?"] },
+    "witness-3": { "name": "A witness", "lines": ["I was told ten o’clock. It is now eleven."] },
+    "duck-1": { "name": "A duck", "lines": ["Quack. Strictly non-partisan."] },
+    "duck-2": { "name": "A duck", "lines": ["Quack."] },
+    "dropLines": {
+      "_note": "What a villager says when you pick them up and put them down, by kind; “default” is everyone else. One is picked at random.",
+      "pigeon": ["Coo! (Rude.)", "Coo. I was going that way anyway."],
+      "duck": ["Quack!", "Quack. Much obliged."],
+      "cat": ["Mrow!", "I meant to do that."],
+      "default": ["Oh! Thanks for the lift.", "Well, this is new.", "I suppose this will do."]
+    },
+    "splashLines": {
+      "_note": "What a villager says when you drop them in the river (ducks don’t mind).",
+      "pigeon": "Coo! Too wet. Coo!",
+      "cat": "MROW. Absolutely not.",
+      "default": "Help! I can’t swim!"
+    },
+    "billTalk": {
+      "_note": "Once you’ve proposed a bill (in Your office), the villagers talk about it as well. {bill} is your bill’s title (e.g. Free School Breakfasts Bill), {BILL} the same in capitals, {name} its name without “Bill”, and {act} the Act it becomes (e.g. Free School Breakfasts Act 2026). {ayes}, {noes} and {by} are from the latest vote; {amendments}, {rebels}, {margin} and {lordsMargin} come from the bill’s journey.",
+      "news": {
+        "_note": "Gossip, by the stage the bill has reached.",
+        "white": ["Have you read the white paper on {name}? Everyone’s talking about it.", "There’s a new white paper out: {name}. Whitehall is buzzing."],
+        "c1": ["The {bill} had its first reading. Blink and you’d have missed it.", "They’ve printed the {bill}. Now the arguing starts."],
+        "c2": ["{ayes} to {noes}! The {bill} is through second reading.", "Did you hear the debate on the {bill}? It passed by {by}."],
+        "cc": ["The {bill} is in committee. Line by line. It takes for ever.", "They’ve made {amendments} amendments to the {bill} in committee."],
+        "cr": ["{rebels} rebels on the {bill}! It scraped through by {margin}.", "The whips looked terrified. The {bill} survived by {margin} votes."],
+        "c3": ["The {bill} has cleared the Commons. Off to the Lords with it.", "Third reading done. The {bill} is the Lords’ problem now."],
+        "l1": ["The {bill} has arrived in the other place.", "The Lords have the {bill} now. They do like to take their time."],
+        "l2": ["The peers have been debating the {bill}. Very politely.", "A bishop and a judge both had views on the {bill}."],
+        "lc": ["The Lords are picking the {bill} apart, clause by clause.", "They say ministers may give ground on the {bill}."],
+        "lr": ["The government lost a vote on the {bill} in the Lords! By {lordsMargin}.", "The Lords have changed the {bill}. The minister is not pleased."],
+        "l3": ["The {bill} is heading back to the Commons, with changes.", "The Lords have finished with the {bill}. Ping-pong next."],
+        "pp": ["Ping-pong is over. Both Houses agree on the {bill}.", "The Lords backed down on the {bill}. Only the King to go."],
+        "ra": ["It’s the law! The {act}.", "Royal Assent! The {bill} is an Act now.", "Le Roy le veult. The {act} is on the statute book."]
+      },
+      "views": {
+        "_note": "What each villager thinks of it, while it’s going through.",
+        "for": ["Good idea, if you ask me. I hope it passes.", "About time somebody did something about that.", "I think it’ll pass. The numbers are there."],
+        "against": ["I’m not convinced. Who’s paying for it?", "It’ll never work. Mark my words.", "I give it even odds. The Lords won’t like it."],
+        "unsure": ["Will it pass? Hard to say. Ask me after the next vote.", "I can see both sides, to be honest.", "It depends what the committee does to it."]
+      },
+      "afterwards": {
+        "_note": "What they think once it’s law.",
+        "for": ["I said it would pass, didn’t I?", "A good law, that. Well done."],
+        "against": ["Well, it passed. We’ll see if it works.", "I still have my doubts. But the law’s the law."],
+        "unsure": ["So it passed after all. Now for the hard part: making it work."]
+      },
+      "byKind": {
+        "_note": "Some villagers see it from where they stand: “any” while it’s going through, “law” once it’s an Act.",
+        "doorkeeper": { "any": ["I’ve never seen the lobbies so busy as for the {bill}."], "law": ["From my door to the statute book. The {act}!"] },
+        "servant": { "any": ["I’ve got the briefing on the {bill} in this box. All of it.", "The minister wants the {bill} through by summer. No pressure."], "law": ["The {act} passed. Now we have to make it actually happen."] },
+        "judge": { "any": ["If the {bill} becomes law, we’ll be the ones saying what it means."], "law": ["The {act}. I expect we’ll see it in court before long."] },
+        "police": { "any": ["Lots of cameras outside Number 10 today. It’s that {bill}."], "law": ["The {act}? If it’s the law, we’ll uphold it."] },
+        "witness": { "any": ["I’m here to give evidence on the {bill}. I have notes.", "The committee wants to hear from us about the {bill}."], "law": ["They listened to our evidence on the {act}. Some of it."] },
+        "guard": { "any": ["… (The guard says nothing, but there’s a newspaper under the bearskin: “{BILL}: WILL IT PASS?”)"], "law": ["… (The guard says nothing, but stands a little taller. The {act} was signed in there.)"] },
+        "cat": { "any": ["Mrow. The {bill}? I slept through the briefing.", "Purr. Does the {bill} mention fish? No? Then no comment."], "law": ["Mrow. The {act}. I take full credit."] },
+        "pigeon": { "any": ["Coo. They’re all talking about the {bill}.", "Coo. I heard a whip say the {bill} is “fine, probably”."], "law": ["Coo! The {act}! Crumbs for everyone."] },
+        "duck": { "any": ["Quack. The {bill}? Strictly no comment."], "law": ["Quack. An Act. Well, well."] }
+      }
+    }
+  },
+
+  "locations": {
+    "_note": "Every building on the map. “name” is its full name, “sign” the short name painted on the sign above it (capitals only, in the pixel font), “blurb” the first line inside, “does” what happens there, “links” how it works with the other places (by their keys), and “shows” what you’ll find inside.",
+    "station": {
+      "name": "Train Station",
+      "sign": "STATION",
+      "blurb": "Trains to the rest of the UK: the Scottish Parliament, the Senedd in Wales and the Northern Ireland Assembly.",
+      "does": "Not everything is decided at Westminster. Scotland, Wales and Northern Ireland have their own parliaments, which make laws on things like health and schools. This is called devolution.",
+      "links": {
+        "commons": "keeps the “reserved” powers, such as defence and foreign policy",
+        "supreme-court": "settles arguments about who has which power"
+      },
+      "shows": ["Departures to Edinburgh, Cardiff and Belfast", "What each devolved parliament decides for itself", "What’s happening in each one this week"]
+    },
+    "lords": {
+      "name": "House of Lords",
+      "sign": "LORDS",
+      "blurb": "The red benches. The revising chamber, at the other end of the Palace.",
+      "does": "The second chamber. Its members, called peers, aren’t elected. They check bills from the Commons line by line and suggest changes, but they can’t block most laws for good.",
+      "links": {
+        "commons": "sends bills here to be checked, and gets them back with changes. By convention, peers don’t name the Commons in debate: they call it “the other place”",
+        "committees": "peers sit on committees too",
+        "palace": "a bill goes to the King once both Houses agree"
+      },
+      "shows": ["Today’s business in the Lords", "Recent Lords divisions", "Bills in ping-pong, travelling the corridor between the two Houses"]
+    },
+    "commons": {
+      "name": "House of Commons",
+      "sign": "COMMONS",
+      "blurb": "The green benches. Step inside to see what MPs are doing today.",
+      "does": "650 elected MPs debate and vote on new laws, question ministers and decide how the country’s money is spent. The party with the most MPs usually forms the government.",
+      "links": {
+        "lords": "checks every bill and can send it back. By convention, MPs don’t name the Lords in debate: they call it “the other place”",
+        "downing": "the Prime Minister answers MPs’ questions here every Wednesday",
+        "opposition": "sits facing the government",
+        "committees": "where MPs dig into the detail"
+      },
+      "shows": ["Today’s business and the item being debated right now", "Recent divisions, with Ayes and Noes filing into their lobbies", "How any MP voted", "The seats, party by party"]
+    },
+    "committees": {
+      "name": "Committee Corridor",
+      "sign": "COMMITTEE CORRIDOR",
+      "blurb": "A long corridor of committee rooms, where select committees ask the awkward questions.",
+      "does": "Small groups of MPs or peers who look closely at one area, such as health or transport. They question ministers and experts, then publish reports saying what should change.",
+      "links": {
+        "commons": "MPs from different parties sit on each committee",
+        "cabinet": "each department is watched by a committee",
+        "pressure": "experts and campaigners give evidence here"
+      },
+      "shows": ["Select committees and their current inquiries", "This week’s evidence sessions", "Witnesses queueing outside"]
+    },
+    "treasury": {
+      "name": "The Treasury",
+      "sign": "TREASURY",
+      "blurb": "Where the money is counted. The Chancellor decides what to tax and what to spend, and announces it in the Budget.",
+      "does": "The government’s money department, run by the Chancellor of the Exchequer. It sets taxes and decides how much each department can spend. The plan is announced in the Budget.",
+      "links": {
+        "cabinet": "every department’s budget comes from here",
+        "commons": "MPs must vote for taxes and spending",
+        "quangos": "the OBR checks the Chancellor’s sums"
+      },
+      "shows": ["The latest from the Treasury", "What the Budget is and when the next one is due", "Where the government’s money comes from and goes"]
+    },
+    "palace": {
+      "name": "Buckingham Palace",
+      "sign": "BUCKINGHAM PALACE",
+      "blurb": "The King’s London home. A bill only becomes law when the monarch gives Royal Assent.",
+      "does": "The UK is a constitutional monarchy. The King is head of state but stays out of party politics and acts on ministers’ advice. He signs bills into law, opens Parliament and appoints the Prime Minister.",
+      "links": {
+        "commons": "a bill needs Royal Assent to become law",
+        "lords": "where the King reads the King’s Speech",
+        "downing": "the Prime Minister meets the King every week"
+      },
+      "shows": ["What the monarch does in Parliament: Royal Assent, the King’s Speech, appointing the Prime Minister", "Why the King stays out of party politics"]
+    },
+    "supreme-court": {
+      "name": "The Supreme Court",
+      "sign": "SUPREME COURT",
+      "blurb": "The highest court in the UK. Its justices decide what the law means when everyone else disagrees.",
+      "does": "The UK’s final court of appeal. Twelve justices decide the hardest legal questions. They can rule that the government has broken the law, but they can’t overturn an Act of Parliament.",
+      "links": {
+        "commons": "makes the laws the court interprets",
+        "downing": "the government must obey its rulings",
+        "station": "it settles disputes about devolved powers"
+      },
+      "shows": ["What the court does, and what it can’t do", "How the courts check the government", "Recent judgments"]
+    },
+    "big-ben": {
+      "name": "Big Ben",
+      "sign": "BIG BEN",
+      "blurb": "The village clock. Its face counts down to the next big moment in the parliamentary year.",
+      "does": "The clock tower of the Palace. Parliament runs to a timetable: sittings, recesses, Prime Minister’s Questions every Wednesday and, at least every five years, a general election.",
+      "links": {
+        "commons": "keeps to this timetable",
+        "palace": "the King opens each new session of Parliament"
+      },
+      "shows": ["A countdown to the next major event", "A departures board of what’s coming: the Budget, the King’s Speech, recesses, by-elections", "The latest possible date for the next general election"]
+    },
+    "downing": {
+      "name": "Downing Street",
+      "sign": "DOWNING ST",
+      "blurb": "A black door, a lectern and a cat.",
+      "does": "Number 10 is where the Prime Minister lives and works. The PM leads the government, chooses the ministers and speaks for the country.",
+      "links": {
+        "cabinet": "the PM’s team of senior ministers, next door",
+        "treasury": "the Chancellor lives at Number 11",
+        "commons": "the PM must keep the support of most MPs",
+        "palace": "the King invites the PM to form a government"
+      },
+      "shows": ["The Prime Minister’s latest statements", "The reshuffle log: who’s in, who’s out"]
+    },
+    "cabinet": {
+      "name": "Cabinet Office",
+      "sign": "CABINET OFFICE",
+      "blurb": "Next door to Number 10. Every department has a seat at the big round table, and each minister brings a red box.",
+      "does": "The Prime Minister’s team of about 20 senior ministers. Each one runs a department, such as Health or Education, and together they agree what the government will do.",
+      "links": {
+        "downing": "the Prime Minister chairs the Cabinet",
+        "treasury": "decides how much each department can spend",
+        "commons": "ministers must answer MPs’ questions",
+        "quangos": "each department sponsors arm’s-length bodies"
+      },
+      "shows": ["Who’s in the Cabinet, and which department each one runs", "Each department’s latest announcements", "Open consultations and their deadlines", "The ministerial teams"]
+    },
+    "pressure": {
+      "name": "Pressure Groups",
+      "sign": "PRESSURE GROUPS",
+      "blurb": "Everyone who wants Parliament’s ear: think tanks, trade unions, charities and campaigners, with their stalls in a ring.",
+      "does": "Groups outside Parliament who try to influence it: think tanks with ideas, trade unions for workers, charities and campaigners for causes. They lobby MPs, run campaigns and give evidence.",
+      "links": {
+        "committees": "they give evidence to inquiries",
+        "commons": "they lobby MPs to back their cause",
+        "cabinet": "departments ask for their views in consultations"
+      },
+      "shows": ["A stall each for think tanks, trade unions, charities and campaign groups", "The latest from each one", "How pressure groups try to change the law"]
+    },
+    "library": {
+      "name": "The Library",
+      "sign": "LIBRARY",
+      "blurb": "Shelf after shelf: every word said in Parliament ends up here.",
+      "does": "Hansard is the word-for-word record of everything said in Parliament. Anyone can look up what their MP said, on any day, going back centuries.",
+      "links": {
+        "commons": "every debate is written down",
+        "lords": "and every debate here too"
+      },
+      "shows": ["Search Hansard for any word", "Book spines that resize into a chart of how often it has been said", "On this day in Hansard"]
+    },
+    "quangos": {
+      "name": "Quango Quarter",
+      "sign": "QUANGOS",
+      "blurb": "Oddly sized huts for the arm’s-length bodies: at arm’s length, but never far away.",
+      "does": "Public bodies that do a job for the government without being run by ministers day to day, such as regulators and watchdogs. Keeping them at arm’s length is meant to keep them independent.",
+      "links": {
+        "cabinet": "each one is sponsored by a department",
+        "treasury": "the OBR checks the Budget’s numbers",
+        "committees": "they can be called in for questioning"
+      },
+      "shows": ["A hut for each body: OBR, NAO, Ofgem, Ofwat, the Electoral Commission and more", "Each one’s latest report, parent department and head", "A quango of the day"]
+    },
+    "planning": {
+      "name": "Planning Office",
+      "sign": "PLANNING",
+      "blurb": "Big things waiting for a yes: railways, reservoirs, wind farms and pylons.",
+      "does": "Very big building projects, like railways, power stations and reservoirs, need permission from a minister. Inspectors study each plan first, and local people can have their say.",
+      "links": {
+        "cabinet": "a minister makes the final decision",
+        "pressure": "campaigners argue for and against"
+      },
+      "shows": ["Nationally significant infrastructure projects waiting for consent", "How long each one has been waiting"]
+    },
+    "signpost": {
+      "name": "Signpost",
+      "sign": "SIGNPOST",
+      "blurb": "Lost? Follow the signs for a guided walk round the village.",
+      "does": "A bill is a proposal for a new law. It has to pass through both Houses of Parliament, stage by stage, and then be signed by the King.",
+      "links": {
+        "commons": "where most bills start",
+        "lords": "the second look",
+        "palace": "Royal Assent, the final step"
+      },
+      "shows": ["A guided walk round the map", "How a bill becomes law, stop by stop"]
+    },
+    "opposition": {
+      "name": "Opposition Office",
+      "sign": "OPPOSITION",
+      "blurb": "Across the river from the government, megaphone at the ready. The Opposition’s job is to question, challenge and offer an alternative.",
+      "does": "The parties that aren’t in government. The largest is the Official Opposition, whose Shadow Cabinet tracks each minister. Their job is to question the government and offer an alternative.",
+      "links": {
+        "commons": "they sit facing the government",
+        "cabinet": "every minister has a shadow",
+        "downing": "their leader questions the Prime Minister each week"
+      },
+      "shows": ["The Shadow Cabinet and who each member shadows", "Recent opposition day motions", "The other opposition parties"]
+    },
+    "your-office": {
+      "name": "Your office",
+      "sign": "YOUR OFFICE",
+      "blurb": "A little office of your own, for keeping an eye on things.",
+      "does": "Your own corner of the village. Propose a bill of your own and follow it through every stage in Parliament, or keep an eye on the real bills and MPs you care about.",
+      "links": {
+        "signpost": "how a bill becomes law",
+        "commons": "where your bill starts"
+      },
+      "shows": ["Follow bills, MPs and committees", "A little flag appears on the map when something you follow changes", "The Division of the day, and your streak"]
+    }
+  },
+
+  "rooms": {
+    "_note": "Inside each building: the notes beside the room, and whoever in the room talks when clicked.",
+    "everyRoom": {
+      "back": "Village",
+      "fetchingThePapers": "Fetching the papers…",
+      "sampleData": "Sample data",
+      "liveSource": "Live from UK Parliament and GOV.UK, fetched at {time}. Contains Parliamentary information licensed under the Open Parliament Licence v3.0 and public sector information licensed under the Open Government Licence v3.0.",
+      "whatHappensHere": "What happens here",
+      "worksWith": "Works with",
+      "whatYoullFindHere": "What you’ll find here",
+      "stillFetching": "The pigeons are still fetching the live data for this corner of the village. For now, it’s just the doorway.",
+      "fetching": "Fetching…",
+      "looking": "Looking…",
+      "today": "today",
+      "yesterday": "yesterday",
+      "tomorrow": "tomorrow",
+      "daysAgo": "{n} days ago",
+      "inDays": "in {n} days",
+      "notSittingToday": "The {house} isn’t sitting today. Next sitting: {date}.",
+      "noBusiness": "No business has been published for the next few weeks. The House may be in recess.",
+      "businessFailed": "Couldn’t fetch the day’s business just now.",
+      "recentVotes": "Recent votes",
+      "ayes": "Ayes",
+      "noes": "Noes",
+      "aye": "Aye",
+      "no": "No",
+      "teller": "Teller",
+      "passed": "Passed",
+      "notPassed": "Not passed"
+    },
+    "station": {
+      "actor": { "name": "The station master", "lines": ["All aboard for Edinburgh, Cardiff and Belfast!", "Scotland, Wales and Northern Ireland each run a lot of their own affairs. That’s devolution.", "Mind the gap between Westminster and the devolved parliaments."] },
+      "departures": "Departures",
+      "devolved": {
+        "scotland": { "name": "Scottish Parliament", "where": "Holyrood, Edinburgh", "members": "129 MSPs", "runs": "Health, schools, courts and police, and some taxes, including income tax rates." },
+        "wales": { "name": "Senedd Cymru (Welsh Parliament)", "where": "Cardiff Bay", "members": "96 Members of the Senedd", "runs": "Health, schools, transport, farming and the Welsh language." },
+        "northernIreland": { "name": "Northern Ireland Assembly", "where": "Stormont, Belfast", "members": "90 MLAs", "runs": "Health, schools, justice and welfare. Its government must share power between unionists and nationalists." }
+      },
+      "whatStays": "What stays at Westminster",
+      "reserved": "Some things stay with Westminster for the whole UK: defence, foreign affairs, immigration and most taxes. These are called reserved matters."
+    },
+    "lords": {
+      "house": "Lords",
+      "todayInTheLords": "Today in the Lords",
+      "nextInTheLords": "Next in the Lords",
+      "governmentWon": "Government won",
+      "governmentLost": "Government lost",
+      "contents": "Contents",
+      "notContents": "Not contents",
+      "pingPong": "Ping-pong",
+      "tableTennisCommons": "Commons",
+      "tableTennisLords": "Lords",
+      "withThe": "With the {house}: {stage}.",
+      "noPingPong": "No bills are bouncing between the Houses right now."
+    },
+    "commons": {
+      "house": "Commons",
+      "todayInTheChamber": "Today in the chamber",
+      "nextInTheChamber": "Next in the chamber",
+      "howDidMyMpVote": "How did my MP vote?",
+      "myMp": "My MP ({postcode})",
+      "orSearchByName": "or search by name",
+      "mpsName": "MP’s name",
+      "mpsNamePlaceholder": "e.g. Davey",
+      "theSeats": "The seats",
+      "others": "Others",
+      "fetchingTheirVotes": "Fetching their votes…",
+      "noSuchMp": "No current MP by that name.",
+      "findingYourMp": "Finding your MP…",
+      "noMpForPostcode": "Couldn’t find an MP for that postcode.",
+      "noRecentVotes": "No recent votes on record."
+    },
+    "committees": {
+      "comingUp": "Coming up: evidence sessions",
+      "noSessions": "No public evidence sessions in the next ten days.",
+      "inquiries": "Inquiries taking evidence",
+      "openSince": "open since {date}"
+    },
+    "treasury": {
+      "latest": "Latest from the Treasury",
+      "haveYourSay": "Have your say",
+      "closes": "closes {date}",
+      "theBudget": "The Budget",
+      "aboutTheBudget": "Once or twice a year the Chancellor stands up in the Commons with a red box and announces the government’s plans for tax and spending. MPs then vote on them."
+    },
+    "palace": {
+      "actor": { "name": "A royal corgi", "lines": ["Woof. (That’s Royal Assent, in corgi.)", "Woof. The King signs. I supervise.", "Woof. No bill has been refused since 1708. I checked."] },
+      "whatTheKingDoes": "What the King does in Parliament",
+      "duties": [
+        { "title": "Royal Assent.", "text": "The last step for every bill. No monarch has refused it since 1708." },
+        { "title": "The King’s Speech.", "text": "At the State Opening, the King reads out the government’s plans for the year. The government writes it." },
+        { "title": "Appointing the Prime Minister.", "text": "After an election, the King invites the leader who can command most MPs to form a government." },
+        { "title": "A weekly meeting.", "text": "The Prime Minister briefs the King in private every week." }
+      ]
+    },
+    "supreme-court": {
+      "howTheCourtChecksPower": "How the court checks power",
+      "checks": [
+        { "title": "Judicial review.", "text": "Anyone can ask a court to decide whether the government acted within the law." },
+        { "title": "Devolution cases.", "text": "It decides whether a devolved parliament has the power to pass a law." },
+        { "title": "Independent.", "text": "Judges aren’t chosen by politicians and can’t be told how to rule. Until 2009 this job was done by judges sitting in the House of Lords." }
+      ],
+      "readJudgments": "You can read its judgments on {link}.",
+      "courtWebsite": "the court’s website"
+    },
+    "big-ben": {
+      "actor": { "name": "A pigeon", "lines": ["Coo. It’s loud up here on the hour.", "Coo. The bell is called Big Ben. The tower is the Elizabeth Tower."] },
+      "countingDownTo": "Counting down to",
+      "days": "days",
+      "hours": "hours",
+      "mins": "mins",
+      "secs": "secs",
+      "departures": "Departures",
+      "when": "When",
+      "what": "What",
+      "nextElection": "The next general election",
+      "dissolves": "This Parliament dissolves automatically by {dissolves} at the latest. Polling day follows 25 working days after that, so around {polling}.",
+      "addedByHand": "The Budget, the King’s Speech and by-elections are added by hand as they’re announced.",
+      "events": {
+        "_note": "“board” is what the split-flap board shows: capitals, 12 letters at most.",
+        "pmqs": { "what": "Prime Minister’s Questions", "board": "PMQS" },
+        "recessBegins": { "what": "Commons recess begins", "board": "RECESS" },
+        "commonsReturns": { "what": "Commons returns", "board": "HOUSE BACK" }
+      }
+    },
+    "downing": {
+      "actor": { "name": "Larry the cat", "lines": ["Another briefing. I’ve slept through better ones.", "They come and go. I stay. Chief Mouser is a job for life.", "Ask them a hard question. I’ll watch from the radiator.", "I’ve outlasted more Prime Ministers than you’ve had exams.", "Mrow. That’s “no comment” in cat."] },
+      "latest": "Latest from Number 10",
+      "appointments": "Who’s in: the latest appointments",
+      "since": "since {date}"
+    },
+    "cabinet": {
+      "roundTheTable": "Round the table",
+      "openARedBox": "Open a red box to see what each department has been up to.",
+      "also": "Also: {roles}",
+      "ministerialTeam": "Ministerial team: {names}",
+      "profile": "Profile on GOV.UK",
+      "openingTheBox": "Opening the box…",
+      "latest": "Latest",
+      "openConsultation": "Open consultation: {link}",
+      "closes": ". Closes {date}."
+    },
+    "pressure": {
+      "actor": { "name": "A pigeon", "lines": ["Coo. Unions, charities, think tanks: all after the same crumbs.", "Coo. They can’t make laws. They can make a lot of noise."] },
+      "freshOffTheStalls": "Fresh off the stalls",
+      "madeUp": "Pressure groups don’t share one open feed, so these stalls hold made-up pamphlets for now. Real think tanks, unions and campaign groups will each get a stall.",
+      "sampleStalls": [
+        { "name": "The Lantern Institute", "latest": "Lighting the way: a plan for street lamps" },
+        { "name": "Centre for Quiet Policy", "latest": "Fewer meetings, better decisions" },
+        { "name": "The Hedgehog Foundation", "latest": "Small, prickly and overlooked: rural services" },
+        { "name": "Bridge and Tunnel Forum", "latest": "Crossing points: why rivers divide towns" },
+        { "name": "The Kettle Group", "latest": "What people talk about over tea: polling report" }
+      ]
+    },
+    "library": {
+      "actor": { "name": "The librarian", "lines": ["Shh. Every word ever said in Parliament is in here.", "Hansard is the official record. It goes back centuries."] },
+      "searchHansard": "Search Hansard",
+      "searchPlaceholder": "Try “pothole” or “hedgehog”",
+      "search": "Search",
+      "pullingVolumes": "Pulling volumes off the shelves…",
+      "outOfReach": "The shelves are out of reach just now. Try again in a moment.",
+      "howOften": "How often “{word}” was said each year",
+      "nobodySaidIt": "Nobody has said it recently.",
+      "aMember": "A member"
+    },
+    "quangos": {
+      "actor": { "name": "A regulator", "lines": ["We’re funded by government but run at arm’s length from it.", "Quango: quasi-autonomous non-governmental organisation. Catchy."] },
+      "quangoOfTheDay": "Quango of the day",
+      "sponsoredBy": "Sponsored by {parent}",
+      "everyHut": "Every hut",
+      "latest": "Latest: {link}",
+      "sponsor": "Sponsor: {parent}",
+      "reportsToParliament": "Reports to Parliament",
+      "bodies": {
+        "_note": "Each body’s short name, and what it does.",
+        "obr": { "short": "OBR", "does": "Checks the government’s sums: it forecasts the economy and the public finances, independently of ministers." },
+        "ofgem": { "short": "Ofgem", "does": "Regulates gas and electricity companies, and sets the cap on energy prices." },
+        "ofwat": { "short": "Ofwat", "does": "Regulates water and sewage companies in England and Wales, including what they can charge." },
+        "cma": { "short": "CMA", "does": "Stops companies treating customers unfairly, and can block mergers that would harm competition." },
+        "ec": { "short": "EC", "does": "Oversees elections and referendums, and polices how parties and campaigns are funded." },
+        "ofcom": { "short": "Ofcom", "does": "Regulates TV, radio, phones, broadband and the post, and enforces online safety rules." }
+      }
+    },
+    "planning": {
+      "actor": { "name": "A planning inspector", "lines": ["Big projects need a yes from the minister. It can take years.", "Railways, reservoirs, wind farms: they all come across this desk."] },
+      "inTheQueue": "In the queue, longest wait first",
+      "waiting": "Waiting {days} days",
+      "madeUp": "The national infrastructure register has no open feed yet, so these projects are made up.",
+      "sampleProjects": [
+        { "name": "Saltmarsh Offshore Wind Farm", "region": "East of England", "stage": "Decision due" },
+        { "name": "Mudford Reservoir", "region": "South East", "stage": "Examination" },
+        { "name": "Lower Wallop Rail Link", "region": "South West", "stage": "Examination" },
+        { "name": "Ashby to Fenwick Pylon Line", "region": "East Midlands", "stage": "Pre-examination" },
+        { "name": "Northfold Tidal Lagoon", "region": "Wales", "stage": "Decision due" },
+        { "name": "Brambleton Solar Park", "region": "West Midlands", "stage": "Accepted" }
+      ]
+    },
+    "signpost": {
+      "actor": { "name": "A pigeon", "lines": ["Coo. Follow the arms: first reading to Royal Assent.", "Coo. Lost? Everyone is, the first time."] },
+      "aGuidedWalk": "A guided walk",
+      "tour": {
+        "_note": "The guided walk, stop by stop: each stop is a building’s key, and the words link to it.",
+        "commons": "Start where laws are debated, on the green benches.",
+        "committees": "Next door, committees question ministers and experts.",
+        "lords": "At the other end of the Palace, peers revise bills.",
+        "big-ben": "Big Ben keeps track of what’s coming up.",
+        "downing": "Across the bridge, the Prime Minister speaks to the press.",
+        "cabinet": "Next door, the Cabinet runs the departments.",
+        "opposition": "Across the river, the Opposition watches every move.",
+        "library": "Everything said ends up in the Library."
+      },
+      "howABillBecomesLaw": "How a bill becomes law",
+      "stages": [
+        { "name": "First reading", "text": "The bill is introduced and its title read out. No debate yet." },
+        { "name": "Second reading", "text": "MPs debate the main idea of the bill and vote on whether it should carry on." },
+        { "name": "Committee", "text": "A small group goes through the bill line by line and suggests changes." },
+        { "name": "Report", "text": "Everyone gets a chance to propose more changes." },
+        { "name": "Third reading", "text": "A last look at the bill as a whole. Usually short." },
+        { "name": "Other House", "text": "The whole journey happens again in the other House." },
+        { "name": "Ping-pong", "text": "If the Houses disagree, the bill bounces between them until they agree." },
+        { "name": "Royal Assent", "text": "The King agrees and the bill becomes an Act: law." }
+      ]
+    },
+    "opposition": {
+      "actor": { "name": "A shadow minister", "lines": ["Our job is to ask the awkward questions.", "Every minister has a shadow. I’m one of them.", "Opposition days are when we choose the debate."] },
+      "shadowCabinet": "The Shadow Cabinet",
+      "oppositionDayVotes": "Opposition day votes",
+      "otherParties": "The other parties"
+    },
+    "thames": {
+      "justArrived": "Just arrived",
+      "newBill": "New bill",
+      "statutoryInstrument": "Statutory instrument",
+      "petition": "Petition",
+      "signatures": "{count} signatures",
+      "inThe": "In the {house}",
+      "consideredForDebate": "Considered for debate",
+      "getsAResponse": "Gets a government response",
+      "biggestPetitions": "The biggest petitions",
+      "thresholds": "A petition gets a government response at 10,000 signatures and is considered for a debate at 100,000."
+    },
+    "your-office": {
+      "actor": { "name": "Your cat", "lines": ["Mrow. Propose a bill. I’ll sit on it.", "Purr. This is the comfiest office in Westminster."] },
+      "divisionOfTheDay": "The Division of the day",
+      "mostRecentVote": "The most recent Commons vote, {date}",
+      "makeYourGuess": "Did it pass? Make your guess:",
+      "itPassed": "It passed",
+      "itFell": "It fell",
+      "right": "Right!",
+      "notThisTime": "Not this time.",
+      "result": "{verdict} It {outcome}, {ayes} to {noes}.",
+      "passed": "passed",
+      "fell": "fell",
+      "streak": "Streak: {count} {days} · {link}",
+      "day": "day",
+      "days": "days",
+      "theFullDivision": "the full division",
+      "following": "Things I’m following",
+      "addABillOrMp": "Add a bill or an MP. (Saved in this browser only.)",
+      "findABillOrMp": "Find a bill or an MP",
+      "findPlaceholder": "e.g. Railways, or Davey",
+      "nothingYet": "Nothing yet.",
+      "noStageYet": "No stage yet",
+      "inThe": "in the {house}",
+      "updated": "updated {ago}",
+      "billPage": "bill page",
+      "lastVote": "Last vote: {title} {how}",
+      "noRecentVotes": "No recent votes.",
+      "bill": "Bill",
+      "mp": "MP",
+      "nothingByThatName": "Nothing by that name.",
+      "act": "Act",
+      "royalAssent": "Royal Assent"
+    }
+  },
+
+  "bill": {
+    "_note": "Your office: proposing a bill of your own and following its (made-up) journey through Parliament.",
+    "billTitle": "{name} Bill",
+    "actTitle": "{name} Act {year}",
+    "propose": {
+      "heading": "Propose a bill",
+      "intro": "Got an idea for a new law? Give it a name, and follow it through every stage in Parliament, all the way to Royal Assent.",
+      "label": "My bill is about…",
+      "placeholder": "e.g. Free School Breakfasts",
+      "button": "Propose it",
+      "needsAName": "Give your bill a name: a few words about what it does."
+    },
+    "myBill": {
+      "heading": "My bill",
+      "lawSince": "Law since {date}. It took {days} days.",
+      "reached": "Reached: {stage} (stage {number} of {total})",
+      "proposed": "Proposed. The government is thinking it over.",
+      "start": "Start: {stage}, {date}",
+      "next": "Next: {stage}, {date}",
+      "seeTheAct": "See the Act",
+      "howToRead": "Press a coloured day to see what happened. The stages happen in order. The dates are made up, but the gaps between stages are typical.",
+      "proposeAnother": "Propose another bill",
+      "withdraw": "Withdraw this bill and start again",
+      "confirmWithdraw": "Withdraw your bill? Its journey so far will be lost."
+    },
+    "calendar": {
+      "weekdays": ["M", "T", "W", "T", "F", "S", "S"],
+      "government": "Government",
+      "commons": "Commons",
+      "lords": "Lords",
+      "both": "Both",
+      "theKing": "The King",
+      "notYetTitle": "{stage} (not yet)"
+    },
+    "houses": {
+      "gov": "Government",
+      "commons": "House of Commons",
+      "lords": "House of Lords",
+      "both": "Both Houses",
+      "crown": "The Crown"
+    },
+    "card": {
+      "step": "{house} · stage {number} of {total} · {bill}",
+      "whatHappened": "What happened",
+      "back": "← {stage}",
+      "next": "Next: {stage} →",
+      "forward": "{stage} →",
+      "itsTheLaw": "It’s the law!"
+    },
+    "vote": {
+      "theVote": "The vote",
+      "theVoteOn": "The vote on {motion}",
+      "simulated": "simulated",
+      "party": "Party",
+      "ayes": "Ayes",
+      "noes": "Noes",
+      "content": "Content",
+      "notContent": "Not content",
+      "passedBy": "Passed by {by}",
+      "amendmentDefeatedBy": "Amendment defeated by {by}",
+      "governmentDefeatedBy": "Government defeated by {by}",
+      "squaresCommons": "One square for every ten MPs. MPs vote by walking through the Aye lobby or the No lobby.",
+      "squaresLords": "One square for every ten peers. In the Lords, votes are “Content” or “Not content”."
+    },
+    "parties": {
+      "_note": "Used for the votes if the real seats can’t be fetched.",
+      "government": "Government",
+      "opposition": "Opposition",
+      "otherParties": "Other parties"
+    },
+    "stages": {
+      "_note": "The thirteen stages, in order. “name” is shown big in the pixel font; “question” heads the explainer, “learn”; “story” is what happened, two paragraphs. {bill} is the bill’s title, {name} its name, {act} the Act; the numbers in curly brackets are made up for each bill.",
+      "white": {
+        "name": "White paper", "where": "Whitehall", "question": "What is a white paper?",
+        "learn": "A white paper sets out what the government plans to do, and why, before a bill is written. (A green paper comes even earlier, and asks for ideas.) People and campaign groups send in their views, and the plan often changes.",
+        "story": ["A minister liked your idea, and the government has taken it up. Today it published a white paper: “{name}”.", "Campaign groups, think tanks and the Opposition are all reading it closely. The next step is to turn the plan into a bill."]
+      },
+      "c1": {
+        "name": "First reading", "where": "House of Commons", "question": "What happens at first reading?",
+        "learn": "The bill’s title is read out and the bill is printed for the first time. There is no debate and no vote: it takes a few seconds. Most bills that become law are government bills like this one.",
+        "story": ["The clerk read out the title: “{bill}”. A minister nodded. That was the whole event.", "It is now Bill {number}, printed for anyone to read. The real argument starts at second reading."]
+      },
+      "c2": {
+        "name": "Second reading", "where": "House of Commons", "question": "What happens at second reading?",
+        "learn": "The first real debate. MPs argue about the main idea of the bill, not the detail, and then vote. A bill that loses here is dead. Government bills almost never lose, because the government has the most MPs.",
+        "story": ["The minister opened the debate. The Opposition called the bill “{insult}”. {speakers} MPs spoke over {hours} hours.", "Then the division bells rang and MPs walked through the lobbies to vote. The bill passed its second reading by {by}."]
+      },
+      "cc": {
+        "name": "Committee stage", "where": "Committee Corridor", "question": "What happens at committee stage?",
+        "learn": "A small group of MPs, picked to match each party’s share of seats, goes through the bill line by line. They hear from experts and campaigners, and vote on changes, which are called amendments.",
+        "story": ["{members} MPs went through the bill clause by clause over {sittings} sittings. A charity, a think tank and a trade body gave evidence.", "{tabled} amendments were proposed. {made} were made, mostly small fixes from the minister. The Opposition’s bigger changes were voted down."]
+      },
+      "cr": {
+        "name": "Report stage", "where": "House of Commons", "question": "What happens at report stage?",
+        "learn": "The bill comes back to the whole House, and any MP can propose amendments. This is where backbench rebellions happen, and where the whips work hardest to keep their MPs on side.",
+        "motion": "an amendment to {change}",
+        "story": ["Trouble. {rebels} of the government’s own MPs rebelled and backed {motion}.", "The whips spent the afternoon in the corridors. The amendment was defeated by {margin}, so your bill survives intact."]
+      },
+      "c3": {
+        "name": "Third reading", "where": "House of Commons", "question": "What happens at third reading?",
+        "learn": "A last, usually short debate on the bill as it now stands, then a vote. No more changes can be made in the Commons. If it passes, the bill goes to the House of Lords.",
+        "story": ["A short final debate. Most of the rebels came back on side, and the bill passed its third reading by {by}.", "The Commons has finished with it for now. A clerk carries the bill down the corridor to the House of Lords."]
+      },
+      "l1": {
+        "name": "Lords first reading", "where": "House of Lords", "question": "What happens at first reading in the Lords?",
+        "learn": "The bill arrives in the Lords: “the other place”, as MPs call it. Just as in the Commons, the first reading is a formality with no debate.",
+        "story": ["The bill was brought from the Commons and read a first time in the Lords. No debate, again.", "Peers now have a couple of weeks to read it before they discuss it."]
+      },
+      "l2": {
+        "name": "Lords second reading", "where": "House of Lords", "question": "What happens at second reading in the Lords?",
+        "learn": "Peers debate the main idea of the bill. By convention the Lords does not block a bill the government promised in its election manifesto (the Salisbury convention), so there is usually no vote.",
+        "story": ["{speakers} peers spoke, among them {expert} and {anotherExpert}. Several warned that parts of the bill were unclear.", "There was no vote. The bill was given its second reading and sent on for detailed scrutiny."]
+      },
+      "lc": {
+        "name": "Lords committee stage", "where": "House of Lords", "question": "What happens at committee stage in the Lords?",
+        "learn": "In the Lords any peer can take part, and debate isn’t cut short. Peers include former judges, doctors, scientists and bishops, so the detail gets a hard look. Votes are rare at this stage.",
+        "story": ["The Lords spent {days} days going through the bill line by line. Any peer could join in, and many did.", "Ministers promised to think again on two points. Nothing was put to a vote: peers are saving that for report stage."]
+      },
+      "lr": {
+        "name": "Lords report stage", "where": "House of Lords", "question": "What happens at report stage in the Lords?",
+        "learn": "Peers vote on amendments. No party has a majority in the Lords, and crossbench peers belong to no party at all, so the government quite often loses votes here.",
+        "motion": "an amendment adding {addition}",
+        "story": ["A defeat for the government. Peers voted by {yes} to {no} to add {addition}.", "The bill isn’t in danger, but the Commons will now have to decide whether to accept the change."]
+      },
+      "l3": {
+        "name": "Lords third reading", "where": "House of Lords", "question": "What happens at third reading in the Lords?",
+        "learn": "A last tidy-up. Unlike in the Commons, small amendments are still allowed. The bill then goes back to the Commons with the Lords’ changes.",
+        "story": ["The Lords passed the bill at third reading without a vote, after a few last tidying amendments.", "It now goes back to the Commons, with the Lords’ changes marked on it."]
+      },
+      "pp": {
+        "name": "Ping-pong", "where": "Both Houses", "question": "What is ping-pong?",
+        "learn": "Both Houses must agree on exactly the same words, so the bill bounces between them until they do. Its proper name is “consideration of amendments”. MPs are elected and peers are not, so in the end the Lords almost always gives way.",
+        "motionCompromise": "the government’s compromise in place of the Lords amendment",
+        "motionReject": "rejecting the Lords amendment",
+        "storyCompromise": ["The minister offered a compromise (an “amendment in lieu”): a lighter version of what the Lords asked for. MPs approved it by {by}.", "The bill went back up the corridor the same evening. Peers accepted the compromise. Both Houses now agree on every word."],
+        "storyReject": ["MPs voted by {by} to reject the Lords’ change, and sent the bill back with their reasons.", "Peers debated whether to insist. They decided the elected House should have the last word, and backed down. Both Houses now agree on every word."]
+      },
+      "ra": {
+        "name": "Royal Assent", "where": "Buckingham Palace", "question": "What is Royal Assent?",
+        "learn": "The King agrees to the bill and it becomes an Act of Parliament: the law. This is a formality. No monarch has refused since 1708. It is announced in both Houses with the Norman French words “Le Roy le veult”: the King wills it.",
+        "story": ["The King has given Royal Assent. Your bill is now the {act}: the law of the land.", "Passing an Act isn’t the end. Ministers and civil servants now have to make it work, select committees will check on it, and the courts will decide what it means."]
+      }
+    },
+    "debate": {
+      "_note": "Made-up details for the debates; one of each is picked for each bill.",
+      "insults": ["rushed", "half-baked", "a missed opportunity", "all headline and no plan", "well-meant but unworkable"],
+      "weakeningAmendments": ["delay the bill by two years", "cut the bill’s main clause", "make the bill voluntary", "exempt most of the country from the bill"],
+      "lordsAdditions": ["a yearly report to Parliament on how the new law is working", "an independent review after three years", "a duty to consult the devolved governments", "extra protection for small businesses and charities"],
+      "expertPeers": ["a former judge", "a bishop", "a retired surgeon", "a scientist", "a former head teacher", "a trade union leader", "a former cabinet minister"]
+    },
+    "papers": {
+      "_note": "The words printed on the papers, drawn in the pixel font (capitals only). The papers don’t grow, so keep these about as long as they are.",
+      "hmGovernment": "HM GOVERNMENT",
+      "whitePaper": "WHITE PAPER",
+      "haveYourSay": "HAVE YOUR SAY",
+      "presentedToParliament": "PRESENTED TO PARLIAMENT",
+      "byCommand": "BY COMMAND OF HIS MAJESTY",
+      "commonsBill": "BILL",
+      "lordsBill": "HL BILL",
+      "aBillTo": "A BILL TO",
+      "purpose": "MAKE PROVISION ABOUT {name}, AND FOR CONNECTED PURPOSES.",
+      "chapter": "CHAPTER {number}",
+      "enacted": "BE IT ENACTED BY THE KING’S MOST EXCELLENT MAJESTY",
+      "royalAssent": "ROYAL ASSENT",
+      "leRoyLeVeult": "LE ROY LE VEULT",
+      "versions": {
+        "_note": "The band along the bottom of the bill, saying which version it is, by stage.",
+        "c1": "AS INTRODUCED",
+        "c2": "SECOND READING",
+        "cc": "AS AMENDED IN COMMITTEE",
+        "cr": "AS AMENDED ON REPORT",
+        "c3": "PASSED BY THE COMMONS",
+        "l1": "BROUGHT FROM THE COMMONS",
+        "l2": "SECOND READING",
+        "lc": "IN COMMITTEE",
+        "lr": "AS AMENDED ON REPORT",
+        "l3": "PASSED BY THE LORDS",
+        "pp": "AGREED BY BOTH HOUSES"
+      }
+    }
+  },
+
+  "errors": {
+    "backSoon": "Back soon!",
+    "couldntReachParliament": "The pigeons couldn’t reach Parliament just now. It might be busy, or you might be offline.",
+    "tryAgain": "Try again",
+    "couldntFetch": "Couldn’t fetch that just now."
+  },
+
+  "aria": {
+    "_note": "Words read out by screen readers (and some shown when you hover), which aren’t otherwise on screen.",
+    "mapHolder": "Map of the Westminster Village",
+    "map": "Pixel-art map of the Westminster Village. Each building is a button.",
+    "villager": "{name}. Click to chat, drag to move.",
+    "myMp": "My MP",
+    "showOrHideMyMp": "Show or hide My MP",
+    "dayAndNight": "Switch between day and night",
+    "helpAndAbout": "Help and about",
+    "closePanel": "Close panel",
+    "pigeonSign": "A pigeon holding a sign that says: {text}",
+    "backToTheMap": "Back to the village map",
+    "inside": "Inside",
+    "roomActor": "{name}. Click to hear what they say.",
+    "seats": "Seats by party, one dot for every ten MPs",
+    "voteBar": "{yesLabel} {yes}, {noLabel} {no}",
+    "wordToSearchFor": "Word to search for",
+    "mentionsByYear": "Bar chart of mentions by year",
+    "stopFollowing": "Stop following {label}",
+    "billDay": "{stage}, {date}",
+    "billDayNext": "{stage}, {date}, ready to play",
+    "billDayLocked": "{stage}, {date}, not yet",
+    "closeBillDay": "Close",
+    "whitePaper": "A white paper called {name}",
+    "billPaper": "{title}, {version}",
+    "actPaper": "{act}, stamped with the Royal Assent"
+  }
+}

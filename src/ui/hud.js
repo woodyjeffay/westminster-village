@@ -5,6 +5,7 @@ import { toggleTime, getTime, onTimeChange } from './daynight.js';
 import { openPanel } from './panel.js';
 import { mpForPostcode } from '../data/index.js';
 import { pixelText, pixelIcon, isoFrame } from './pixelui.js';
+import { t, tList } from '../copy/index.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -12,17 +13,16 @@ const SUN = pixelIcon('sun');
 const MOON = pixelIcon('moon');
 
 const HELP = `
-  <p class="lede">An unofficial pixel-art map of Westminster. Every building is a doorway into what Parliament and the government are doing today.</p>
-  <h3>Getting about</h3>
+  <p class="lede">${t('help.lede')}</p>
+  <h3>${t('help.gettingAbout')}</h3>
   <ul class="pencil-list">
-    <li>Drag to wander. Scroll, pinch or press + and − to zoom.</li>
-    <li>Click a building to step inside and find out what happens there.</li>
-    <li>Click a villager (or a pigeon) to hear what they know. You can also pick them up and put them down somewhere else.</li>
-    <li>Tab moves between buildings; Enter goes in; Esc comes back out.</li>
-    <li>The sun and moon button switches between day and night.</li>
+${tList('help.tips').map((tip) => `    <li>${tip}</li>`).join('\n')}
   </ul>
-  <p class="small">Unofficial. Data from UK Parliament and GOV.UK open APIs. This project isn’t affiliated with or endorsed by UK Parliament or the UK Government, and the drawings are our own.</p>
-  <p class="small">Contains Parliamentary information licensed under the <a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">Open Parliament Licence v3.0</a>. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">Open Government Licence v3.0</a>.</p>`;
+  <p class="small">${t('help.disclaimer')}</p>
+  <p class="small">${t('footer.licence', {
+    openParliamentLicence: `<a href="https://www.parliament.uk/site-information/copyright-parliament/open-parliament-licence/" target="_blank" rel="noopener">${t('footer.openParliamentLicence')}</a>`,
+    openGovernmentLicence: `<a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/" target="_blank" rel="noopener">${t('footer.openGovernmentLicence')}</a>`,
+  })}</p>`;
 
 const PC_KEY = 'wv:postcode';
 const store = {
@@ -38,11 +38,11 @@ async function findMP(body, pc) {
     if (!slot()) return;
     slot().innerHTML = mp
       ? `<p class="sticky-line"><strong>${esc(mp.name)}</strong></p>
-         <p class="sticky-small"><i class="party-dot" style="background:${esc(mp.colour)}"></i>${esc(mp.party)}<br>MP for ${esc(mp.seat)}</p>
-         <p class="sticky-small"><a href="#/commons">See how they vote</a></p>`
-      : '<p class="sticky-small">Couldn’t find an MP for that postcode.</p>';
+         <p class="sticky-small"><i class="party-dot" style="background:${esc(mp.colour)}"></i>${esc(mp.party)}<br>${t('myMp.mpFor', { seat: esc(mp.seat) })}</p>
+         <p class="sticky-small"><a href="#/commons">${t('myMp.seeVotes')}</a></p>`
+      : `<p class="sticky-small">${t('myMp.notFound')}</p>`;
   } catch {
-    if (slot()) slot().innerHTML = '<p class="sticky-small">Couldn’t reach Parliament just now.</p>';
+    if (slot()) slot().innerHTML = `<p class="sticky-small">${t('myMp.unreachable')}</p>`;
   }
 }
 
@@ -54,13 +54,13 @@ function stickyNote(root) {
     if (pc) findMP(body, pc);
     body.innerHTML = pc
       ? `<p class="sticky-line">${esc(pc)}</p>
-         <div id="mp-found"><p class="sticky-small">Looking them up…</p></div>
-         <button type="button" class="link-btn" id="mp-change">Change postcode</button>`
+         <div id="mp-found"><p class="sticky-small">${t('myMp.lookingUp')}</p></div>
+         <button type="button" class="link-btn" id="mp-change">${t('myMp.changePostcode')}</button>`
       : `<form id="mp-form" novalidate>
-           <label for="mp-postcode">Who’s yours? Pop in your postcode.</label>
+           <label for="mp-postcode">${t('myMp.prompt')}</label>
            <div class="sticky-row">
-             <input id="mp-postcode" name="postcode" type="text" inputmode="text" autocomplete="postal-code" placeholder="SW1A 0AA" maxlength="8" spellcheck="false" />
-             <button type="submit" class="pill-btn">Find</button>
+             <input id="mp-postcode" name="postcode" type="text" inputmode="text" autocomplete="postal-code" placeholder="${t('myMp.postcodePlaceholder')}" maxlength="8" spellcheck="false" />
+             <button type="submit" class="pill-btn">${t('myMp.find')}</button>
            </div>
            <p class="sticky-small" id="mp-error" role="alert"></p>
          </form>`;
@@ -69,7 +69,7 @@ function stickyNote(root) {
     e.preventDefault();
     const raw = note.querySelector('#mp-postcode').value.trim().toUpperCase().replace(/\s+/g, '');
     if (!/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(raw)) {
-      note.querySelector('#mp-error').textContent = 'That doesn’t look like a UK postcode.';
+      note.querySelector('#mp-error').textContent = t('myMp.notAPostcode');
       return;
     }
     store.set(PC_KEY, raw.slice(0, -3) + ' ' + raw.slice(-3));
@@ -85,32 +85,32 @@ function stickyNote(root) {
 export function initHud(root) {
   root.innerHTML = `
     <header class="title-card">
-      <h1>${pixelText('The Westminster Village', { scale: 3, label: 'The Westminster Village' })}</h1>
+      <h1>${pixelText(t('hud.title'), { scale: 3, label: t('hud.title') })}</h1>
     </header>
 
-    <section class="sticky" id="my-mp" aria-label="My MP">
-      <button type="button" class="sticky-toggle" aria-label="Show or hide My MP"><h2>${pixelText('My MP', { scale: 3 })}</h2></button>
+    <section class="sticky" id="my-mp" aria-label="${t('aria.myMp')}">
+      <button type="button" class="sticky-toggle" aria-label="${t('aria.showOrHideMyMp')}"><h2>${pixelText(t('myMp.heading'), { scale: 3 })}</h2></button>
       <div class="sticky-body"></div>
     </section>
 
     <div class="corner bottom-left">
-      <button class="round-btn" id="btn-time" aria-label="Switch between day and night"></button>
+      <button class="round-btn" id="btn-time" aria-label="${t('aria.dayAndNight')}"></button>
     </div>
     <div class="corner bottom-right">
-      <button class="round-btn" id="btn-help" aria-label="Help and about">${pixelIcon('help')}</button>
+      <button class="round-btn" id="btn-help" aria-label="${t('aria.helpAndAbout')}">${pixelIcon('help')}</button>
     </div>`;
 
   const timeBtn = root.querySelector('#btn-time');
   const paintTime = () => {
     const night = getTime() !== 'day';
     timeBtn.innerHTML = night ? SUN : MOON;
-    timeBtn.title = night ? 'Switch to day' : 'Switch to night';
+    timeBtn.title = night ? t('hud.switchToDay') : t('hud.switchToNight');
   };
   timeBtn.addEventListener('click', toggleTime);
   onTimeChange(paintTime);
   paintTime();
 
-  root.querySelector('#btn-help').addEventListener('click', () => openPanel({ title: 'How the village works', accent: 'mustard', html: HELP, id: 'help' }));
+  root.querySelector('#btn-help').addEventListener('click', () => openPanel({ title: t('help.title'), accent: 'mustard', html: HELP, id: 'help' }));
 
   stickyNote(root);
   // every box gets isometric depth, to match the map

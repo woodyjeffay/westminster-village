@@ -4,6 +4,7 @@
 
 import { get, qs, ymd, addDays } from './api.js';
 import { KEY_DATES, PARLIAMENT_FIRST_MET } from '../config/dates.js';
+import { t } from '../copy/index.js';
 
 // ── small helpers ───────────────────────────────────────────────────────
 
@@ -139,10 +140,10 @@ async function bigBen() {
     pmqs = addDays(pmqs, 1);
   }
 
-  const events = [{ what: 'Prime Minister’s Questions', board: 'PMQS', when: pmqs }];
+  const events = [{ what: t('rooms.big-ben.events.pmqs.what'), board: t('rooms.big-ben.events.pmqs.board'), when: pmqs }];
   for (const r of recesses.slice(0, 3)) {
-    events.push({ what: 'Commons recess begins', board: 'RECESS', when: r.start });
-    events.push({ what: 'Commons returns', board: 'HOUSE BACK', when: addDays(r.end, 1) }); // the end date is the last day off
+    events.push({ what: t('rooms.big-ben.events.recessBegins.what'), board: t('rooms.big-ben.events.recessBegins.board'), when: r.start });
+    events.push({ what: t('rooms.big-ben.events.commonsReturns.what'), board: t('rooms.big-ben.events.commonsReturns.board'), when: addDays(r.end, 1) }); // the end date is the last day off
   }
   for (const k of KEY_DATES) events.push({ ...k, when: new Date(k.when) });
   const upcoming = events.filter((e) => e.when > new Date()).sort((a, b) => a.when - b.when);
@@ -151,7 +152,7 @@ async function bigBen() {
   const dissolves = new Date(met); dissolves.setFullYear(met.getFullYear() + 5);
   return {
     events: upcoming,
-    countdown: upcoming.find((e) => e.big) || upcoming.find((e) => e.board === 'RECESS') || upcoming[0],
+    countdown: upcoming.find((e) => e.big) || upcoming.find((e) => e.board === t('rooms.big-ben.events.recessBegins.board')) || upcoming[0],
     dissolves, latestPolling: workingDaysAfter(dissolves, 25),
   };
 }
@@ -266,7 +267,7 @@ export async function searchHansard(word) {
   }), { ttl: 60 * 24 }).then((d) => d.TotalContributions)));
   const recent = await get('hansard', '/search.json' + qs({ 'queryParameters.searchTerm': w, 'queryParameters.take': 4, 'queryParameters.orderBy': 'SittingDateDesc' }), { ttl: 60 });
   const quotes = (recent.Contributions || []).map((c) => ({
-    who: c.MemberName || c.AttributedTo || 'A member', house: c.House, date: at(c.SittingDate), debate: c.DebateSection,
+    who: c.MemberName || c.AttributedTo || t('rooms.library.aMember'), house: c.House, date: at(c.SittingDate), debate: c.DebateSection,
     text: snippet(c.ContributionTextFull || c.ContributionText || '', w),
     url: hansardUrl(c.House, at(c.SittingDate), c.DebateSectionExtId, c.DebateSection),
   }));
@@ -279,14 +280,15 @@ async function library() {
 
 // ── Quango Quarter ──────────────────────────────────────────────────────
 
-// One door each. To swap a body, change its GOV.UK organisation slug.
+// One door each. To swap a body, change its GOV.UK organisation slug (and
+// its name and what it does, in src/copy/en-GB.json under rooms.quangos.bodies).
 export const BODIES = [
-  { short: 'OBR', slug: 'office-for-budget-responsibility', does: 'Checks the government’s sums: it forecasts the economy and the public finances, independently of ministers.' },
-  { short: 'Ofgem', slug: 'ofgem', does: 'Regulates gas and electricity companies, and sets the cap on energy prices.' },
-  { short: 'Ofwat', slug: 'the-water-services-regulation-authority', does: 'Regulates water and sewage companies in England and Wales, including what they can charge.' },
-  { short: 'CMA', slug: 'competition-and-markets-authority', does: 'Stops companies treating customers unfairly, and can block mergers that would harm competition.' },
-  { short: 'EC', slug: 'the-electoral-commission', does: 'Oversees elections and referendums, and polices how parties and campaigns are funded.' },
-  { short: 'Ofcom', slug: 'ofcom', does: 'Regulates TV, radio, phones, broadband and the post, and enforces online safety rules.' },
+  { short: t('rooms.quangos.bodies.obr.short'), slug: 'office-for-budget-responsibility', does: t('rooms.quangos.bodies.obr.does') },
+  { short: t('rooms.quangos.bodies.ofgem.short'), slug: 'ofgem', does: t('rooms.quangos.bodies.ofgem.does') },
+  { short: t('rooms.quangos.bodies.ofwat.short'), slug: 'the-water-services-regulation-authority', does: t('rooms.quangos.bodies.ofwat.does') },
+  { short: t('rooms.quangos.bodies.cma.short'), slug: 'competition-and-markets-authority', does: t('rooms.quangos.bodies.cma.does') },
+  { short: t('rooms.quangos.bodies.ec.short'), slug: 'the-electoral-commission', does: t('rooms.quangos.bodies.ec.does') },
+  { short: t('rooms.quangos.bodies.ofcom.short'), slug: 'ofcom', does: t('rooms.quangos.bodies.ofcom.does') },
 ];
 
 async function quangos() {
@@ -298,7 +300,7 @@ async function quangos() {
     const latest = pubs.results[0];
     return {
       short: b.short, does: b.does, name: org.title, url: GOVUK + '/government/organisations/' + b.slug,
-      parent: (org.links?.ordered_parent_organisations || []).map((p) => p.title).join(', ') || 'Reports to Parliament',
+      parent: (org.links?.ordered_parent_organisations || []).map((p) => p.title).join(', ') || t('rooms.quangos.reportsToParliament'),
       latest: latest ? govukItem(latest) : null,
     };
   }));
@@ -311,13 +313,13 @@ async function quangos() {
 export async function searchBills(term) {
   if (term.trim().length < 2) return [];
   const d = await get('bills', '/api/v1/Bills' + qs({ SearchTerm: term.trim(), SortOrder: 'DateUpdatedDescending', take: 8 }), { ttl: 30 });
-  return d.items.map((b) => ({ id: b.billId, title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? 'Act' : ''), house: b.currentHouse }));
+  return d.items.map((b) => ({ id: b.billId, title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? t('rooms.your-office.act') : ''), house: b.currentHouse }));
 }
 
 /** a bill's current stage, for the things you follow */
 export async function billStage(id) {
   const b = await get('bills', `/api/v1/Bills/${id}`, { ttl: 30 });
-  return { title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? 'Royal Assent' : ''), house: b.currentHouse, updated: at(b.lastUpdate) };
+  return { title: b.shortTitle, stage: b.currentStage?.description || (b.isAct ? t('rooms.your-office.royalAssent') : ''), house: b.currentHouse, updated: at(b.lastUpdate) };
 }
 
 // your office still opens if Parliament can't be reached: the bill simulator needs nothing live

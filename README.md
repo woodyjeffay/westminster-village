@@ -70,8 +70,9 @@ Villagers can be clicked (they talk) or dragged and dropped somewhere else.
 
 | Where | What |
 | --- | --- |
-| `src/config/locations.js` | Every clickable place: its name, the short name on its sign, its room |
-| `src/config/characters.js` | The villagers and what they say |
+| `src/copy/en-GB.json` | Every word on screen, in one file to edit by hand (see its `_readme`). `npm run check:copy` checks it against the code |
+| `src/config/locations.js` | Every clickable place and its room (its words are in `src/copy/en-GB.json`) |
+| `src/config/characters.js` | The villagers (what they say is in `src/copy/en-GB.json`) |
 | `src/config/palette.js` | One named palette; dusk and night colours are derived from it |
 | `src/pixel/kit.js` | The pixel-art kit: isometric blocks, outlines, shadows, night colours, rendering to images |
 | `src/pixel/world.js` | The island in tiles: the river, the walks, the pond, and where each building stands |
@@ -121,7 +122,8 @@ yours: no legislation is generated, and nothing leaves your browser.
 ## Add a new building
 
 1. Add an entry to `LOCATIONS` in `src/config/locations.js`: an `id`, a
-   `name`, a short `sign` and the room it opens.
+   `name`, a short `sign` and the room it opens, with the words themselves
+   under `locations.<id>` in `src/copy/en-GB.json`.
 2. Say where it stands in `PLACES` in `src/pixel/world.js`, usually with
    `bank(v, side, dist)`: `v`, how far down the map; `side`, which bank
    (-1 left, 1 right); and `dist`, how far from the middle of the river.
