@@ -444,7 +444,7 @@
     },
     "cabinet": {
       "roundTheTable": "Round the table",
-      "openARedBox": "Open a red box to see what each department has been up to.",
+      "openARedBox": "Open a minister to see what their department has been up to.",
       "also": "Also: {roles}",
       "ministerialTeam": "Ministerial team: {names}",
       "profile": "Profile on GOV.UK",

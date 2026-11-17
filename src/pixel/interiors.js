@@ -197,6 +197,7 @@ function cabinet(data = {}) {
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + 0.3, x = CX + Math.cos(a) * 13, y = CY + Math.sin(a) * 13;
     R.sprite(sitter(pick(COATS, i), i * 3), x, y, 3, x + y);
+    R.box(CX + Math.cos(a) * 7 - 1, CY + Math.sin(a) * 7 - 1, 5, 2, 2, 1, B.redbox);
   }
   roundTable(R, CX, CY, 10, { colour: '#4f9d6a', h: 5 });
   R.box(CX - 1, CY - 1, 5, 2, 2, 3, '#9fd6e8');

@@ -441,9 +441,6 @@ html.in-room #hud { visibility: hidden; transition: visibility 0s 0.55s; }
 .minister { margin: 0 0 8px; border-radius: 12px 6px 14px 8px / 8px 14px 6px 12px; }
 .minister summary { display: flex; align-items: center; gap: 10px; padding: 7px 10px; cursor: pointer; list-style: none; }
 .minister summary::-webkit-details-marker { display: none; }
-.minister .redbox { flex: none; width: 26px; height: 18px; background: var(--c-redbox); border: 2px solid var(--ink); position: relative; transition: transform 0.2s ease; }
-.minister .redbox::after { content: ''; position: absolute; left: 9px; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: var(--c-gold); }
-.minister[open] .redbox { transform: rotate(-12deg) translateY(-2px); }
 .minister-body { padding: 0 12px 10px; }
 .minister-body p { margin: 0 0 4px; }
 
@@ -708,7 +705,6 @@ html:has(.pixel-map), .pixel-map { background: var(--px-sky); transition: backgr
 .pill { border-radius: 0; font: 800 11px/1.7 var(--sans); letter-spacing: 0.4px; text-transform: uppercase; }
 .vote-bar, .countdown, .count-nums span, .minister, .quote, .field select, .search input, .wait, .agenda li, .agenda .now { border-radius: 0; }
 .minister { border: 3px solid var(--px-ink); border-left: 9px solid var(--dept); box-shadow: 3px 3px 0 var(--px-ink); background: #fff; }
-.minister .redbox { border-radius: 0; }
 .count-what, .count-nums b { font-family: var(--sans); font-weight: 800; }
 .agenda .when, .field span, .departures th { font: 800 13px var(--sans); }
 .sample-stamp { border-radius: 0; font: 800 11px var(--sans); letter-spacing: 0.8px; text-transform: uppercase; transform: rotate(4deg); }

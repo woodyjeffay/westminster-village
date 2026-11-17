@@ -186,7 +186,7 @@ const DEPT_COLOURS = ['redbox', 'commons', 'blue', 'plum', 'roof', 'teal', 'must
 const cabinet = {
   html: (d, loc) => `${lede(loc)}${h3(t('rooms.cabinet.roundTheTable'))}<p class="small">${t('rooms.cabinet.openARedBox')}</p>
     ${d.cabinet.map((m, i) => `<details class="minister" style="--dept:var(--c-${DEPT_COLOURS[i % DEPT_COLOURS.length]})" data-slug="${esc(m.slug || '')}">
-      <summary><i class="redbox"></i><span><b>${esc(m.name)}</b><br><span class="small">${esc(m.role)}</span></span></summary>
+      <summary><span><b>${esc(m.name)}</b><br><span class="small">${esc(m.role)}</span></span></summary>
       <div class="minister-body">
         ${m.dept ? `<p class="small">${esc(m.dept)}</p>` : ''}
         ${m.roles.length > 1 ? `<p class="small">${t('rooms.cabinet.also', { roles: m.roles.slice(1).map(esc).join(', ') })}</p>` : ''}
