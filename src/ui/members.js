@@ -251,7 +251,7 @@ function buildHud() {
   sayBtn.innerHTML = `<span class="btn-face">${pixelIcon('say')}</span>`;
   sayBtn.setAttribute('aria-label', t('members.say.button'));
   sayBtn.title = t('members.say.button');
-  sayBtn.addEventListener('click', () => toggleSay(true));
+  sayBtn.addEventListener('click', () => toggleSay(sayForm.hidden)); // a second press closes it
   corner.prepend(sayBtn);
 
   lobbyBtn = document.createElement('button');
@@ -286,6 +286,7 @@ function buildHud() {
 
 function toggleSay(open) {
   sayForm.hidden = !open;
+  sayBtn.setAttribute('aria-expanded', String(open));
   if (open) sayForm.querySelector('input').focus(); else sayBtn.focus();
 }
 
